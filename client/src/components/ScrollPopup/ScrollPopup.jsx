@@ -94,11 +94,11 @@ const ScrollPopup = ({ title, text, onClose }) => {
             className={`${styles.overlay} ${isClosing ? styles.overlayClosing : ''}`}
             onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose(); }}
         >
-            {/* פילטר ה-SVG שיוצר את הקצוות הקרועים של הקלף */}
+            {/* פילטר ה-SVG שיוצר קצוות קרועים בכל ארבעת הצדדים של הקלף */}
             <svg className={styles.svgDefs} aria-hidden="true" focusable="false">
-                <filter id="scroll-torn-edges" x="-5%" y="-2%" width="110%" height="104%">
-                    <feTurbulence type="fractalNoise" baseFrequency="0.035 0.08" numOctaves="4" seed="7" result="noise" />
-                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G" />
+                <filter id="scroll-torn-edges" x="-6%" y="-6%" width="112%" height="112%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" seed="7" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
                 </filter>
             </svg>
 
@@ -108,8 +108,6 @@ const ScrollPopup = ({ title, text, onClose }) => {
                 aria-labelledby={titleId}
                 className={`${styles.scroll} ${isClosing ? styles.scrollClosing : ''}`}
             >
-                <div className={styles.rod} aria-hidden="true" />
-
                 <div className={styles.paper} onAnimationEnd={handlePaperAnimationEnd}>
                     <h2 id={titleId} className={styles.title}>{title || 'מגילה עתיקה'}</h2>
                     <div className={styles.ornament} aria-hidden="true">❦ ✦ ❦</div>
@@ -134,8 +132,6 @@ const ScrollPopup = ({ title, text, onClose }) => {
                         <span className={styles.sealWord} aria-hidden="true">סגור</span>
                     </button>
                 </div>
-
-                <div className={`${styles.rod} ${styles.rodBottom}`} aria-hidden="true" />
             </div>
         </div>
     );
