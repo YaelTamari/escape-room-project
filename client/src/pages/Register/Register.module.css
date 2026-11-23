@@ -40,8 +40,8 @@
     gap: 20px;
 }
 
-/* עיצוב שדות ההזנה (Inputs) והבחירה (Select) */
-.inputField, .selectField {
+/* עיצוב שדות ההזנה (Inputs) */
+.inputField {
     width: 100%;
     padding: 12px 15px;
     font-size: 1rem;
@@ -59,27 +59,9 @@
 }
 
 /* אפקט זהב כשלוחצים על השדה */
-.inputField:focus, .selectField:focus {
+.inputField:focus {
     border-color: #dfb76c;
     box-shadow: 0 0 8px rgba(223, 183, 108, 0.5);
-}
-
-.roleWrapper {
-    display: flex;
-    flex-direction: column;
-    text-align: right;
-    gap: 8px;
-}
-
-.roleLabel {
-    color: #dfb76c;
-    font-weight: bold;
-    font-size: 0.95rem;
-}
-
-.selectField option {
-    background: #222;
-    color: #fff;
 }
 
 /* כפתור אישור */

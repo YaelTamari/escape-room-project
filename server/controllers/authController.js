@@ -3,25 +3,16 @@ import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = 'my_super_secret_key_123';
 
+// כל מי שנרשם דרך האתר הוא שחקן. התפקיד לעולם לא נלקח מהלקוח.
+// מנהלים מוגדרים רק ב-DB (users.role = 'developer'), והשרת מזהה אותם בהתחברות.
+const DEFAULT_ROLE = 'player';
+
 const register = async (req, res) => {
-    const { username, password, role } = req.body;
+    const username = req.body.username?.toString().trim();
+    const password = req.body.password?.toString();
 
-    const ALLOWED_DEVELOPERS = [
-        { username: 'יעל', password: '1234' },
-        { username: 'נעמי', password: '123456' }
-    ];
-
-    if (role === 'developer') {
-        const isAuthorized = ALLOWED_DEVELOPERS.some(
-            dev => dev.username === username && dev.password === password
-        );
-
-        if (!isAuthorized) {
-            return res.status(403).json({
-                success: false,
-                message: "גישה נדחתה: רק מנהלות האתר מורשות להירשם כמפתחות."
-            });
-        }
+    if (!username || !password) {
+        return res.status(400).json({ success: false, message: "חובה למלא שם משתמש וסיסמה" });
     }
 
     try {
@@ -30,7 +21,7 @@ const register = async (req, res) => {
             return res.status(409).json({ success: false, message: "שם המשתמש כבר תפוס במערכת" });
         }
 
-        const userRole = role || 'player';
+        const userRole = DEFAULT_ROLE;
         const userId = await UserModel.create(username, password, userRole);
 
         const token = jwt.sign(
