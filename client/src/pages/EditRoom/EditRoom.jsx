@@ -50,7 +50,9 @@ const EditRoom = () => {
     }, [roomId]);
 //מה הפונ עושה
     const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        // עדכון פונקציונלי: בטוח גם כשהעדכון מגיע מפעולה אסינכרונית (כמו העלאת תמונה)
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
     };
 
     const handleSubmit = async (e) => {

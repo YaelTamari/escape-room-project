@@ -1,44 +1,17 @@
-
-import React, { useState, useEffect } from 'react'; // הוספנו useState ו-useEffect
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getAssets } from '../../api/assetApi'; // ייבוא הפונקציה שלך שמביאה מהדאטה-בייס!
+import { getAssets } from '../../api/assetApi';
+import BackgroundPicker from '../BackgroundPicker/BackgroundPicker';
 import styles from './RoomForm.module.css';
 
 
 const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => {
     const navigate = useNavigate();
 
-    const [images, setImages] = useState([]);
-    const [imagePage, setImagePage] = useState(1);
-    const [hasMoreImages, setHasMoreImages] = useState(false);
-
+    // התמונות מנוהלות בתוך BackgroundPicker. כאן נשאר רק השמע
     const [audios, setAudios] = useState([]);
     const [audioPage, setAudioPage] = useState(1);
     const [hasMoreAudios, setHasMoreAudios] = useState(false);
-
-
-    // משיכת תמונות - תרוץ בטעינה הראשונה ובכל פעם שהעמוד משתנה
-    useEffect(() => {
-        const fetchImages = async () => {
-            try {
-                const imgRes = await getAssets('image', imagePage, 5);
-                const imageList = imgRes.assets || imgRes.data?.assets || (Array.isArray(imgRes.data) ? imgRes.data : []);
-
-                setImages(prev => {
-                    // אם אנחנו בעמוד הראשון, נדרוס את הרשימה (פותר את כפילות ה-Strict Mode)
-                    const combined = imagePage === 1 ? imageList : [...prev, ...imageList];
-                    // סינון כפילויות ודאי לפי ID (כדי שאף פעם לא תהיה שגיאת Key)
-                    const uniqueImages = Array.from(new Map(combined.map(item => [item.id, item])).values());
-                    return uniqueImages;
-                });
-
-                setHasMoreImages(imgRes.hasMore);
-            } catch (error) {
-                console.error("שגיאה בתמונות:", error);
-            }
-        };
-        fetchImages();
-    }, [imagePage]);
 
     useEffect(() => {
         const fetchAudios = async () => {
@@ -104,40 +77,20 @@ const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => 
 
                 <hr className={styles.divider} />
 
+                {/* 1. שער הרקעים: בחירה מגלריה או העלאת תמונה חדשה */}
+                <div>
+                    <label className={styles.label}>תמונת רקע (ללובי ולמשחק עצמו):</label>
+                    <BackgroundPicker
+                        value={formData.bg_image_id}
+                        onChange={(assetId) => handleChange({ target: { name: 'bg_image_id', value: assetId } })}
+                        roomTitle={formData.title}
+                    />
+                </div>
+
+                <hr className={styles.divider} />
+
                 <div className={styles.flexRow}>
-
-                    {/* 1. בחירת תמונת רקע */}
-                    <div className={styles.flexChild}>
-                        <label className={styles.label}>תמונת רקע (ללובי ולמשחק עצמו):</label>
-                        <div className={styles.selectWithButton}>
-                            <select
-                                name="bg_image_id"
-                                value={formData.bg_image_id || ''}
-                                onChange={handleChange}
-                                required
-                                className={styles.input}
-                            >
-                                <option value="">-- בחר תמונת רקע -- </option>
-                                {images.map(img => (
-                                    <option key={img.id} value={img.id}>
-                                        {img.title || img.name || `תמונה מספר ${img.id}`}
-                                    </option>
-                                ))}
-                            </select>
-                            {hasMoreImages && (
-                                <button
-                                    type="button"
-                                    onClick={() => setImagePage(prev => prev + 1)}
-                                    className={styles.loadMoreSelectBtn}
-                                    title="טען תמונות נוספות"
-                                >
-                                    +
-                                </button>
-                            )}
-                        </div>
-                    </div>
-
-                    {/*  בחירת מוזיקת רקע */}
+                    {/* 2. בחירת מוזיקת רקע */}
                     <div className={styles.flexChild}>
                         <label className={styles.label}>מוזיקת רקע למשחק:</label>
                         <div className={styles.selectWithButton}>

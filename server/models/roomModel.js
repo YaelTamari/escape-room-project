@@ -47,9 +47,10 @@ const create = async (title, description, creatorId, coverImageId, bgImageId, bg
 
 const findByCreator = async (creatorId) => {
     const query = `
-        SELECT rooms.*, cover_assets.file_url AS cover_image_url 
-        FROM rooms 
+        SELECT rooms.*, COALESCE(cover_assets.file_url, bg_assets.file_url) AS cover_image_url
+        FROM rooms
         LEFT JOIN assets AS cover_assets ON rooms.cover_image_id = cover_assets.id
+        LEFT JOIN assets AS bg_assets ON rooms.bg_image_id = bg_assets.id
         WHERE rooms.creator_id = ?
     `;
     const [rows] = await db.query(query, [creatorId]);

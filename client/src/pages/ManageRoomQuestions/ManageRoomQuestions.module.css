@@ -93,7 +93,7 @@
 .submitButton:disabled { background: #475569; cursor: not-allowed; }
 
 /* === עמודה 3: סיום וניהול === */
-.rightColumn { flex: 1.3; display: flex; flexDirection: column; gap: 20px; }
+.rightColumn { flex: 1.3; display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
 .finishCardTitle { color: #dfb76c; text-align: center; }
 .finishButton {
     width: 100%;
