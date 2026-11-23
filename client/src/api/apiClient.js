@@ -1,6 +1,7 @@
 import axios from 'axios';
+import { API_URL } from '../config';
 
-const BASE_URL = 'http://localhost:5000/api'; 
+const BASE_URL = API_URL;
 
 export const apiClient = async (endpoint, method = 'GET', data = null) => {
     const token = localStorage.getItem('token');

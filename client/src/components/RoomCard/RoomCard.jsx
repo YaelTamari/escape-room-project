@@ -1,5 +1,6 @@
 import React from 'react';
 import styles from './RoomCard.module.css';
+import { assetUrl } from '../../config';
 
 const RoomCard = ({ room, onManage, onEdit, onDelete }) => {
     return (
@@ -8,7 +9,7 @@ const RoomCard = ({ room, onManage, onEdit, onDelete }) => {
             {room.cover_image_url && (
                 <div className={styles.imageWrapper}>
                     <img 
-                        src={encodeURI(`http://localhost:5000${room.cover_image_url}`)} 
+                        src={assetUrl(room.cover_image_url)} 
                         alt={room.title} 
                         className={styles.cardImage} 
                     />

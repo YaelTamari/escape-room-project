@@ -3,7 +3,11 @@ import { useNavigate, Link, Navigate } from 'react-router-dom';
 import { registerUser } from '../../api/authApi';
 import { AuthContext } from '../../context/AuthContext';
 import Modal from '../../components/Modal/Modal';
+import { assetUrl } from '../../config';
 import styles from './Register.module.css';
+
+// רקע האווירה של מסכי הכניסה וההרשמה
+const AUTH_BACKGROUND = assetUrl('/assets/images/עיר קסומה.webp');
 
 const Register = () => {
     const [username, setUsername] = useState('');
@@ -39,7 +43,7 @@ const Register = () => {
     };
 
     return (
-        <div className={styles.pageWrapper}>
+        <div className={styles.pageWrapper} style={{ backgroundImage: `url("${AUTH_BACKGROUND}")` }}>
             <div className={styles.authBox}>
                 <h2 className={styles.title}>הרשמה למערכת</h2>
 

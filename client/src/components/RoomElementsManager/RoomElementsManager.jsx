@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getRoomElements, createRoomElement, deleteRoomElement } from '../../api/roomElementApi';
+import { getAssets } from '../../api/assetApi';
 import './RoomElementsManager.css';
 
 export default function RoomElementsManager({ roomId }) {
@@ -30,8 +31,7 @@ export default function RoomElementsManager({ roomId }) {
 
     useEffect(() => {
         if (elementType === 'image') {
-            fetch('http://localhost:5000/api/assets?type=popup')
-                .then(res => res.json())
+            getAssets('popup', 1, 50)
                 .then(data => {
                     if (data.success && data.assets) {
                         setAssets(data.assets);
