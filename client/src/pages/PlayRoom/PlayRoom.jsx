@@ -48,7 +48,9 @@ const PlayRoom = () => {
         setModalConfig({
             title, message, confirmType: type, cancelText,
             showCancel: !!cancelText,
-            onConfirm: () => { setModalConfig(null); if (onConfirm) onConfirm(); }
+            onConfirm: () => { setModalConfig(null); if (onConfirm) onConfirm(); },
+            // כפתור הביטול סוגר את החלונית (קודם onCancel לא הועבר, והכפתור "הישאר במשחק" לא עשה כלום)
+            onCancel: () => { setModalConfig(null); if (onCancel) onCancel(); }
         });
     };
 

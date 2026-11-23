@@ -85,7 +85,6 @@ const EditRoom = () => {
     return (
         <div className={styles.pageContainer}>
             <Navbar />
-            //מה זה
             <div className={styles.contentWrapper}>
                 
                 {error && (
