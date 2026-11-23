@@ -1,3 +1,4 @@
+import { sendServerError } from '../utils/httpErrors.js';
 
 import QuestionModel from '../models/questionModel.js';
 
@@ -38,7 +39,7 @@ const createQuestion = async (req, res) => {
         );
         res.status(201).json({ success: true, message: 'השאלה נוצרה בהצלחה!', questionId });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -49,7 +50,7 @@ const getRoomQuestions = async (req, res) => {
         const questions = await QuestionModel.findByRoom(roomId);
         res.json({ success: true, questions });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -90,7 +91,7 @@ const updateQuestion = async (req, res) => {
         );
         res.json({ success: true, message: 'השאלה עודכנה בהצלחה!' });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -101,7 +102,7 @@ const deleteQuestion = async (req, res) => {
         await QuestionModel.remove(id);
         res.json({ success: true, message: 'השאלה נמחקה בהצלחה!' });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 

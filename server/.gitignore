@@ -1,0 +1,10 @@
+# סודות ומשתני סביבה — לעולם לא ב-Git
+.env
+.env.*
+!.env.example
+
+# תלויות (מותקנות עם npm install)
+node_modules/
+
+# יומנים
+*.log

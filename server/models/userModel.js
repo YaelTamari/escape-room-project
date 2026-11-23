@@ -12,9 +12,12 @@ const User = {
             'INSERT INTO users (username, password, role) VALUES (?, ?, ?)',
             [username, password, role]
         );
-        return result.insertId; 
-    }
-    ,
+        return result.insertId;
+    },
+
+    updatePassword: async (userId, passwordHash) => {
+        await db.query('UPDATE users SET password = ? WHERE id = ?', [passwordHash, userId]);
+    },
     getTopPlayers: async () => {
         const [rows] = await db.query(
             'SELECT username, points FROM users WHERE role = "player" ORDER BY points DESC LIMIT 10'

@@ -12,6 +12,11 @@ const RoomElement = {
         return rows;
     },
 
+    findById: async (id) => {
+        const [rows] = await db.execute('SELECT * FROM room_elements WHERE id = ?', [id]);
+        return rows[0];
+    },
+
     create: async (roomId, elementData) => {
         const { element_type, button_label, asset_id, element_text } = elementData;
         const [result] = await db.execute(

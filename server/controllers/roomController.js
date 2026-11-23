@@ -1,3 +1,4 @@
+import { sendServerError } from '../utils/httpErrors.js';
 import RoomModel from '../models/roomModel.js';
 
 const getAllRooms = async (req, res) => {
@@ -38,7 +39,7 @@ const createRoom = async (req, res) => {
         );
         res.status(201).json({ success: true, message: "החדר נוצר בהצלחה!", roomId });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -49,7 +50,7 @@ const getMyRooms = async (req, res) => {
         const rooms = await RoomModel.findByCreator(creatorId);
         res.json({ success: true, rooms });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -76,7 +77,7 @@ const updateRoom = async (req, res) => {
             difficulty_level
         ); res.json({ success: true, message: "החדר עודכן בהצלחה!" });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -87,7 +88,7 @@ const deleteRoom = async (req, res) => {
         await RoomModel.remove(id);
         res.json({ success: true, message: "החדר נמחק בהצלחה!" });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -96,7 +97,7 @@ const getRoomById = async (req, res) => {
         const room = await RoomModel.findById(req.params.id);
         res.json({ success: true, room: room });
     } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
+        sendServerError(res, error);
     }
 };
 

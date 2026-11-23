@@ -25,6 +25,16 @@ export const apiClient = async (endpoint, method = 'GET', data = null) => {
         return response.data; 
     } catch (error) {
         console.error(`API Error at ${endpoint}:`, error.response?.data || error.message);
+
+        // טוקן פג או לא תקף: מנקים את ההתחברות ושולחים למסך הכניסה.
+        // נתיבי /auth לא נכללים, כי שם 401 פירושו פשוט "סיסמה שגויה".
+        if (error.response?.status === 401 && !endpoint.startsWith('/auth/')) {
+            localStorage.removeItem('user');
+            localStorage.removeItem('token');
+            window.location.replace('/login');
+        }
+
+
         throw error.response?.data || error;
     }
 };

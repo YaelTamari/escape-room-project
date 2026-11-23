@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-const JWT_SECRET = 'my_super_secret_key_123';
+import JWT_SECRET from '../config/auth.js';
 
 const verifyToken = (req, res, next) => {
     const authHeader = req.headers['authorization'];
@@ -14,13 +14,14 @@ const verifyToken = (req, res, next) => {
         req.user = decoded; 
         next();
     } catch (err) {
-        return res.status(403).json({ success: false, message: "טוקן לא תקף או פג תוקף" });
+        // 401 (ולא 403): הלקוח מזהה את זה כ"צריך להתחבר מחדש" ומנתק אוטומטית
+        return res.status(401).json({ success: false, message: "טוקן לא תקף או פג תוקף" });
     }
 };
 
 const restrictTo = (...allowedRoles) => {
     return (req, res, next) => {
-        if (!allowedRoles.includes(req.user.role)) {
+        if (!req.user || !allowedRoles.includes(req.user.role)) {
             return res.status(403).json({ 
                 success: false, 
                 message: "גישה אסורה. אין לך הרשאות מתאימות לביצוע פעולה זו" 
