@@ -12,18 +12,26 @@ const CreateRoom = () => {
     const [formData, setFormData] = useState({
         title: '', description: '', timer_minutes: 15,
         difficulty_level: 1, min_points_required: 0,
-        cover_image_id: 5, bg_image_id: 5     
+        // אין תמונת ברירת מחדל: המנהלת בוחרת או מעלה רקע ב"שער הרקעים"
+        cover_image_id: '', bg_image_id: ''
     });
 
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const [successModal, setSuccessModal] = useState({ show: false, nextRoute: '' });
     const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        // עדכון פונקציונלי: בטוח גם כשהעדכון מגיע מפעולה אסינכרונית (כמו העלאת תמונה)
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!formData.bg_image_id) {
+            setError('בחרו תמונת רקע מהגלריה או העלו תמונה חדשה');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
         setLoading(true); setError('');
 
         try {

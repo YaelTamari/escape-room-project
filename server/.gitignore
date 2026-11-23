@@ -8,3 +8,7 @@ node_modules/
 
 # יומנים
 *.log
+
+# תמונות שמנהלים מעלים מהאתר (תוכן משתמשים, לא קוד)
+public/assets/images/uploads/*
+!public/assets/images/uploads/.gitkeep
