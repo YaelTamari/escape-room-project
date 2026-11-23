@@ -7,7 +7,8 @@ import DeveloperDashboard from './pages/DeveloperDashboard/DeveloperDashboard';
 import CreateRoom from './pages/CreateRoom/CreateRoom';
 import ManageRoomQuestions from './pages/ManageRoomQuestions/ManageRoomQuestions';
 import EditRoom from './pages/EditRoom/EditRoom';
-import PlayRoom from './pages/PlayRoom/PlayRoom'; 
+import PlayRoom from './pages/PlayRoom/PlayRoom';
+import ManageUsers from './pages/ManageUsers/ManageUsers';
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'; 
 
 import './assets/fonts/fonts.css';
@@ -21,8 +22,8 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
-      {/* 2. אזור השחקנים בלבד (שומר אחד עוטף את כל הראוטים שבתוכו!) */}
-      <Route element={<ProtectedRoute allowedRoles={['player']} />}>
+      {/* 2. אזור המשחק: שחקנים, וגם מנהלים שרוצים לבדוק חדרים (בלי נעילת נקודות) */}
+      <Route element={<ProtectedRoute allowedRoles={['player', 'developer']} />}>
         <Route path="/lobby" element={<Lobby />} />
         <Route path="/play/:roomId" element={<PlayRoom />} />
       </Route>
@@ -33,6 +34,7 @@ function App() {
         <Route path="/developer/create-room" element={<CreateRoom />} />
         <Route path="/developer/edit-room/:roomId" element={<EditRoom />} />
         <Route path="/manage-room/:roomId" element={<ManageRoomQuestions />} />
+        <Route path="/developer/users" element={<ManageUsers />} />
       </Route>
       
     </Routes>

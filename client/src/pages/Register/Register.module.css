@@ -6,6 +6,7 @@
     align-items: center;
     justify-content: center;
     background-color: #121212; /* רקע כהה לשמירה על אווירה במידה ואין תמונה */
+    background-image: var(--auth-background); /* רקע אווירה (מוגדר ב-styles/globalVariables.js) */
     background-size: cover;
     background-position: center;
     padding: 20px;

@@ -74,6 +74,20 @@
     flex: 1;
     display: flex;
     justify-content: flex-end;
+    gap: 10px;
+}
+
+/* כפתור "חזרה לסטודיו" (למנהלים בלובי/משחק): זוהר זהב ולא אדום כמו התנתקות */
+.navButton.studioButton {
+    color: #dfb76c;
+    white-space: nowrap;
+}
+
+.navButton.studioButton:hover {
+    background: rgba(223, 183, 108, 0.1);
+    color: #f5d48a;
+    border-color: #dfb76c;
+    box-shadow: 0 0 15px rgba(223, 183, 108, 0.3);
 }
 
 .navButton {

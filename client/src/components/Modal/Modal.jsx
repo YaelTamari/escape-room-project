@@ -10,7 +10,9 @@ const Modal = ({
     cancelText = "ביטול", 
     confirmType = "primary", // primary, danger, success
     showCancel = false,
-    titleColor = "#111827" 
+    // titleColor נשמר לתאימות עם קריאות קיימות. צבע הכותרת נקבע ב-Modal.module.css (זהב)
+    // eslint-disable-next-line no-unused-vars
+    titleColor
 }) => {
     const isScroll = confirmType === 'scroll';
     const confirmClass = confirmType === 'danger' ? styles.dangerBtn 
@@ -25,7 +27,7 @@ const Modal = ({
                 
                 {/* מציגים את הכותרת הכללית רק אם זו לא מגילה */}
                 {!isScroll && title && (
-                    <h3 className={styles.title} style={{ color: titleColor || '#dfb76c' }}>
+                    <h3 className={styles.title}>
                         {title}
                     </h3>
                 )}

@@ -1,0 +1,7 @@
+/* מסך טעינה קצר בזמן שבודקים אם המשתמש מחובר */
+.loading {
+    text-align: center;
+    margin-top: 50px;
+    color: #dfb76c;
+    font-family: 'Frank Ruhl Libre', serif;
+}

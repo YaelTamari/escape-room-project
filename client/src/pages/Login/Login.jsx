@@ -3,11 +3,7 @@ import { useNavigate, Link, Navigate } from 'react-router-dom';
 import { loginUser } from '../../api/authApi';
 import { AuthContext } from '../../context/AuthContext';
 import Modal from '../../components/Modal/Modal';
-import { assetUrl } from '../../config';
 import styles from './Login.module.css'; // הייבוא של ה-CSS החדש
-
-// רקע האווירה של מסכי הכניסה וההרשמה
-const AUTH_BACKGROUND = assetUrl('/assets/images/עיר קסומה.webp');
 
 const Login = () => {
     const [username, setUsername] = useState('');
@@ -46,7 +42,7 @@ const Login = () => {
     };
 
     return (
-        <div className={styles.pageWrapper} style={{ backgroundImage: `url("${AUTH_BACKGROUND}")` }}>
+        <div className={styles.pageWrapper}>
             <div className={styles.authBox}>
                 <h2 className={styles.title}>התחברות למערכת</h2>
                 
