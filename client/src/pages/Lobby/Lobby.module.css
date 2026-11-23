@@ -303,3 +303,15 @@
         margin-bottom: 10px;
     }
 }
+/* הודעת "מצב בדיקת מנהלים" במקום כפתור התעודה (מנהלים בלבד) */
+.developerNotice {
+    display: inline-block;
+    margin: 10px 0 0;
+    padding: 10px 22px;
+    border-radius: 50px;
+    color: #dfb76c;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-weight: bold;
+    background: rgba(223, 183, 108, 0.08);
+    border: 1px dashed rgba(223, 183, 108, 0.5);
+}

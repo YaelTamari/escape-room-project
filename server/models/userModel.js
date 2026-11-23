@@ -1,10 +1,18 @@
-import db from '../config/db.js'; 
+import db from '../config/db.js';
+
+export const ROLES = Object.freeze({ PLAYER: 'player', DEVELOPER: 'developer' });
 
 const User = {
 
     findByUsername: async (username) => {
         const [rows] = await db.query('SELECT * FROM users WHERE username = ?', [username]);
-        return rows[0]; 
+        return rows[0];
+    },
+
+    // פרטים בסיסיים בלבד (בלי סיסמה). משמש את verifyToken לקריאת התפקיד העדכני
+    findPublicById: async (userId) => {
+        const [rows] = await db.query('SELECT id, username, role, points FROM users WHERE id = ?', [userId]);
+        return rows[0];
     },
 
     create: async (username, password, role) => {
@@ -18,11 +26,70 @@ const User = {
     updatePassword: async (userId, passwordHash) => {
         await db.query('UPDATE users SET password = ? WHERE id = ?', [passwordHash, userId]);
     },
+
     getTopPlayers: async () => {
+        // מנהלים לא מופיעים בטבלת המובילים
         const [rows] = await db.query(
-            'SELECT username, points FROM users WHERE role = "player" ORDER BY points DESC LIMIT 10'
+            'SELECT username, points FROM users WHERE role = ? ORDER BY points DESC LIMIT 10',
+            [ROLES.PLAYER]
         );
         return rows;
+    },
+
+    // רשימת משתמשים לעמוד הניהול: מנהלים ראשונים, אחר כך לפי שם
+    getAllForAdmin: async () => {
+        const [rows] = await db.query(
+            `SELECT id, username, role, points
+             FROM users
+             ORDER BY (role = ?) DESC, username ASC`,
+            [ROLES.DEVELOPER]
+        );
+        return rows;
+    },
+
+    // שינוי תפקיד בטרנזקציה עם נעילת שורות, כדי ששתי פעולות במקביל
+    // לא יוכלו להשאיר את האתר בלי אף מנהל/ת.
+    // מחזיר { user } או { error: 'not_found' | 'last_admin' }
+    updateRoleSafely: async (targetId, newRole) => {
+        const connection = await db.getConnection();
+        try {
+            await connection.beginTransaction();
+
+            const [[target]] = await connection.query(
+                'SELECT id, username, role, points FROM users WHERE id = ? FOR UPDATE',
+                [targetId]
+            );
+
+            if (!target) {
+                await connection.rollback();
+                return { error: 'not_found' };
+            }
+
+            if (target.role === newRole) {
+                await connection.commit();
+                return { user: target, unchanged: true };
+            }
+
+            if (target.role === ROLES.DEVELOPER && newRole !== ROLES.DEVELOPER) {
+                const [developers] = await connection.query(
+                    'SELECT id FROM users WHERE role = ? FOR UPDATE',
+                    [ROLES.DEVELOPER]
+                );
+                if (developers.length <= 1) {
+                    await connection.rollback();
+                    return { error: 'last_admin' };
+                }
+            }
+
+            await connection.query('UPDATE users SET role = ? WHERE id = ?', [newRole, targetId]);
+            await connection.commit();
+            return { user: { ...target, role: newRole } };
+        } catch (err) {
+            await connection.rollback();
+            throw err;
+        } finally {
+            connection.release();
+        }
     }
 };
 

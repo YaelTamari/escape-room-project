@@ -5,6 +5,7 @@ import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
 import { AuthContext } from '../../context/AuthContext'; // הוספתי בחזרה את הקונטקסט של הנקודות!
 import { assetUrl } from '../../config';
+import { useCssVariables, cssUrl } from '../../hooks/useCssVariables';
 import styles from './PlayRoom.module.css';
 
 const PlayRoom = () => {
@@ -18,6 +19,11 @@ const PlayRoom = () => {
     const [isMusicStarted, setIsMusicStarted] = useState(false);
     const [showIntro, setShowIntro] = useState(true);
     const { updatePoints } = useContext(AuthContext);
+
+    // תמונת הרקע של החדר עוברת ל-CSS כמשתנה (--room-background), העיצוב עצמו ב-PlayRoom.module.css
+    const pageRef = useCssVariables({
+        '--room-background': cssUrl(assetUrl(gameData?.room?.bg_image_url))
+    });
 
     useEffect(() => {
         const startGame = async () => {
@@ -154,15 +160,10 @@ const PlayRoom = () => {
 
     const currentQ = gameData.questions[currentQuestionIndex];
     
-    // שימוש ב-encodeURI הופך רווחים ואותיות בעברית לנתיב שהדפדפן יודע לקרוא
-    const bgUrl = gameData.room.bg_image_url 
-    ? assetUrl(gameData.room.bg_image_url) 
-    : '';
-
     const audioUrl = assetUrl(gameData.room.bg_audio_url);
 
     return (
-        <div className={styles.pageContainer} style={{ backgroundImage: bgUrl ? `url("${bgUrl}")` : 'none' }}>
+        <div ref={pageRef} className={styles.pageContainer}>
             <Navbar />
                        
             {isMusicStarted && audioUrl && (

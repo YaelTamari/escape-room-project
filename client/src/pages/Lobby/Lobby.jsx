@@ -15,6 +15,9 @@ const Lobby = () => {
     const navigate = useNavigate();
     const token = localStorage.getItem('token');
     const playerPoints = user?.points || 0;
+    // מנהלים נכנסים לכל החדרים לבדיקה, בלי נעילת נקודות
+    const isDeveloper = user?.role === 'developer';
+    const isRoomLocked = (room) => !isDeveloper && playerPoints < room.min_points_required;
     const { data, loading, error } = useFetch(getAllRooms, token);
     const [lockedMessage, setLockedMessage] = useState('');
     const [rooms, setRooms] = useState([]);
@@ -31,7 +34,7 @@ const Lobby = () => {
     }, [token, navigate]);
 
     const handleRoomClick = (room) => {
-        if (playerPoints >= room.min_points_required) {
+        if (!isRoomLocked(room)) {
             navigate(`/play/${room.id}`);
         } else {
             setLockedMessage(`החדר נעול! עליך לצבור עוד ${room.min_points_required - playerPoints} נקודות כדי להיכנס.`);
@@ -92,9 +95,14 @@ const Lobby = () => {
                 <p className={styles.subtitle}>
                     פתור חידות מסובכות, אסוף יהלומים ופתח חדרים סודיים ברחבי המשחק.
                 </p>
-                <button onClick={downloadCertificate} className={styles.certificateButton}>
-                    📄 הורד תעודת הצלחה
-                </button>
+                {/* תעודת הצלחה רלוונטית לשחקנים בלבד. מנהלים מקבלים הסבר על מצב הבדיקה */}
+                {isDeveloper ? (
+                    <p className={styles.developerNotice}>🗝️ מצב בדיקת מנהלים: כל החדרים פתוחים עבורך</p>
+                ) : (
+                    <button onClick={downloadCertificate} className={styles.certificateButton}>
+                        📄 הורד תעודת הצלחה
+                    </button>
+                )}
 
                 {error && <p className={styles.errorMessage}>{error}</p>}
             </div>
@@ -102,7 +110,7 @@ const Lobby = () => {
             {/* רשת החדרים */}
             <div className={styles.roomsGrid}>
                 {rooms.map((room) => {
-                    const isLocked = playerPoints < room.min_points_required;
+                    const isLocked = isRoomLocked(room);
 
 
                     const defaultImage = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop";
@@ -123,8 +131,7 @@ const Lobby = () => {
 
                                 {/* מנעול או יהלום על התמונה */}
                                 <div
-                                    className={styles.badge}
-                                    style={{ border: `1px solid ${isLocked ? '#475569' : '#fbbf24'}` }}
+                                    className={`${styles.badge} ${isLocked ? styles.badgeLocked : styles.badgeUnlocked}`}
                                 >
                                     {isLocked ? '🔒' : '💎'}
                                 </div>

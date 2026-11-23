@@ -7,6 +7,7 @@ import questionRoutes from './routes/questionRoutes.js';
 import gameRoutes from './routes/gameRoutes.js';
 import assetRoutes from './routes/assetRoutes.js';
 import roomElementRoutes from './routes/roomElementRoutes.js';
+import userRoutes from './routes/userRoutes.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { sendServerError } from './utils/httpErrors.js';
@@ -27,6 +28,7 @@ app.use('/api/rooms', roomRoutes);
 app.use('/api/rooms', questionRoutes);
 app.use('/api/game', gameRoutes);
 app.use('/api/assets', assetRoutes);
+app.use('/api/users', userRoutes);
 
 app.get('/api/health', (req, res) => {
     res.json({ status: "Server is running perfectly with Rooms and Auth!" });

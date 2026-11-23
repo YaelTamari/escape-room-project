@@ -57,12 +57,31 @@ const DeveloperDashboard = () => {
                         <p className={styles.headerSubtitle}>כאן תוכל ליצור ולנהל את ההרפתקאות שהשחקנים יחוו.</p>
                     </div>
 
-                    <button
-                        onClick={handleCreateNewRoom}
-                        className={styles.createButton}
-                    >
-                        ➕ צור אתגר חדש
-                    </button>
+                    <div className={styles.headerActions}>
+                        <button
+                            onClick={handleCreateNewRoom}
+                            className={styles.createButton}
+                        >
+                            ➕ צור אתגר חדש
+                        </button>
+                        <div className={styles.secondaryActions}>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/developer/users')}
+                                className={styles.secondaryButton}
+                            >
+                                👥 ניהול משתמשים
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/lobby')}
+                                className={styles.secondaryButton}
+                                title="כניסה לכל החדרים כמו שחקן, בלי נעילת נקודות"
+                            >
+                                🗺️ לובי השחקנים
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 {error && <p className={styles.errorMessage}>{error}</p>}

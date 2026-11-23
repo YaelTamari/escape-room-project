@@ -13,6 +13,7 @@
 }
 
 .pageContainer {
+    background-image: var(--room-background, none);
     padding-top: 90px;
     min-height: 100vh;
     direction: rtl;

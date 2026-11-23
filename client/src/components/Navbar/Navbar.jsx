@@ -1,11 +1,16 @@
 import React, { useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import styles from './Navbar.module.css';
 
-const Navbar = ({ showProfile = false }) => {
+const Navbar = () => {
     const { user, logout } = useContext(AuthContext);
     const navigate = useNavigate();
+    const { pathname } = useLocation();
+
+    const isDeveloper = user?.role === 'developer';
+    // מנהל/ת שנכנס/ה ללובי או למשחק כדי לבדוק חדרים מקבל/ת דרך מהירה חזרה
+    const isOutsideStudio = !pathname.startsWith('/developer') && !pathname.startsWith('/manage-room');
 
     const handleLogout = () => {
         logout();
@@ -16,9 +21,8 @@ const Navbar = ({ showProfile = false }) => {
         <nav className={styles.navbar}>
             <div className={styles.logoContainer}>
                 <h2 className={styles.logo}>
-                    {user?.role === 'developer' ? ' סטודיו מפתחים' : 'EscapeMaster'}
+                    {isDeveloper ? ' סטודיו מפתחים' : 'EscapeMaster'}
                 </h2>
-
             </div>
 
             <div className={styles.userSection}>
@@ -33,6 +37,11 @@ const Navbar = ({ showProfile = false }) => {
                 )}
 
                 <div className={styles.logoutWrapper}>
+                    {isDeveloper && isOutsideStudio && (
+                        <button onClick={() => navigate('/developer')} className={`${styles.navButton} ${styles.studioButton}`}>
+                            🏰 חזרה לסטודיו
+                        </button>
+                    )}
                     <button onClick={handleLogout} className={`${styles.navButton} ${styles.logoutButton}`}>
                         התנתקות 🗝️
                     </button>
