@@ -1,3 +1,4 @@
+import { sendServerError } from '../utils/httpErrors.js';
 import RoomElement from '../models/roomElementModel.js';
 
 const roomElementController = {
@@ -7,7 +8,7 @@ const roomElementController = {
             const elements = await RoomElement.getAllByRoomId(roomId);
             res.json(elements);
         } catch (err) {
-            res.status(500).json({ error: 'שגיאה בשליפת האלמנטים: ' + err.message });
+            sendServerError(res, err, 'שגיאה בשליפת האלמנטים');
         }
     },
 
@@ -28,7 +29,7 @@ const roomElementController = {
             });
             res.status(201).json({ id: insertedId, message: 'האלמנט נוצר בהצלחה!' });
         } catch (err) {
-            res.status(500).json({ error: 'שגיאה בשמירת האלמנט: ' + err.message });
+            sendServerError(res, err, 'שגיאה בשמירת האלמנט');
         }
     },
 
@@ -42,7 +43,7 @@ const roomElementController = {
                 res.status(404).json({ error: 'האלמנט לא נמצא' });
             }
         } catch (err) {
-            res.status(500).json({ error: 'שגיאה במחיקת האלמנט: ' + err.message });
+            sendServerError(res, err, 'שגיאה במחיקת האלמנט');
         }
     }
 };

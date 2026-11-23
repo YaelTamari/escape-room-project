@@ -1,3 +1,4 @@
+import { sendServerError } from '../utils/httpErrors.js';
 import GameModel from '../models/gameModel.js';
 import QuestionModel from '../models/questionModel.js';
 import User from '../models/userModel.js';
@@ -31,7 +32,7 @@ const enterRoom = async (req, res) => {
             }
         });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -48,7 +49,7 @@ const requestHint = async (req, res) => {
 
         res.json({ success: true, hint_text: question.hint_text });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -102,7 +103,7 @@ const submitAnswer = async (req, res) => {
             pointsEarned
         });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -114,7 +115,7 @@ const finishRoom = async (req, res) => {
         await GameModel.completeRoom(userId, roomId);
         res.json({ success: true, message: "כל הכבוד! החדר סומן כהושלם בהצלחה!" });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
