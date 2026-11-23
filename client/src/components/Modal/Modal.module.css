@@ -1,7 +1,6 @@
 /* Modal.module.css */
 
 /* מייבאים את הפונט העתיק גם למודלים */
-@import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700&display=swap');
 
 /* מסך הרקע הכהה שמכסה את כל המשחק כשהמודל נפתח */
 .overlay {

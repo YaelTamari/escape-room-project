@@ -4,6 +4,7 @@ import { enterRoom, submitPlayerAnswer, finishPlayerRoom, requestHint } from '..
 import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
 import { AuthContext } from '../../context/AuthContext'; // הוספתי בחזרה את הקונטקסט של הנקודות!
+import { assetUrl } from '../../config';
 import styles from './PlayRoom.module.css';
 
 const PlayRoom = () => {
@@ -129,7 +130,7 @@ const PlayRoom = () => {
         else if (element.element_type === 'image') {
             const rawPath = element.file_url || element.file_path || element.asset_url || element.path;
             
-            const fullUrl = rawPath ? encodeURI(`http://localhost:5000${rawPath}`) : '';
+            const fullUrl = assetUrl(rawPath);
 
             const imageHtml = (
                 <div className={styles.imagePopupWrapper}>
@@ -155,10 +156,10 @@ const PlayRoom = () => {
     
     // שימוש ב-encodeURI הופך רווחים ואותיות בעברית לנתיב שהדפדפן יודע לקרוא
     const bgUrl = gameData.room.bg_image_url 
-    ? encodeURI(`http://localhost:5000${gameData.room.bg_image_url}`) 
+    ? assetUrl(gameData.room.bg_image_url) 
     : '';
 
-    const audioUrl = gameData.room.bg_audio_url ? `http://localhost:5000${gameData.room.bg_audio_url}` : '';
+    const audioUrl = assetUrl(gameData.room.bg_audio_url);
 
     return (
         <div className={styles.pageContainer} style={{ backgroundImage: bgUrl ? `url("${bgUrl}")` : 'none' }}>
