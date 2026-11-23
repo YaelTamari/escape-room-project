@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { enterRoom, submitPlayerAnswer, finishPlayerRoom, requestHint } from '../../api/gameApi';
 import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
-import { AuthContext } from '../../context/AuthContext'; // הוספתי בחזרה את הקונטקסט של הנקודות!
+import ScrollPopup from '../../components/ScrollPopup/ScrollPopup';
+import { AuthContext } from '../../context/AuthContext';
 import { assetUrl } from '../../config';
 import { useCssVariables, cssUrl } from '../../hooks/useCssVariables';
 import styles from './PlayRoom.module.css';
@@ -18,6 +19,7 @@ const PlayRoom = () => {
     const [modalConfig, setModalConfig] = useState(null);
     const [isMusicStarted, setIsMusicStarted] = useState(false);
     const [showIntro, setShowIntro] = useState(true);
+    const [openScroll, setOpenScroll] = useState(null); // { title, text } של המגילה הפתוחה
     const { updatePoints } = useContext(AuthContext);
 
     // תמונת הרקע של החדר עוברת ל-CSS כמשתנה (--room-background), העיצוב עצמו ב-PlayRoom.module.css
@@ -124,17 +126,10 @@ const PlayRoom = () => {
     };
 
     const handleElementClick = (element) => {
-    // הדפסה זמנית לקונסול כדי שתוכלי לראות בדיוק אילו שדות מגיעים מהשרת!
-        console.log("האלמנט שנלחץ:", element);
-
         if (element.element_type === 'scroll') {
-            const scrollContent = (
-                <div className={styles.scrollPopupContent}>
-                    {element.element_text}
-                </div>
-            );
-            showModal(element.button_label, scrollContent, 'scroll');
-        } 
+            // מגילה נפרשת. הכותרת היא תווית הכפתור שהמנהלת הגדירה
+            setOpenScroll({ key: `${element.id}-${Date.now()}`, title: element.button_label, text: element.element_text });
+        }
         else if (element.element_type === 'image') {
             const rawPath = element.file_url || element.file_path || element.asset_url || element.path;
             
@@ -197,7 +192,16 @@ const PlayRoom = () => {
                     <div className={styles.gameLayout}>
                        <div className={styles.sidebarFloating}>
                             {gameData.elements && gameData.elements.map(el => (
-                                <div key={el.id} onClick={() => handleElementClick(el)} className={styles.elementCircle}>
+                                <div
+                                    key={el.id}
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => handleElementClick(el)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleElementClick(el); }
+                                    }}
+                                    className={styles.elementCircle}
+                                >
                                     <span>{el.element_type === 'scroll' ? '📜' : '🗺️'}</span>
                                     {el.button_label}
                                 </div>
@@ -251,6 +255,15 @@ const PlayRoom = () => {
                     onConfirm={modalConfig.onConfirm} confirmType={modalConfig.confirmType}
                     onCancel={modalConfig.onCancel} cancelText={modalConfig.cancelText}
                     showCancel={modalConfig.showCancel}
+                />
+            )}
+
+            {openScroll && (
+                <ScrollPopup
+                    key={openScroll.key}
+                    title={openScroll.title}
+                    text={openScroll.text}
+                    onClose={() => setOpenScroll(null)}
                 />
             )}
         </div>
