@@ -6,8 +6,6 @@
     --parchment-light: #f2e2c0;
     --parchment-mid: #e4cc9b;
     --burn: rgba(92, 52, 18, 0.6);
-    --rod-dark: #3b2412;
-    --rod-mid: #6b4423;
     /* פונט גוף המגילה. החלפה בשורה אחת, למשל ל-'Playpen Sans Hebrew' */
     --scroll-body-font: 'Gveret Levin', 'Frank Ruhl Libre', cursive;
     --scroll-title-font: 'Bona Nova', 'Frank Ruhl Libre', serif;
@@ -45,93 +43,56 @@
     filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.6));
 }
 
-/* === גלילי העץ עם ידיות זהב === */
-.rod {
-    position: relative;
-    z-index: 2;
-    height: 26px;
-    margin: 0 -14px;
-    border-radius: 14px;
-    background: linear-gradient(to bottom, #8a5a2e, var(--rod-mid) 35%, var(--rod-dark) 80%, #1f1208);
-    box-shadow: inset 0 2px 2px rgba(255, 220, 160, 0.35), 0 3px 6px rgba(0, 0, 0, 0.5);
-}
-
-.rod::before,
-.rod::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    width: 22px;
-    height: 34px;
-    transform: translateY(-50%);
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #f5d48a, var(--gold) 40%, #8a6a2a 85%);
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
-}
-
-.rod::before { right: -10px; }
-.rod::after { left: -10px; }
-
-.rodBottom {
-    animation: rodDrop 0.9s cubic-bezier(0.22, 0.9, 0.3, 1) both;
-}
-
-/* === גוף הקלף === */
+/* === גוף הקלף: בלי מוטות, קצוות חרוכים וקרועים מכל הצדדים === */
 .paper {
     position: relative;
     isolation: isolate;
-    margin: -6px 6px;
-    padding: 30px clamp(22px, 5vw, 40px) 26px;
+    padding: 40px clamp(28px, 5.5vw, 46px) 32px;
     animation: unroll 0.9s cubic-bezier(0.22, 0.9, 0.3, 1) both;
 }
 
-/* שכבת הקלף עצמה, עם פילטר "קרוע". הטקסט נמצא מעליה ונשאר חד */
+/* שכבת הקלף עצמה, עם פילטר "קרוע" בכל ארבעת הצדדים. הטקסט נמצא מעליה ונשאר חד */
 .paper::before {
     content: '';
     position: absolute;
-    inset: 0 -4px;
+    inset: 0;
     z-index: -1;
     filter: url(#scroll-torn-edges);
+    border-radius: 6px;
     background:
-        radial-gradient(ellipse at 20% 15%, rgba(255, 255, 255, 0.35), transparent 45%),
-        radial-gradient(ellipse at 75% 80%, rgba(150, 100, 40, 0.22), transparent 50%),
-        radial-gradient(circle at 88% 30%, rgba(120, 70, 20, 0.12), transparent 18%),
+        /* כתמי שריפה קטנים ליד הקצוות */
+        radial-gradient(circle at 6% 22%, rgba(60, 28, 8, 0.45), transparent 7%),
+        radial-gradient(circle at 95% 64%, rgba(60, 28, 8, 0.4), transparent 6%),
+        radial-gradient(circle at 18% 96%, rgba(60, 28, 8, 0.5), transparent 8%),
+        radial-gradient(circle at 82% 3%, rgba(60, 28, 8, 0.4), transparent 7%),
+        /* אור חם במרכז ועומק בפינות */
+        radial-gradient(ellipse at 45% 40%, rgba(255, 248, 225, 0.55), transparent 60%),
+        radial-gradient(ellipse at 75% 80%, rgba(150, 100, 40, 0.2), transparent 50%),
+        /* מרקם גרעיני של קלף */
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .08  0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-        linear-gradient(to bottom, var(--parchment-mid), var(--parchment-light) 16%, var(--parchment-light) 84%, var(--parchment-mid));
+        linear-gradient(to bottom, var(--parchment-mid), var(--parchment-light) 14%, var(--parchment-light) 86%, var(--parchment-mid));
+    /* חריכה: שוליים כמעט שחורים -> חום שרוף -> קלף. הפילטר קורע גם אותם */
     box-shadow:
-        inset 16px 0 20px -12px var(--burn),
-        inset -16px 0 20px -12px var(--burn),
-        inset 0 10px 14px -10px rgba(60, 30, 10, 0.5),
-        inset 0 -10px 14px -10px rgba(60, 30, 10, 0.5);
+        inset 0 0 0 2px rgba(28, 12, 3, 0.9),
+        inset 0 0 6px 4px rgba(45, 20, 5, 0.75),
+        inset 0 0 22px 10px var(--burn),
+        inset 0 0 55px 6px rgba(140, 85, 30, 0.35);
 }
 
-/* פריסה מלמעלה למטה, וגלילה חזרה בסגירה */
+/* פריסה מלמעלה למטה, וגלילה חזרה בסגירה.
+   ה-inset השלילי משאיר מקום לקרעים שבולטים מעבר לקצוות */
 @keyframes unroll {
-    from { clip-path: inset(0 -20px 100% -20px); }
-    to { clip-path: inset(0 -20px 0 -20px); }
-}
-
-@keyframes rodDrop {
-    from { transform: translateY(-140px); opacity: 0.6; }
-    to { transform: none; opacity: 1; }
+    from { clip-path: inset(-30px -30px 100% -30px); }
+    to { clip-path: inset(-30px -30px -30px -30px); }
 }
 
 .scrollClosing .paper {
     animation: rollUp 0.45s cubic-bezier(0.6, 0, 0.8, 0.4) both;
 }
 
-.scrollClosing .rodBottom {
-    animation: rodRise 0.45s cubic-bezier(0.6, 0, 0.8, 0.4) both;
-}
-
 @keyframes rollUp {
-    from { clip-path: inset(0 -20px 0 -20px); }
-    to { clip-path: inset(0 -20px 100% -20px); }
-}
-
-@keyframes rodRise {
-    from { transform: none; opacity: 1; }
-    to { transform: translateY(-140px); opacity: 0; }
+    from { clip-path: inset(-30px -30px -30px -30px); }
+    to { clip-path: inset(-30px -30px 100% -30px); }
 }
 
 /* === כותרת וקישוט === */
@@ -227,32 +188,6 @@
     transition: transform 0.25s ease, filter 0.25s ease;
 }
 
-/* טיפות שעווה שנזלו מהקצוות */
-.seal::before,
-.seal::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    background: inherit;
-    box-shadow: 0 3px 6px rgba(30, 5, 0, 0.45);
-}
-
-.seal::before {
-    width: 26px;
-    height: 22px;
-    bottom: -7px;
-    left: 10px;
-    border-radius: 55% 45% 60% 40%;
-}
-
-.seal::after {
-    width: 18px;
-    height: 16px;
-    top: 6px;
-    right: -8px;
-    border-radius: 50% 60% 45% 55%;
-}
-
 /* טבעת מוגבהת שנוצרה מלחיצת החותמת */
 .sealRing {
     position: absolute;
@@ -290,8 +225,6 @@
 
 /* === מובייל === */
 @media (max-width: 480px) {
-    .rod { margin: 0 -8px; }
-    .paper { margin: -6px 2px; }
     .body { max-height: 58vh; }
 }
 
@@ -299,9 +232,7 @@
 @media (prefers-reduced-motion: reduce) {
     .overlay,
     .paper,
-    .rodBottom,
-    .scrollClosing .paper,
-    .scrollClosing .rodBottom {
+    .scrollClosing .paper {
         animation: none;
     }
 
