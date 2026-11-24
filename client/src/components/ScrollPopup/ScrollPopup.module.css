@@ -130,6 +130,7 @@
 
 /* === הטקסט: כתב יד, יישור לימין, גובה דינמי וגלילה פנימית רק כשצריך === */
 .body {
+    position: relative;            /* עוגן לטקסט הנסתר של קוראי המסך (BrushText) */
     max-height: 52vh;
     overflow-y: auto;
     padding-inline-end: 6px;

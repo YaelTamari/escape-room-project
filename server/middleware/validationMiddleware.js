@@ -75,7 +75,19 @@ const validateRoomInput = (req, res, next) => {
     next();
 };
 
+// מוודא שמזהים בכתובת (למשל :questionId) הם מספר שלם חיובי, לפני שפונים ל-DB
+const validateIdParams = (...names) => (req, res, next) => {
+    for (const name of names) {
+        const n = Number(req.params[name]);
+        if (!Number.isInteger(n) || n <= 0) {
+            return res.status(400).json({ success: false, message: 'מזהה לא תקין בכתובת' });
+        }
+    }
+    next();
+};
+
 export default {
+    validateIdParams,
     validateRoomInput,
     validateQuestionInput,
     validateAnswerSubmit

@@ -14,6 +14,9 @@ const SAND_TOP_PATH = 'M28 48 Q70 70 112 48 L112 110 L28 110 Z';
 // החול התחתון: תלולית מעוגלת שגדלה מהמרכז
 const SAND_PILE_PATH = 'M24 196 L24 176 C44 168 56 132 70 130 C84 132 96 168 116 176 L116 196 Z';
 
+// גרגרי חול שנופלים בזרם. לכל גרגר השהיה וסטייה צדדית משלו (ב-CSS, לפי nth-child)
+const GRAINS = [0, 1, 2, 3, 4, 5];
+
 // עמוד מסובב מפליז: פיר דק עם חרוזים ו"אגרטל" באמצע
 const Baluster = ({ x, gradientId, className }) => (
     <g className={className} fill={`url(#${gradientId})`}>
@@ -124,7 +127,16 @@ const Hourglass = ({ remainingSeconds, totalSeconds, running = true, size = 'md'
                 <g clipPath={`url(#${ids.glass})`}>
                     <path className={styles.sandTop} d={SAND_TOP_PATH} fill={`url(#${ids.sand})`} />
                     <path className={styles.sandPile} d={SAND_PILE_PATH} fill={`url(#${ids.sand})`} />
-                    <line className={styles.stream} x1="70" y1="108" x2="70" y2="194" />
+                    {/* זרם וגרגרים: נעצרים בדיוק בראש התלולית (ראו --fall-len ב-CSS) */}
+                    <line className={styles.stream} x1="70" y1="110" x2="70" y2="196" />
+                    <g className={styles.grains}>
+                        {GRAINS.map((grain) => (
+                            <circle key={grain} className={styles.grain} cx="70" cy="110" r="0.9" />
+                        ))}
+                    </g>
+                    <g className={styles.impact}>
+                        <ellipse className={styles.splash} cx="70" cy="110" rx="3.2" ry="0.9" />
+                    </g>
                 </g>
 
                 {/* מתאר הזכוכית, הברקות ונצנוץ */}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import BrushText from './BrushText';
 import styles from './ScrollPopup.module.css';
 
 // סף אורך הטקסט שקובע את גודל הפונט ואת היישור
@@ -100,10 +101,10 @@ const ScrollPopup = ({ title, text, onClose }) => {
                     <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" seed="7" result="noise" />
                     <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
                 </filter>
-                {/* חספוס עדין מאוד של קצוות האותיות: דיו של נוצה שהתפשט מעט בסיבי הקלף */}
+                {/* חספוס עדין של קצוות האותיות: דיו שהתפשט מעט בסיבי הקלף (הוגבר מעט ל-1.2 בשביל מראה המכחול) */}
                 <filter id="scroll-ink-rough" x="-2%" y="-2%" width="104%" height="104%">
                     <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="3" result="fibers" />
-                    <feDisplacementMap in="SourceGraphic" in2="fibers" scale="0.9" xChannelSelector="R" yChannelSelector="G" />
+                    <feDisplacementMap in="SourceGraphic" in2="fibers" scale="1.2" xChannelSelector="R" yChannelSelector="G" />
                 </filter>
             </svg>
 
@@ -123,7 +124,8 @@ const ScrollPopup = ({ title, text, onClose }) => {
                         tabIndex={hasMoreBelow ? 0 : -1}
                         className={`${styles.body} ${lengthClass} ${hasMoreBelow ? styles.fade : ''}`}
                     >
-                        {text}
+                        {/* כתב יד במכחול: עובי וכהות משתנים מאות לאות */}
+                        <BrushText text={text} />
                     </div>
 
                     <button

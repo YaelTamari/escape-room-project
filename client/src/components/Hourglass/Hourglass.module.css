@@ -100,23 +100,83 @@
     transform: scaleY(calc(1 - var(--sand-ratio)));
 }
 
-/* זרם החול הדק בצוואר: מופיע רק כשהחול זורם */
+/* === הזרם והגרגרים: נופלים מהצוואר ועד ראש התלולית בלבד ===
+   החשבון (ביחידות של ה-viewBox):
+   - הצוואר ב-y=110. התלולית בגובה 66, והתחתית שלה ב-y=196.
+   - התלולית גדלה לפי (1 − ratio), ולכן הראש שלה ב: 196 − 66 × (1 − ratio).
+   - min(190, …): בהתחלה, כשאין עדיין תלולית, הגרגרים נוחתים על תחתית הזכוכית.
+   --fall-len הוא אורך הנפילה. הוא מתעדכן לבד כש---sand-ratio משתנה, בלי JavaScript. */
+.hourglass {
+    --pile-top: min(190, calc(196 - 66 * (1 - var(--sand-ratio))));
+    --fall-len: calc(var(--pile-top) - 110);
+}
+
+/* חוט החול הדק: מתחיל בצוואר ומתקצר מלמטה ככל שהתלולית עולה */
 .stream {
     stroke: var(--sand-light);
-    stroke-width: 1.5;
+    stroke-width: 1.1;
     stroke-linecap: round;
-    stroke-dasharray: 2.5 3.5;
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transform-box: view-box;
+    transform-origin: 70px 110px;
+    transform: scaleY(calc(var(--fall-len) / 86));
+    transition: opacity 0.3s ease, transform 0.3s linear;
 }
 
 .flowing .stream {
-    opacity: 0.9;
-    animation: sandFall 0.45s linear infinite;
+    opacity: 0.55;
+    animation: streamShimmer 0.35s steps(2) infinite;
 }
 
-@keyframes sandFall {
-    to { stroke-dashoffset: -12; }
+/* גרגרים בודדים שנופלים ומאיצים (ease-in, כמו כוח משיכה) */
+.grain {
+    fill: var(--sand-light);
+    opacity: 0;
+}
+
+.flowing .grain {
+    animation: grainFall 0.7s cubic-bezier(0.55, 0, 1, 0.45) infinite;
+}
+
+/* סטייה צדדית קטנה והשהיה שונה לכל גרגר, כדי שהזרם לא ייראה כמו שרשרת אחידה */
+.grain:nth-child(1) { --drift: -0.6px; animation-delay: 0s; }
+.grain:nth-child(2) { --drift: 0.5px;  animation-delay: -0.12s; }
+.grain:nth-child(3) { --drift: -0.2px; animation-delay: -0.24s; }
+.grain:nth-child(4) { --drift: 0.8px;  animation-delay: -0.35s; }
+.grain:nth-child(5) { --drift: -0.9px; animation-delay: -0.47s; }
+.grain:nth-child(6) { --drift: 0.3px;  animation-delay: -0.58s; }
+
+@keyframes grainFall {
+    0%   { transform: translate(0, 0); opacity: 0; }
+    12%  { opacity: 1; }
+    92%  { opacity: 1; }
+    100% { transform: translate(var(--drift), calc(var(--fall-len) * 1px)); opacity: 0; }
+}
+
+/* "ענן" קטן במקום שבו החול פוגע בתלולית */
+.impact {
+    transform: translateY(calc(var(--fall-len) * 1px));
+    transition: transform 0.3s linear;
+}
+
+.splash {
+    fill: var(--sand-light);
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.flowing .splash {
+    animation: splash 0.35s ease-out infinite;
+}
+
+@keyframes splash {
+    0%   { transform: scale(0.4); opacity: 0.7; }
+    100% { transform: scale(1.4); opacity: 0; }
+}
+
+@keyframes streamShimmer {
+    50% { opacity: 0.35; }
 }
 
 /* === קריאת הזמן === */
@@ -189,6 +249,13 @@
     .tense .svg,
     .final .svg {
         animation: none;
+    }
+
+    /* בלי תנועה: נשאר רק החוט הדק, בלי גרגרים ובלי ענן */
+    .flowing .grain,
+    .flowing .splash {
+        animation: none;
+        opacity: 0;
     }
 
     .sandTop,

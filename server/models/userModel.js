@@ -36,6 +36,35 @@ const User = {
         return rows;
     },
 
+    // טבלת המובילים (שלב 8): שחקנים בלבד, מנהלות מוסתרות.
+    // בשוויון נקודות: מי שהשלים יותר שלבים קודם, ואחר כך לפי שם (סדר קבוע).
+    getLeaderboard: async (limit = 10) => {
+        const [rows] = await db.query(
+            `SELECT u.id, u.username, u.points,
+                    (SELECT COUNT(*) FROM player_question_status s
+                     WHERE s.user_id = u.id AND s.completed_at IS NOT NULL) AS completed_stages
+             FROM users u
+             WHERE u.role = ?
+             ORDER BY u.points DESC, completed_stages DESC, u.username ASC
+             LIMIT ?`,
+            [ROLES.PLAYER, limit]
+        );
+        return rows;
+    },
+
+    // המיקום של שחקן: 1 + מספר השחקנים שיש להם יותר נקודות (שוויון = אותו מקום)
+    getPlayerRank: async (userId) => {
+        const [[row]] = await db.query(
+            `SELECT u.points,
+                    1 + (SELECT COUNT(*) FROM users o WHERE o.role = ? AND o.points > u.points) AS player_rank,
+                    (SELECT COUNT(*) FROM users p WHERE p.role = ?) AS total_players
+             FROM users u
+             WHERE u.id = ? AND u.role = ?`,
+            [ROLES.PLAYER, ROLES.PLAYER, userId, ROLES.PLAYER]
+        );
+        return row;
+    },
+
     // רשימת משתמשים לעמוד הניהול: מנהלים ראשונים, אחר כך לפי שם
     getAllForAdmin: async () => {
         const [rows] = await db.query(

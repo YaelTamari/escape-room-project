@@ -60,8 +60,8 @@ const findSafeByRoom = async (roomId) => {
             success_message, story_text, question_type, time_limit_seconds, 
             option_a, option_b, option_c, option_d 
         FROM questions 
-        WHERE room_id = ? 
-        ORDER BY question_order ASC
+        WHERE room_id = ?
+        ORDER BY question_order ASC, id ASC
     `;
     const [rows] = await db.query(query, [roomId]);
     return rows;
