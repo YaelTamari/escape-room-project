@@ -6,6 +6,17 @@ import Modal from '../../components/Modal/Modal';
 import ScrollPopup from '../../components/ScrollPopup/ScrollPopup';
 import { AuthContext } from '../../context/AuthContext';
 import { assetUrl } from '../../config';
+import audioEngine from '../../services/audioEngine';
+import { useSound } from '../../hooks/useSound';
+
+// פסקול ברירת מחדל לחדר עם שעון חול שלא נבחרה לו מוזיקה (החלטה בשלב 7)
+const DEFAULT_TENSION_TRACK = '/assets/audio/מתח1.mp3';
+
+const getSoundtrackUrl = (room) => {
+    if (room.bg_audio_url) return assetUrl(room.bg_audio_url);
+    if (room.timer_enabled) return assetUrl(DEFAULT_TENSION_TRACK);
+    return '';
+};
 import { useCssVariables, cssUrl } from '../../hooks/useCssVariables';
 import styles from './PlayRoom.module.css';
 
@@ -17,10 +28,17 @@ const PlayRoom = () => {
     const [answerInput, setAnswerInput] = useState('');
     const [loading, setLoading] = useState(true);
     const [modalConfig, setModalConfig] = useState(null);
-    const [isMusicStarted, setIsMusicStarted] = useState(false);
     const [showIntro, setShowIntro] = useState(true);
     const [openScroll, setOpenScroll] = useState(null); // { title, text } של המגילה הפתוחה
+    const [loadError, setLoadError] = useState('');      // הודעה כשהחדר לא נטען (במקום מסך לבן)
     const { updatePoints } = useContext(AuthContext);
+    const { playSfx } = useSound();
+
+    // יציאה מהחדר: עוצרים פסקול ותקתוק, כדי שלא ימשיכו לנגן בלובי
+    useEffect(() => () => {
+        audioEngine.stopMusic({ fadeSeconds: 0 });
+        audioEngine.stopTicking();
+    }, []);
 
     // תמונת הרקע של החדר עוברת ל-CSS כמשתנה (--room-background), העיצוב עצמו ב-PlayRoom.module.css
     const pageRef = useCssVariables({
@@ -31,14 +49,14 @@ const PlayRoom = () => {
         const startGame = async () => {
             try {
                 const res = await enterRoom(roomId);
-                if (res && res.success) {
-                    
+                if (res && res.success && res.gameData?.questions?.length) {
                     setGameData(res.gameData);
                 } else {
-                    showModal('שגיאה', 'שגיאה בטעינת החדר: ' + (res?.message || ''), 'danger');
+                    setLoadError(res?.message || 'החדר עדיין לא מוכן למשחק.');
                 }
             } catch (err) {
-                showModal('שגיאה', 'שגיאה בחיבור לשרת או שאין שאלות בחדר הזה.', 'danger');
+                // השרת מחזיר הודעה ברורה (למשל "בחדר זה עדיין אין שאלות"). אם אין, הודעה כללית
+                setLoadError(err?.message || 'לא הצלחנו לפתוח את החדר. נסו שוב בעוד רגע.');
             } finally {
                 setLoading(false);
             }
@@ -79,12 +97,11 @@ const PlayRoom = () => {
            
             if (res.isCorrect) {
                 setAnswerInput('');
-               
-                // ==== החזרנו את קסם הנקודות! ====
+                playSfx('success');
+
                 if (res.pointsEarned) {
                     updatePoints(res.pointsEarned);
                 }
-                // =================================
 
                 if (currentQuestionIndex + 1 < gameData.questions.length) {
                     showModal('נתיב חדש נפתח! 🗝️', res.message, 'success', () => {
@@ -118,6 +135,7 @@ const PlayRoom = () => {
                 //     showModal('🏆 ניצחון!', 'שרדתם את האתגר ויצאתם לאור!', 'success', () => navigate('/lobby'));
                 // }
             } else {
+                playSfx('wrong');
                 showModal('הדרך חסומה ❌', res.message, 'danger');
             }
         } catch (err) {
@@ -128,6 +146,7 @@ const PlayRoom = () => {
     const handleElementClick = (element) => {
         if (element.element_type === 'scroll') {
             // מגילה נפרשת. הכותרת היא תווית הכפתור שהמנהלת הגדירה
+            playSfx('scrollOpen');
             setOpenScroll({ key: `${element.id}-${Date.now()}`, title: element.button_label, text: element.element_text });
         }
         else if (element.element_type === 'image') {
@@ -153,20 +172,38 @@ const PlayRoom = () => {
 
     
     if (loading) return <div className={styles.loading}>מדליק את הלפידים ופותח את שערי החדר... ⏳</div>;
-    if (!gameData || !gameData.questions) return null;
+    // החדר לא נטען (למשל אין בו שאלות, או שגיאת שרת): מסך מסודר במקום עמוד לבן
+    if (loadError || !gameData) {
+        return (
+            <div className={styles.pageContainer}>
+                <Navbar />
+                <div className={styles.introScreen}>
+                    <div className={styles.introBox} role="alert">
+                        <h1 className={styles.introTitle}>השער עדיין נעול 🔒</h1>
+                        <p className={styles.introDesc}>{loadError || 'החדר עדיין לא מוכן למשחק.'}</p>
+                        <button type="button" onClick={() => navigate('/lobby')} className={styles.startBtn}>
+                            חזרה לכל החדרים
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     const currentQ = gameData.questions[currentQuestionIndex];
-    
-    const audioUrl = assetUrl(gameData.room.bg_audio_url);
+
+    // הלחיצה על "היכנס" היא גם הלחיצה שמשחררת את השמע בדפדפן (מדיניות autoplay)
+    const handleEnterRoom = () => {
+        audioEngine.unlock();
+        const soundtrack = getSoundtrackUrl(gameData.room);
+        if (soundtrack) audioEngine.playMusic(soundtrack);
+        setShowIntro(false);
+    };
 
     return (
         <div ref={pageRef} className={styles.pageContainer}>
             <Navbar />
-                       
-            {isMusicStarted && audioUrl && (
-                <audio src={audioUrl} autoPlay loop />
-)}
-           
+
             {showIntro ? (
                 <div className={styles.introScreen}>
                     <div className={styles.introBox}>
@@ -174,9 +211,7 @@ const PlayRoom = () => {
                         <p className={styles.introDesc}>
                             {gameData.room.description || "האם תצליחו לפתור את התעלומה ולצאת בזמן?"}
                         </p>
-                        <button onClick={() => {
-                            setIsMusicStarted(true);
-                            setShowIntro(false); }} className={styles.startBtn}>
+                        <button onClick={handleEnterRoom} className={styles.startBtn}>
                             היכנס אל הלא נודע 🗝️
                         </button>
                     </div>

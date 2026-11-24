@@ -1,6 +1,7 @@
 import React, { useContext } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import SoundToggle from '../SoundToggle/SoundToggle';
 import styles from './Navbar.module.css';
 
 const Navbar = () => {
@@ -11,6 +12,7 @@ const Navbar = () => {
     const isDeveloper = user?.role === 'developer';
     // מנהל/ת שנכנס/ה ללובי או למשחק כדי לבדוק חדרים מקבל/ת דרך מהירה חזרה
     const isOutsideStudio = !pathname.startsWith('/developer') && !pathname.startsWith('/manage-room');
+    const isInGame = pathname.startsWith('/play/');
 
     const handleLogout = () => {
         logout();
@@ -37,6 +39,8 @@ const Navbar = () => {
                 )}
 
                 <div className={styles.logoutWrapper}>
+                    {/* השתקה/הפעלה מהירה של הצלילים: רק בזמן משחק */}
+                    {isInGame && <SoundToggle />}
                     {isDeveloper && isOutsideStudio && (
                         <button onClick={() => navigate('/developer')} className={`${styles.navButton} ${styles.studioButton}`}>
                             🏰 חזרה לסטודיו

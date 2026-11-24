@@ -100,6 +100,11 @@ const ScrollPopup = ({ title, text, onClose }) => {
                     <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" seed="7" result="noise" />
                     <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
                 </filter>
+                {/* חספוס עדין מאוד של קצוות האותיות: דיו של נוצה שהתפשט מעט בסיבי הקלף */}
+                <filter id="scroll-ink-rough" x="-2%" y="-2%" width="104%" height="104%">
+                    <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="3" result="fibers" />
+                    <feDisplacementMap in="SourceGraphic" in2="fibers" scale="0.9" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
             </svg>
 
             <div

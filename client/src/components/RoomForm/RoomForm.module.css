@@ -168,3 +168,119 @@
         font-size: 1.1rem;
     }
 }
+/* === שעון חול וטיימר: מתג וזמן לכל שלב === */
+.timerSection {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.switchRow {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    cursor: pointer;
+}
+
+/* תיבת הסימון האמיתית מוסתרת ויזואלית אבל נשארת נגישה למקלדת ולקורא מסך */
+.switchInput {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.switchTrack {
+    position: relative;
+    flex-shrink: 0;
+    width: 52px;
+    height: 28px;
+    margin-top: 2px;
+    border-radius: 50px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(223, 183, 108, 0.35);
+    transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.switchThumb {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #64748b;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease;
+}
+
+.switchInput:checked + .switchTrack {
+    background: linear-gradient(135deg, rgba(223, 183, 108, 0.35), rgba(30, 58, 138, 0.6));
+    border-color: #dfb76c;
+    box-shadow: 0 0 12px rgba(223, 183, 108, 0.35);
+}
+
+/* RTL: המתג "נדלק" כשהכפתור זז שמאלה */
+.switchInput:checked + .switchTrack .switchThumb {
+    transform: translateX(-24px);
+    background: #f5d48a;
+}
+
+.switchInput:focus-visible + .switchTrack {
+    outline: 2px solid #dfb76c;
+    outline-offset: 3px;
+}
+
+.switchText {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.switchTitle {
+    color: #dfb76c;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.switchHint {
+    color: #94a3b8;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.timerDetails {
+    display: grid;
+    grid-template-columns: minmax(180px, 0.8fr) minmax(0, 2fr);
+    gap: 18px;
+    align-items: center;
+    animation: timerIn 0.35s ease both;
+}
+
+@keyframes timerIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+}
+
+.timerField {
+    display: flex;
+    flex-direction: column;
+}
+
+.fieldHint {
+    margin-top: 8px;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+@media (max-width: 768px) {
+    .timerDetails {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .timerDetails { animation: none; }
+    .switchThumb, .switchTrack { transition: none; }
+}
