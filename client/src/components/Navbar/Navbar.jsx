@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import SoundToggle from '../SoundToggle/SoundToggle';
@@ -14,13 +14,27 @@ const Navbar = () => {
     const isOutsideStudio = !pathname.startsWith('/developer') && !pathname.startsWith('/manage-room');
     const isInGame = pathname.startsWith('/play/');
 
+    // הגובה האמיתי של ה-Navbar עובר ל-CSS כמשתנה גלובלי (--navbar-height).
+    // במובייל הוא נפרש לכמה שורות (כ-200px), ועמודים שמשתמשים במשתנה לא "נבלעים" מתחתיו
+    const navRef = useRef(null);
+    useLayoutEffect(() => {
+        const nav = navRef.current;
+        if (!nav) return undefined;
+        const publish = () => document.documentElement.style.setProperty('--navbar-height', `${Math.ceil(nav.getBoundingClientRect().height)}px`);
+        publish();
+        if (typeof ResizeObserver === 'undefined') return undefined;
+        const observer = new ResizeObserver(publish);
+        observer.observe(nav);
+        return () => observer.disconnect();
+    }, []);
+
     const handleLogout = () => {
         logout();
         navigate('/login');
     };
 
     return (
-        <nav className={styles.navbar}>
+        <nav ref={navRef} className={styles.navbar}>
             <div className={styles.logoContainer}>
                 <h2 className={styles.logo}>
                     {isDeveloper ? ' סטודיו מפתחים' : 'EscapeMaster'}

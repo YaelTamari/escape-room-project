@@ -1,0 +1,111 @@
+/* StageTrack.module.css — שורת מפתחות ומנעולים לכל שלב, עם מונה X/N */
+
+.track {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+    direction: rtl;
+}
+
+.list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.item { display: flex; }
+
+.stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 46px;
+    height: 56px;
+    padding: 4px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(223, 183, 108, 0.25);
+    background: rgba(2, 6, 23, 0.55);
+    color: #dfb76c;
+    font-family: 'Frank Ruhl Libre', serif;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stage:not(:disabled):hover {
+    transform: translateY(-2px);
+    border-color: #dfb76c;
+    box-shadow: 0 0 14px rgba(223, 183, 108, 0.3);
+}
+
+.stage:focus-visible {
+    outline: 2px solid #dfb76c;
+    outline-offset: 3px;
+}
+
+.stage:disabled { cursor: default; }
+
+/* השלב הנוכחי: מסגרת זהב זוהרת */
+.current {
+    border-color: #dfb76c;
+    background: rgba(30, 58, 138, 0.45);
+    box-shadow: 0 0 18px rgba(223, 183, 108, 0.35), inset 0 0 10px rgba(223, 183, 108, 0.15);
+}
+
+.done { border-color: rgba(223, 183, 108, 0.5); }
+
+.locked {
+    opacity: 0.45;
+    color: #94a3b8;
+}
+
+.key {
+    font-size: 20px;
+    line-height: 26px;
+    filter: drop-shadow(0 0 6px rgba(223, 183, 108, 0.6));
+}
+
+.number {
+    font-size: 12px;
+    line-height: 1;
+    color: #cbd5e1;
+}
+
+/* השיא האישי בשלב שהושלם: עיגול קטן בפינה */
+.best {
+    position: absolute;
+    top: -7px;
+    inset-inline-start: -7px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    border-radius: 10px;
+    background: #dfb76c;
+    color: #1a1206;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.counter {
+    color: #dfb76c;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 15px;
+    letter-spacing: 1px;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+    .stage { width: 40px; height: 50px; }
+}

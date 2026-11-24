@@ -14,7 +14,8 @@
 
 .pageContainer {
     background-image: var(--room-background, none);
-    padding-top: 90px;
+    /* הגובה האמיתי של ה-Navbar (נמדד ב-Navbar.jsx). במובייל הוא גבוה בהרבה מ-90px */
+    padding-top: var(--navbar-height, 90px);
     min-height: 100vh;
     direction: rtl;
     display: flex;
@@ -337,7 +338,7 @@
 
 .exitButtonWrapper {
     position: absolute;
-    top: 90px;
+    top: calc(var(--navbar-height, 90px) + 10px);
     left: 30px;
     z-index: 10;
 }
@@ -375,25 +376,157 @@
 
 
 
+/* =====================================================================
+   שלב 9: שלבים, שעון חול, משוב
+   ===================================================================== */
+
+.introMeta {
+    margin: -25px 0 35px;
+    color: #dfb76c;
+    font-size: 17px;
+    font-family: 'Frank Ruhl Libre', serif;
+    letter-spacing: 0.5px;
+}
+
+/* כותרת הכרטיס: שם החדר ומספר השלב, ושעון החול בצד (משמאל ב-RTL) */
+.cardHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 18px;
+}
+
+.headerText {
+    flex: 1;
+    min-width: 0;
+}
+
+.headerText .stepIndicator { margin-bottom: 0; }
+
+.maxScore {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: #dfb76c;
+    opacity: 0.85;
+}
+
+
+
+.untimed {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    border-radius: 30px;
+    border: 1px solid rgba(223, 183, 108, 0.25);
+    color: #cbd5e1;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+/* הודעה קצרה (למשל "ממשיכים מאיפה שעצרת") */
+.notice {
+    margin: 0 auto 20px;
+    max-width: 480px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: rgba(223, 183, 108, 0.1);
+    border: 1px solid rgba(223, 183, 108, 0.35);
+    color: #fde68a;
+    text-align: center;
+    font-family: 'Frank Ruhl Libre', serif;
+    animation: fadeIn 0.4s ease-out;
+}
+
+.stageError {
+    text-align: center;
+    color: #fca5a5;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 18px;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* הודעת טעות קצרה מתחת לשדה (במקום חלונית שקוטעת את המשחק) */
+.feedback {
+    min-height: 1.5em;
+    margin: 0;
+    color: #fca5a5;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 16px;
+    text-align: center;
+}
+
+/* === משוב מיידי לתשובה שגויה: רטט עדין והבהוב אדום-ענברי שדועך ===
+   ה-class נוסף בטעות ומוסר באירוע animationend, כך שאפשר להפעיל אותו שוב בכל טעות */
+.answerWrong {
+    animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97), wrongGlow 0.9s ease-out;
+    border-color: rgba(248, 113, 113, 0.8);
+}
+
+@keyframes shake {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-6px); }
+    40%, 60% { transform: translateX(6px); }
+}
+
+@keyframes wrongGlow {
+    0% { box-shadow: inset 0 5px 15px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(239, 68, 68, 0); }
+    25% { box-shadow: inset 0 5px 15px rgba(0, 0, 0, 0.5), 0 0 22px 4px rgba(239, 100, 68, 0.55); }
+    100% { box-shadow: inset 0 5px 15px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+.inputField:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.submitButton:disabled,
+.hintButton:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+
+.hintText { margin: 0; }
+
+.hintNote {
+    margin: 14px 0 0;
+    font-size: 14px;
+    color: #94a3b8;
+}
+
 /* === התאמה רספונסיבית לעמוד משחק במובייל === */
 @media (max-width: 1024px) {
-    .gameCard {
-        max-width: 90%;
-        padding: 30px 20px;
+    .mainCard {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 36px 28px;
     }
-    
+
     .roomTitle {
         font-size: 2rem;
     }
 }
 
 @media (max-width: 768px) {
+    /* תיקון הגלישה האופקית: הכפתור, הפריסה והכרטיס תופסים 100% כולל ה-padding (box-sizing),
+       והאלמנטים הצפים עוברים לשורה אופקית מעל הכרטיס במקום עמודה בצד */
     .exitButtonWrapper {
         position: static; /* במקום לצוף, הכפתור יתיישב יפה בראש העמוד */
-        margin: 15px auto;
+        margin: 15px auto 0;
         text-align: center;
         width: 100%;
-        padding: 0 20px;
+        padding: 0 16px;
+        box-sizing: border-box;
     }
 
     .exitButton {
@@ -401,14 +534,56 @@
         box-sizing: border-box;
     }
 
-    .gameCard {
-        max-width: 95%;
-        padding: 20px 15px;
-        margin-top: 10px;
+    .gameLayout {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+        margin: 12px auto 24px;
+        padding: 0 12px;
+    }
+
+    .sidebarFloating {
+        flex: none;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+        padding-top: 0;
+    }
+
+    .elementCircle {
+        width: 64px;
+        height: 64px;
+    }
+
+    .mainCard {
+        padding: 22px 16px;
+        border-radius: 18px;
+    }
+
+    .cardHeader {
+        flex-direction: column;
+        gap: 10px;
     }
 
     .roomTitle {
         font-size: 1.6rem;
+    }
+
+    .questionText {
+        font-size: 21px;
+        margin-bottom: 24px;
+    }
+
+    .loreBox {
+        padding: 18px 16px;
+        margin-bottom: 24px;
+    }
+
+    .storyText { font-size: 16px; }
+
+    .inputField {
+        width: 100%;
     }
 
     .storySection {
@@ -426,5 +601,19 @@
         width: 100%;
         margin: 0;
         padding: 12px;
+    }
+}
+/* תיקון גלישה אופקית (נמצא בשלב 5): width:100% יחד עם padding חרג מהמסך,
+   כי ברירת המחדל היא box-sizing: content-box. כאן ה-padding נכלל ברוחב */
+.gameLayout,
+.mainCard,
+.inputField {
+    box-sizing: border-box;
+}
+
+/* בלי תנועה: אין רטט, נשאר רק ההבהוב האדום */
+@media (prefers-reduced-motion: reduce) {
+    .answerWrong {
+        animation: wrongGlow 0.9s ease-out;
     }
 }
