@@ -1,9 +1,139 @@
 import { sendServerError } from '../utils/httpErrors.js';
+import { withTransaction } from '../utils/withTransaction.js';
 import GameModel from '../models/gameModel.js';
 import QuestionModel from '../models/questionModel.js';
-import User from '../models/userModel.js';
-import RoomModel from '../models/roomModel.js'; 
+import User, { ROLES } from '../models/userModel.js';
+import RoomModel from '../models/roomModel.js';
+import {
+    NETWORK_GRACE_MS,
+    resolveTimeLimit,
+    isExpired,
+    secondsLeft,
+    maxScoreFor,
+    computeScore,
+    buildStageMap,
+    isAnswerCorrect
+} from '../services/gameRules.js';
 
+// =====================================================================
+// בקר המשחק (שלב 8)
+// ---------------------------------------------------------------------
+// עיקרון: השרת הוא מקור האמת. הדפדפן רק מציג את מה שהשרת קבע:
+// מתי השלב התחיל, אם הזמן נגמר, מה הציון, ואם השלב הבא נפתח.
+// =====================================================================
+
+const isDeveloper = (req) => req.user.role === ROLES.DEVELOPER;
+
+// בדיקת נעילת חדר לפי ניקוד. מנהלות פטורות (החלטה משלב 3א).
+// מחזיר null אם מותר להיכנס, או אובייקט שגיאה 403 עם כמה נקודות חסרות.
+const checkRoomPoints = async (req, room) => {
+    if (isDeveloper(req)) return null;
+
+    const required = room.min_points_required || 0;
+    if (required <= 0) return null;
+
+    const user = await User.findPublicById(req.user.id);
+    const userPoints = user?.points || 0;
+    if (userPoints >= required) return null;
+
+    const missingPoints = required - userPoints;
+    return {
+        status: 403,
+        body: {
+            success: false,
+            locked: true,
+            message: `החדר עדיין נעול 🔒 דרושות ${required} נקודות, וחסרות לך ${missingPoints}.`,
+            requiredPoints: required,
+            userPoints,
+            missingPoints
+        }
+    };
+};
+
+// טוען את כל מה שצריך כדי לשחק בשלב אחד, ומוודא שמותר:
+// השאלה קיימת, החדר לא נעול לפי ניקוד, והשלב עצמו פתוח (השלב הקודם הושלם).
+// מחזיר { error } או { question, room, timeLimit, stageIndex, stageMap }.
+const loadStageContext = async (req, questionId) => {
+    const question = await QuestionModel.findById(questionId);
+    if (!question) {
+        return { error: { status: 404, body: { success: false, message: 'השאלה לא נמצאה' } } };
+    }
+
+    const room = await RoomModel.findById(question.room_id);
+    if (!room) {
+        return { error: { status: 404, body: { success: false, message: 'החדר לא נמצא' } } };
+    }
+
+    const pointsError = await checkRoomPoints(req, room);
+    if (pointsError) return { error: pointsError };
+
+    const stages = await GameModel.getRoomStages(req.user.id, room.id);
+    const stageMap = buildStageMap(stages, { bypassLocks: isDeveloper(req) });
+    const stageIndex = stageMap.stages.findIndex(s => s.questionId === question.id);
+    const stage = stageMap.stages[stageIndex];
+
+    if (!stage?.unlocked) {
+        return {
+            error: {
+                status: 403,
+                body: {
+                    success: false,
+                    stageLocked: true,
+                    message: 'השלב הזה עדיין נעול 🔒 צריך לפתור קודם את השלב שלפניו.'
+                }
+            }
+        };
+    }
+
+    return { question, room, timeLimit: resolveTimeLimit(room, question), stageIndex, stageMap };
+};
+
+// מה שהלקוח מקבל על ניסיון. startedAt ו-serverNow באותה "מערכת שעון" (של ה-DB),
+// כך שהלקוח יכול לחשב את ההפרש בין השעון שלו לשעון השרת ולספור לאחור נכון (שלב 9).
+// startedAt הוא בדיוק הערך השמור בטבלה, ולכן אחרי רענון הוא זהה לחלוטין.
+// serverNow = הזמן ב-DB ברגע הקריאה + כמה זמן עבר מאז ב-Node (עד שליחת התשובה).
+const attemptPayload = (attempt) => {
+    const limit = attempt.time_limit_seconds;
+    const serverNow = attempt.db_now_ms + (Date.now() - attempt.read_at);
+    return {
+        attemptId: attempt.id,
+        status: attempt.status,
+        startedAt: new Date(attempt.started_ms).toISOString(),
+        serverNow: new Date(serverNow).toISOString(),
+        timeLimit: limit,                                  // null = בלי שעון חול
+        timerEnabled: !!limit,
+        remainingMs: limit ? Math.max(0, limit * 1000 - attempt.elapsed_ms) : null,
+        wrongAttempts: attempt.wrong_attempts,
+        hintLevel: attempt.hint_level,
+        maxScore: maxScoreFor(limit)
+    };
+};
+
+// מחזיר ניסיון פעיל "חי" לשלב. ניסיון שפג נסגר כ-failed ונפתח חדש.
+// משמש את הרמז, ואת submit כשאין ניסיון בכלל: PlayRoom של היום עוד לא קורא ל-/start
+// (זה יגיע בשלב 9), ולכן הניסיון נפתח אוטומטית בפעולה הראשונה. כך שום דבר לא נשבר.
+const ensureLiveAttempt = async (conn, req, ctx, { hintLevel = 0 } = {}) => {
+    let attempt = await GameModel.getActiveAttempt(conn, req.user.id, ctx.question.id);
+    if (attempt && isExpired(attempt.elapsed_ms, attempt.time_limit_seconds)) {
+        await GameModel.failAttempt(conn, attempt.id);
+        attempt = null;
+    }
+    if (!attempt) {
+        attempt = await GameModel.createAttempt(conn, {
+            userId: req.user.id,
+            questionId: ctx.question.id,
+            roomId: ctx.room.id,
+            timeLimitSeconds: ctx.timeLimit,
+            hintLevel
+        });
+    }
+    return attempt;
+};
+
+
+// ---------------------------------------------------------------------
+// POST /game/room/:roomId/enter
+// ---------------------------------------------------------------------
 const enterRoom = async (req, res) => {
     const { roomId } = req.params;
     const userId = req.user.id;
@@ -13,22 +143,48 @@ const enterRoom = async (req, res) => {
         if (!roomDetails) {
             return res.status(404).json({ success: false, message: "החדר לא נמצא" });
         }
+
+        // נעילה לפי ניקוד: נבדקת בשרת (קודם נבדקה רק בלובי, ואפשר היה לעקוף אותה בכתובת ישירה)
+        const room = await RoomModel.findById(roomId);
+        const pointsError = await checkRoomPoints(req, room);
+        if (pointsError) return res.status(pointsError.status).json(pointsError.body);
+
         const safeQuestions = await QuestionModel.findSafeByRoom(roomId);
         if (safeQuestions.length === 0) {
             return res.status(400).json({ success: false, message: "בחדר זה עדיין אין שאלות" });
         }
 
         const roomElements = await RoomModel.getRoomElements(roomId);
-
         await GameModel.createProgress(userId, roomId);
+
+        // מצב השלבים של השחקן: שיא, הושלם, נפתח
+        const stages = await GameModel.getRoomStages(userId, roomId);
+        const { stages: stageMap, currentStage, roomCompleted } =
+            buildStageMap(stages, { bypassLocks: isDeveloper(req) });
+        const byId = new Map(stageMap.map(s => [s.questionId, s]));
+
+        const questions = safeQuestions.map(q => {
+            const s = byId.get(q.id);
+            return {
+                ...q,                                        // השדות הקיימים נשארים כמו שהם
+                stage: s?.stage,
+                best_score: s?.bestScore ?? 0,
+                completed: !!s?.completed,
+                unlocked: !!s?.unlocked,
+                max_score: maxScoreFor(resolveTimeLimit(roomDetails, q))
+            };
+        });
 
         res.json({
             success: true,
             message: "ברוכים הבאים לחדר הבריחה!",
             gameData: {
-                room: roomDetails,          
-                elements: roomElements,    
-                questions: safeQuestions   
+                room: roomDetails,
+                elements: roomElements,
+                questions,
+                currentStage,                                // מספר השלב (מתחיל ב-1) שבו כדאי להתחיל
+                roomCompleted,
+                isDeveloper: isDeveloper(req)
             }
         });
     } catch (err) {
@@ -36,77 +192,296 @@ const enterRoom = async (req, res) => {
     }
 };
 
-const requestHint = async (req, res) => {
-    const { questionId } = req.params;
-    const userId = req.user.id;
+
+// ---------------------------------------------------------------------
+// POST /game/question/:questionId/start
+// מתחיל ניסיון בשלב. אם כבר יש ניסיון פעיל שלא פג (למשל אחרי רענון דף),
+// מוחזר אותו ניסיון עם started_at המקורי, והשעון לא מתאפס.
+// ---------------------------------------------------------------------
+const startStage = async (req, res) => {
+    const questionId = Number(req.params.questionId);
 
     try {
-        // מסמנים בדאטה-בייס שהשחקן השתמש ברמז לשאלה הזו
-        await GameModel.useHint(userId, questionId);
+        const ctx = await loadStageContext(req, questionId);
+        if (ctx.error) return res.status(ctx.error.status).json(ctx.error.body);
 
-        const question = await QuestionModel.findById(questionId);
-        if (!question) return res.status(404).json({ success: false, message: "השאלה לא נמצאה" });
+        const { attempt, resumed, previousTimedOut } = await withTransaction(async (conn) => {
+            await GameModel.lockUser(conn, req.user.id);
 
-        res.json({ success: true, hint_text: question.hint_text });
-    } catch (err) {
-        sendServerError(res, err);
-    }
-};
+            let active = await GameModel.getActiveAttempt(conn, req.user.id, questionId);
+            let timedOut = false;
 
-const submitAnswer = async (req, res) => {
-    const { questionId } = req.params;
-    const { player_answer } = req.body; 
-    const userId = req.user.id;
+            if (active && isExpired(active.elapsed_ms, active.time_limit_seconds)) {
+                // הניסיון הקודם פג בזמן שהשחקן לא היה בדף: נסגר ככישלון, ומתחיל ניסיון חדש
+                await GameModel.failAttempt(conn, active.id);
+                active = null;
+                timedOut = true;
+            }
 
-    try {
-        const question = await QuestionModel.findById(questionId);
-        if (!question) return res.status(404).json({ success: false, message: "השאלה לא נמצאה" });
+            if (active) return { attempt: active, resumed: true, previousTimedOut: false };
 
-        // שליפת הסטטוס הנוכחי (כדי לדעת כמה הוא טעה בעבר או אם השתמש ברמז)
-        const status = await GameModel.getQuestionStatus(userId, questionId);
-
-        if (status && status.is_correct) {
-            return res.json({ success: true, isCorrect: true, message: "כבר פתרת את השאלה הזו בעבר!" });
-        }
-
-        //  בדיקה: אם התשובה שגויה!
-        if (player_answer.trim().toLowerCase() !== question.correct_answer.trim().toLowerCase()) {
-            await GameModel.logWrongAttempt(userId, questionId);
-            
-            const currentWrongCount = status ? status.wrong_attempts + 1 : 1;
-            return res.status(200).json({ 
-                success: true, 
-                isCorrect: false, 
-                message: `תשובה שגויה! זהו ניסיון כושל מספר ${currentWrongCount}. הניקוד לשאלה זו יורד.`,
-                wrongAttempts: currentWrongCount
+            const created = await GameModel.createAttempt(conn, {
+                userId: req.user.id,
+                questionId,
+                roomId: ctx.room.id,
+                timeLimitSeconds: ctx.timeLimit
             });
-        }
+            return { attempt: created, resumed: false, previousTimedOut: timedOut };
+        });
 
-        //  בדיקה: אם התשובה נכונה! חישוב ניקוד דינמי
-        let maxPoints = 5;
-        let wrongAttemptsCount = status ? status.wrong_attempts : 0;
-        let hintPenalty = (status && status.hint_used) ? 2 : 0; 
-        let pointsEarned = maxPoints - wrongAttemptsCount - hintPenalty;
-
-        if (pointsEarned < 1) {
-            pointsEarned = 1; 
-        }
-
-        // עדכון שהשאלה נפתרה בהצלחה והוספת הנקודות שחושבו דינמית
-        await GameModel.markQuestionCorrect(userId, questionId);
-        await GameModel.updateUserPoints(userId, pointsEarned);
-
+        const payload = attemptPayload(attempt);
         res.json({
             success: true,
-            isCorrect: true,
-            message: `כל הכבוד! תשובה נכונה! הרווחת ${pointsEarned} נקודות מתוך 5 (טעויות: ${wrongAttemptsCount}, רמז: ${hintPenalty > 0 ? 'כן' : 'לא'}).`,
-            pointsEarned
+            resumed,
+            previousTimedOut,
+            timeLimit: payload.timeLimit,
+            stage: ctx.stageIndex + 1,
+            attempt: payload,
+            message: resumed ? 'ממשיכים מאיפה שעצרת. השעון לא התאפס ⏳' : 'השלב התחיל. בהצלחה!'
         });
     } catch (err) {
         sendServerError(res, err);
     }
 };
 
+
+// ---------------------------------------------------------------------
+// POST /game/question/:questionId/hint
+// ---------------------------------------------------------------------
+const requestHint = async (req, res) => {
+    const questionId = Number(req.params.questionId);
+
+    try {
+        const ctx = await loadStageContext(req, questionId);
+        if (ctx.error) return res.status(ctx.error.status).json(ctx.error.body);
+
+        const hasHint = !!ctx.question.hint_text;
+
+        const attempt = await withTransaction(async (conn) => {
+            await GameModel.lockUser(conn, req.user.id);
+            const live = await ensureLiveAttempt(conn, req, ctx, { hintLevel: hasHint ? 1 : 0 });
+
+            // רמז מוריד נקודה רק אם באמת יש רמז להציג
+            if (hasHint) {
+                await GameModel.raiseHintLevel(conn, live.id, 1);
+                await GameModel.useHint(req.user.id, questionId, conn);   // העמודה הישנה hint_used
+            }
+            return live;
+        });
+
+        res.json({
+            success: true,
+            hint_text: ctx.question.hint_text,              // השדה הקיים
+            hintLevel: hasHint ? Math.max(1, attempt.hint_level) : attempt.hint_level,
+            attemptId: attempt.id
+        });
+    } catch (err) {
+        sendServerError(res, err);
+    }
+};
+
+
+// ---------------------------------------------------------------------
+// POST /game/question/:questionId/submit
+// עדכון הניסיון, השיא והנקודות קורה בטרנזקציה אחת: או שהכל נשמר, או ששום דבר.
+// ---------------------------------------------------------------------
+const submitAnswer = async (req, res) => {
+    const questionId = Number(req.params.questionId);
+    const { player_answer } = req.body;
+    const userId = req.user.id;
+
+    try {
+        const ctx = await loadStageContext(req, questionId);
+        if (ctx.error) return res.status(ctx.error.status).json(ctx.error.body);
+
+        const result = await withTransaction(async (conn) => {
+            const user = await GameModel.lockUser(conn, userId);
+
+            let attempt = await GameModel.getActiveAttempt(conn, userId, questionId);
+
+            // 1. הזמן עבר (כולל 2 שניות סובלנות רשת): הניסיון נכשל, 0 נקודות, השיא נשמר
+            if (attempt && isExpired(attempt.elapsed_ms, attempt.time_limit_seconds)) {
+                await GameModel.failAttempt(conn, attempt.id);
+                return { kind: 'timeout', attempt };
+            }
+
+            // תאימות לאחור: אין ניסיון פעיל (PlayRoom עוד לא קורא ל-/start), אז פותחים אחד עכשיו
+            if (!attempt) attempt = await ensureLiveAttempt(conn, req, ctx);
+
+            // 2. תשובה שגויה: עוד טעות בניסיון הזה (וגם בעמודה הישנה, בשביל תאימות)
+            if (!isAnswerCorrect(player_answer, ctx.question.correct_answer)) {
+                await GameModel.addWrongAttempt(conn, attempt.id);
+                await GameModel.logWrongAttempt(userId, questionId, conn);
+                return { kind: 'wrong', attempt, wrongAttempts: attempt.wrong_attempts + 1 };
+            }
+
+            // 3. תשובה נכונה: ציון לפי הנוסחה
+            const limit = attempt.time_limit_seconds;
+            const timeLeft = secondsLeft(attempt.elapsed_ms, limit);
+            const { score, maxScore, breakdown } = computeScore({
+                wrongAttempts: attempt.wrong_attempts,
+                hintLevel: attempt.hint_level,
+                timeLimitSeconds: limit,
+                timeLeftSeconds: timeLeft
+            });
+            await GameModel.completeAttempt(conn, attempt.id, { score, timeLeftSeconds: timeLeft });
+
+            // שיא אישי: נועלים את השורה, משווים, ושומרים רק אם השתפר
+            const status = await GameModel.getStatusForUpdate(conn, userId, questionId);
+            const previousBest = status?.best_score ?? 0;
+            const firstCompletion = !status?.completed_at;
+            const improved = score > previousBest;
+            const delta = improved ? score - previousBest : 0;
+
+            // best_time_left: מתעדכן עם השיא, או בשוויון ציון כשנשאר יותר זמן
+            const oldTimeLeft = status?.best_time_left ?? null;
+            const betterTime = timeLeft !== null && (oldTimeLeft === null || timeLeft > oldTimeLeft);
+            const bestTimeLeft = improved || (score === previousBest && betterTime) ? timeLeft : oldTimeLeft;
+
+            await GameModel.saveBestScore(conn, userId, questionId, {
+                bestScore: Math.max(score, previousBest),
+                bestTimeLeft
+            });
+
+            // סך הנקודות = סכום השיאים: מוסיפים רק את ההפרש, כך שאי אפשר "לחוות" נקודות
+            if (delta > 0) await GameModel.updateUserPoints(userId, delta, conn);
+
+            // השלב הבא והאם כל החדר פוצח (נקרא באותה טרנזקציה, אחרי העדכון)
+            const stages = await GameModel.getRoomStages(userId, ctx.room.id, conn);
+            const after = buildStageMap(stages, { bypassLocks: isDeveloper(req) });
+            const next = after.stages[ctx.stageIndex + 1];
+            if (after.roomCompleted) await GameModel.completeRoom(userId, ctx.room.id, conn);
+
+            return {
+                kind: 'correct',
+                score, maxScore, breakdown, timeLeft,
+                previousBest, improved, delta, firstCompletion,
+                bestScore: Math.max(score, previousBest),
+                nextUnlocked: !!next,
+                nextQuestionId: next?.questionId ?? null,
+                roomCompleted: after.roomCompleted,
+                totalPoints: (user?.points || 0) + delta
+            };
+        });
+
+        if (result.kind === 'timeout') {
+            return res.json({
+                success: true,
+                isCorrect: false,
+                timedOut: true,
+                status: 'failed',
+                score: 0,
+                pointsEarned: 0,
+                message: '⌛ החול אזל! הניסיון נכשל (0 נקודות), והשיא הקודם שלך נשמר. אפשר לנסות שוב.'
+            });
+        }
+
+        if (result.kind === 'wrong') {
+            return res.json({
+                success: true,
+                isCorrect: false,
+                message: `תשובה שגויה! זהו ניסיון כושל מספר ${result.wrongAttempts}. הניקוד לשלב יורד.`,
+                wrongAttempts: result.wrongAttempts
+            });
+        }
+
+        res.json({
+            success: true,
+            isCorrect: true,
+            message: buildSuccessMessage(result),
+            pointsEarned: result.delta,           // השדה הקיים: כמה נקודות נוספו בפועל ל-users.points
+            score: result.score,
+            maxScore: result.maxScore,
+            breakdown: result.breakdown,
+            timeLeft: result.timeLeft,
+            bestScore: result.bestScore,
+            previousBest: result.previousBest,
+            improved: result.improved,
+            firstCompletion: result.firstCompletion,
+            nextUnlocked: result.nextUnlocked,
+            nextQuestionId: result.nextQuestionId,
+            roomCompleted: result.roomCompleted,
+            totalPoints: result.totalPoints
+        });
+    } catch (err) {
+        sendServerError(res, err);
+    }
+};
+
+// הודעת ההצלחה מוצגת היום במודל של PlayRoom, ולכן היא מסבירה את הציון במילים
+const buildSuccessMessage = ({ score, maxScore, breakdown, previousBest, improved, delta, firstCompletion }) => {
+    const details = [];
+    if (breakdown.wrongPenalty) details.push(`טעויות: −${breakdown.wrongPenalty}`);
+    if (breakdown.hintPenalty) details.push(`רמז: −${breakdown.hintPenalty}`);
+    if (breakdown.timeBonus) details.push(`בונוס זמן: +${breakdown.timeBonus}`);
+    const detailText = details.length ? ` (${details.join(', ')})` : '';
+
+    if (firstCompletion) {
+        return `כל הכבוד! תשובה נכונה! ציון השלב: ${score} מתוך ${maxScore}${detailText}. הרווחת ${delta} נקודות.`;
+    }
+    if (improved) {
+        return `שיא חדש! ${score} מתוך ${maxScore}${detailText}, במקום ${previousBest}. נוספו ${delta} נקודות.`;
+    }
+    return `תשובה נכונה! ציון: ${score} מתוך ${maxScore}${detailText}. השיא שלך (${previousBest}) נשמר, ולכן לא נוספו נקודות.`;
+};
+
+
+// ---------------------------------------------------------------------
+// POST /game/question/:questionId/timeout
+// הלקוח מדווח שהחול אזל. השרת לא סומך על זה: הוא בודק בעצמו שהזמן באמת נגמר.
+// ---------------------------------------------------------------------
+const reportTimeout = async (req, res) => {
+    const questionId = Number(req.params.questionId);
+
+    try {
+        const ctx = await loadStageContext(req, questionId);
+        if (ctx.error) return res.status(ctx.error.status).json(ctx.error.body);
+
+        const outcome = await withTransaction(async (conn) => {
+            await GameModel.lockUser(conn, req.user.id);
+            const attempt = await GameModel.getActiveAttempt(conn, req.user.id, questionId);
+
+            // אין ניסיון פעיל (למשל דיווח כפול): מחזירים את מצב הניסיון האחרון, בלי שגיאה
+            if (!attempt) {
+                const last = await GameModel.getLastAttempt(conn, req.user.id, questionId);
+                return { status: 200, body: { success: true, alreadyClosed: true, status: last?.status ?? 'none' } };
+            }
+
+            if (!attempt.time_limit_seconds) {
+                return { status: 400, body: { success: false, message: 'בשלב הזה אין שעון חול, אז הזמן לא יכול להיגמר' } };
+            }
+
+            // מקבלים את הדיווח רק אם נשארו לכל היותר 2 שניות (הבדל שעונים בין הדפדפן לשרת)
+            const remainingMs = attempt.time_limit_seconds * 1000 - attempt.elapsed_ms;
+            if (remainingMs > NETWORK_GRACE_MS) {
+                return {
+                    status: 409,
+                    body: { success: false, message: 'הזמן עוד לא נגמר לפי השרת', attempt: attemptPayload(attempt) }
+                };
+            }
+
+            await GameModel.failAttempt(conn, attempt.id);
+            return {
+                status: 200,
+                body: {
+                    success: true,
+                    status: 'failed',
+                    score: 0,
+                    message: '⌛ החול אזל! הניסיון נכשל, והשיא הקודם שלך נשמר.'
+                }
+            };
+        });
+
+        res.status(outcome.status).json(outcome.body);
+    } catch (err) {
+        sendServerError(res, err);
+    }
+};
+
+
+// ---------------------------------------------------------------------
+// POST /game/room/:roomId/finish (קיים)
+// ---------------------------------------------------------------------
 const finishRoom = async (req, res) => {
     const { roomId } = req.params;
     const userId = req.user.id;
@@ -119,10 +494,94 @@ const finishRoom = async (req, res) => {
     }
 };
 
+
+// ---------------------------------------------------------------------
+// GET /game/progress — התקדמות בכל החדרים (בשביל הלובי, שלב 10)
+// ---------------------------------------------------------------------
+const getProgress = async (req, res) => {
+    try {
+        const developer = isDeveloper(req);
+        const [rows, user] = await Promise.all([
+            GameModel.getAllRoomsProgress(req.user.id),
+            User.findPublicById(req.user.id)
+        ]);
+        const points = user?.points || 0;
+
+        // השאילתה מחזירה שורה לכל שאלה. מקבצים לפי חדר, בלי לשנות את הסדר
+        const rooms = new Map();
+        for (const row of rows) {
+            if (!rooms.has(row.room_id)) rooms.set(row.room_id, { room: row, questions: [] });
+            if (row.id) rooms.get(row.room_id).questions.push(row);
+        }
+
+        const result = [...rooms.values()].map(({ room, questions }) => {
+            const { stages, currentStage, roomCompleted } = buildStageMap(questions, { bypassLocks: developer });
+            const requiredPoints = room.min_points_required || 0;
+            const locked = !developer && points < requiredPoints;
+            const maxTotal = questions.reduce((sum, q) => sum + maxScoreFor(resolveTimeLimit(room, q)), 0);
+
+            return {
+                roomId: room.room_id,
+                title: room.title,
+                timerEnabled: !!room.timer_enabled,
+                requiredPoints,
+                locked,
+                missingPoints: locked ? requiredPoints - points : 0,
+                totalStages: stages.length,
+                completedStages: stages.filter(s => s.completed).length,
+                bestTotal: stages.reduce((sum, s) => sum + s.bestScore, 0),
+                maxTotal,
+                currentStage,
+                roomCompleted,
+                stages
+            };
+        });
+
+        res.json({ success: true, points, isDeveloper: developer, rooms: result });
+    } catch (err) {
+        sendServerError(res, err);
+    }
+};
+
+
+// ---------------------------------------------------------------------
+// GET /game/leaderboard — 10 המובילים + המיקום שלי. מנהלות מוסתרות.
+// ---------------------------------------------------------------------
+const getLeaderboard = async (req, res) => {
+    try {
+        const developer = isDeveloper(req);
+        const [rows, me] = await Promise.all([
+            User.getLeaderboard(10),
+            developer ? null : User.getPlayerRank(req.user.id)
+        ]);
+
+        // מקום בטבלה: בשוויון נקודות אותו מקום (1, 2, 2, 4...)
+        const leaders = rows.map(row => ({
+            rank: 1 + rows.filter(other => other.points > row.points).length,
+            username: row.username,
+            points: row.points,
+            completedStages: Number(row.completed_stages),
+            isMe: row.id === req.user.id
+        }));
+
+        res.json({
+            success: true,
+            leaders,
+            me: me ? { rank: Number(me.player_rank), points: me.points, totalPlayers: Number(me.total_players) } : null,
+            hiddenAsDeveloper: developer
+        });
+    } catch (err) {
+        sendServerError(res, err);
+    }
+};
+
 export default {
     enterRoom,
+    startStage,
     requestHint,
     submitAnswer,
+    reportTimeout,
     finishRoom,
-    
+    getProgress,
+    getLeaderboard
 };
