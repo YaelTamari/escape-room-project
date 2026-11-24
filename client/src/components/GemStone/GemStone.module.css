@@ -1,0 +1,43 @@
+/* GemStone.module.css — אבן חן מלוטשת (צבעים ופאות). המיקום והזוהר בריחוף: בקומפוננטה שמשתמשת בה */
+
+.gem {
+    display: block;
+    width: 32px;
+    height: 32px;
+    overflow: visible;
+}
+
+/* מסגרת השיבוץ: זהב דק */
+.bezel {
+    fill: #3a2a0c;
+    stroke: #f1d491;
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+}
+
+/* הפאות: מבהיר (למעלה-שמאל) לכהה (למטה) */
+.facetBright { fill: rgba(255, 255, 255, 0.62); }
+.facetLight { fill: rgba(255, 255, 255, 0.32); }
+.facetMid { fill: rgba(255, 255, 255, 0.1); }
+.facetDark { fill: rgba(0, 0, 0, 0.22); }
+.facetDeep { fill: rgba(0, 0, 0, 0.4); }
+.table { fill: rgba(255, 255, 255, 0.2); }
+
+.cuts {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.35);
+    stroke-width: 0.45;
+}
+
+.sparkle { fill: #ffffff; opacity: 0.9; }
+
+/* צבעי האבן */
+.sapphire .body { fill: #2a74d0; }
+.sapphire { filter: drop-shadow(0 0 4px rgba(90, 170, 255, 0.7)); }
+
+.gold .body { fill: #e0aa45; }
+.gold { filter: drop-shadow(0 0 5px rgba(255, 200, 90, 0.75)); }
+
+.garnet .body { fill: #5c1a24; }
+.garnet .sparkle { opacity: 0.35; }
+.garnet { filter: drop-shadow(0 0 2px rgba(140, 40, 50, 0.4)); }

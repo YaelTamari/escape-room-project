@@ -2,44 +2,78 @@ import React, { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { getAllRooms } from '../../api/roomApi';
+import { getGameProgress } from '../../api/gameApi';
 
-// הכלים הגנריים שלנו!
 import Navbar from '../../components/Navbar/Navbar';
-import Modal from '../../components/Modal/Modal';
-import { useFetch } from '../../hooks/useFetch';
+import LobbyRoomCard from '../../components/LobbyRoomCard/LobbyRoomCard';
+import audioEngine from '../../services/audioEngine';
 import { assetUrl } from '../../config';
 import styles from './Lobby.module.css'; // ייבוא ה-CSS המופרד
 
+const DEFAULT_ROOM_IMAGE = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop';
+
 const Lobby = () => {
-    const { user } = useContext(AuthContext);
+    const { user, updatePoints } = useContext(AuthContext);
     const navigate = useNavigate();
     const token = localStorage.getItem('token');
     const playerPoints = user?.points || 0;
     // מנהלים נכנסים לכל החדרים לבדיקה, בלי נעילת נקודות
     const isDeveloper = user?.role === 'developer';
-    const isRoomLocked = (room) => !isDeveloper && playerPoints < room.min_points_required;
-    const { data, loading, error } = useFetch(getAllRooms, token);
-    const [lockedMessage, setLockedMessage] = useState('');
+
     const [rooms, setRooms] = useState([]);
-   
-    // כשמגיעים הנתונים מהשרת (דרך ההוק), שומרים אותם
-    useEffect(() => {
-        if (data && data.success) {
-            setRooms(data.rooms);
-        }
-    }, [data]);
+    const [progressById, setProgressById] = useState({});
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
     useEffect(() => {
         if (!token) navigate('/login');
     }, [token, navigate]);
 
-    const handleRoomClick = (room) => {
-        if (!isRoomLocked(room)) {
-            navigate(`/play/${room.id}`);
-        } else {
-            setLockedMessage(`החדר נעול! עליך לצבור עוד ${room.min_points_required - playerPoints} נקודות כדי להיכנס.`);
-        }
+    // שלב 10: פרטי החדרים + ההתקדמות של השחקן (נעילות, שלבים, שיאים) מהשרת.
+    // הלובי לא מחשב נעילות בעצמו: השרת הוא מקור האמת
+    useEffect(() => {
+        if (!token) return;
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const [roomsRes, progressRes] = await Promise.all([getAllRooms(), getGameProgress()]);
+                if (cancelled) return;
+                setRooms(roomsRes?.rooms || []);
+                const map = {};
+                (progressRes?.rooms || []).forEach(p => { map[p.roomId] = p; });
+                setProgressById(map);
+                // מסנכרנים את הנקודות ב-Navbar עם הנקודות בשרת
+                if (typeof progressRes?.points === 'number') {
+                    const stored = JSON.parse(localStorage.getItem('user') || '{}').points || 0;
+                    if (progressRes.points !== stored) updatePoints(progressRes.points - stored);
+                }
+            } catch (err) {
+                if (!cancelled) setError(err?.message || 'לא הצלחנו לטעון את החדרים. נסו שוב בעוד רגע.');
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
+        load();
+        return () => { cancelled = true; };
+        // updatePoints משתנה בכל רינדור של ה-Context, ואין צורך לטעון מחדש בגללו
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [token]);
+
+    const enterRoom = (roomId, stage) => {
+        navigate(stage ? `/play/${roomId}?stage=${stage}` : `/play/${roomId}`);
     };
+
+    // לחיצה על חדר נעול: המדליון רועד (בכרטיס) וצליל עמום. הלחיצה עצמה משחררת את השמע בדפדפן
+    const handleLockedClick = () => {
+        audioEngine.unlock();
+        audioEngine.playSfx('wrong');
+    };
+
+    // חדר בלי שאלות: מוסתר משחקנים, ומוצג למנהלות עם תגית "בבנייה" (החלטה בשלב 10)
+    const visibleRooms = rooms.filter(room => {
+        const total = progressById[room.id]?.totalStages ?? 0;
+        return total > 0 || isDeveloper;
+    });
 
     const downloadCertificate = () => {
         if (!user) return; // הגנה למקרה שהנתונים עוד לא נטענו
@@ -85,6 +119,11 @@ const Lobby = () => {
 
     return (
         <div className={styles.lobbyContainer}>
+            {/* רקע כחול-שחור עמוק עם נצנוצים עדינים (שכבות CSS בלבד, מאחורי הכרטיסים) */}
+            <div className={styles.nightSky} aria-hidden="true">
+                <span className={styles.stars} />
+                <span className={styles.starsFar} />
+            </div>
 
             {/* 3. סרגל הניווט הגנרי - העברנו לו Props של שחקן כדי שיציג את הניקוד */}
             <Navbar points={playerPoints} showProfile={true} />
@@ -109,73 +148,18 @@ const Lobby = () => {
 
             {/* רשת החדרים */}
             <div className={styles.roomsGrid}>
-                {rooms.map((room) => {
-                    const isLocked = isRoomLocked(room);
-
-
-                    const defaultImage = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop";
-
-                    const imageUrl = room.cover_image_url
-                        ? assetUrl(room.cover_image_url)
-                        : defaultImage;
-
-                    return (
-                        <div
-                            key={room.id}
-                            onClick={() => handleRoomClick(room)}
-                            className={`${styles.roomCard} ${isLocked ? styles.cardLocked : styles.cardUnlocked}`}
-                        >
-                            {/* אזור התמונה */}
-                            <div className={styles.imageArea}>
-                                <img src={imageUrl} alt={room.title} className={styles.roomImage} />
-
-                                {/* מנעול או יהלום על התמונה */}
-                                <div
-                                    className={`${styles.badge} ${isLocked ? styles.badgeLocked : styles.badgeUnlocked}`}
-                                >
-                                    {isLocked ? '🔒' : '💎'}
-                                </div>
-                            </div>
-
-                            {/* אזור הפרטים התחתון */}
-                            <div className={styles.detailsArea}>
-                                <h3 className={`${styles.roomTitle} ${isLocked ? styles.titleLocked : styles.titleUnlocked}`}>
-                                    {room.title}
-                                </h3>
-                                <p className={styles.roomTimer}>
-                                    {room.timer_enabled
-                                        ? <>⏳ שעון חול: <b>{Math.round(room.timer_seconds / 60)} דק׳ לכל שלב</b></>
-                                        : <>🕯️ ללא הגבלת זמן</>}
-                                </p>
-
-                                <div className={`${styles.footerRow} ${isLocked ? styles.footerLocked : styles.footerUnlocked}`}>
-                                    <span className={styles.difficulty}>
-                                        רמה: <span className={styles.difficultyValue}>{room.difficulty_level}</span>
-                                    </span>
-                                    <span className={`${styles.pointsStatus} ${isLocked ? styles.pointsLocked : styles.pointsUnlocked}`}>
-                                        {room.min_points_required === 0 ? 'פתוח לכולם' : `דרוש: ${room.min_points_required} נק'`}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })}
+                {visibleRooms.map((room) => (
+                    <LobbyRoomCard
+                        key={room.id}
+                        room={room}
+                        progress={progressById[room.id]}
+                        imageUrl={room.cover_image_url ? assetUrl(room.cover_image_url) : DEFAULT_ROOM_IMAGE}
+                        underConstruction={(progressById[room.id]?.totalStages ?? 0) === 0}
+                        onEnter={enterRoom}
+                        onLocked={handleLockedClick}
+                    />
+                ))}
             </div>
-
-
-
-            {/* 4. מודאל ההתראה שמחליף את ה-alert של חדר נעול */}
-            {lockedMessage && (
-                <Modal
-                    title="החדר נעול 🔒"
-                    titleColor="#f87171"
-                    message={lockedMessage}
-                    confirmText="הבנתי"
-                    confirmType="primary"
-                    onConfirm={() => setLockedMessage('')}
-                />
-            )}
-
         </div>
     );
 };

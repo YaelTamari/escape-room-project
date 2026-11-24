@@ -15,13 +15,11 @@ const MUTE_STORAGE_KEY = 'escape-room:sound-muted';
 
 const VOLUME = { music: 0.55, ticking: 0.45, sfx: 0.8 };
 
-// ציר הזמן של פתיחת המנעול העתיק (בשניות). חייב להתאים לאנימציה ב-AntiqueLock.module.css
+// ציר הזמן של פתיחת מנעול הזהב (בשניות). חייב להתאים לאנימציה ב-AntiqueLock.module.css
 export const LOCK_TIMELINE = {
-    keyInsert: 0.42,   // המפתח מחליק לתוך החור
-    keyTurn: 0.82,     // תחילת הסיבוב: נקישת המנגנון הראשונה
-    keyTurn2: 1.05,    // סוף הסיבוב: נקישה שנייה, כבדה יותר
-    release: 1.3,      // הקשת משתחררת
-    chime: 1.5         // צליל הניצחון
+    keyTurn: 0.12,     // נקישה במנגנון (המנעול "נלחץ")
+    release: 0.35,     // הקשת קופצת למעלה והגוף נרתע
+    chime: 0.7         // הילת הזהב, אבק הזהב וצליל הניצחון
 };
 const FADE_SECONDS = 0.35;
 
@@ -224,10 +222,8 @@ class AudioEngine {
             case 'keyInsert': this.synthKeyInsert(t); break;
             case 'keyTurn': this.synthKeyTurn(t, 1); break;
             case 'shackleRelease': this.synthShackleRelease(t); break;
-            case 'lockOpen': // הרצף המלא, מסונכרן לאנימציה
-                this.synthKeyInsert(t + LOCK_TIMELINE.keyInsert);
-                this.synthKeyTurn(t + LOCK_TIMELINE.keyTurn, 0.8);
-                this.synthKeyTurn(t + LOCK_TIMELINE.keyTurn2, 1.2);
+            case 'lockOpen': // הרצף המלא, מסונכרן לאנימציה של AntiqueLock
+                this.synthKeyTurn(t + LOCK_TIMELINE.keyTurn, 1);
                 this.synthShackleRelease(t + LOCK_TIMELINE.release);
                 this.synthChime(t + LOCK_TIMELINE.chime, [523.25, 659.25, 783.99, 1046.5], 0.5);
                 break;
