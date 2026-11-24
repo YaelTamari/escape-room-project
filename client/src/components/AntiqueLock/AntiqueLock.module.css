@@ -1,0 +1,177 @@
+/* AntiqueLock.module.css — מנעול פליז עתיק ומפתח מעוטר
+   ציר הזמן של 'opening' (חייב להתאים ל-LOCK_TIMELINE ב-audioEngine.js):
+     0.00–0.55s  keyIn     המפתח מתקרב (גדול ושקוף) ונכנס לחור
+     0.55–0.65s  keyPush   דחיפה קטנה פנימה
+     0.80–1.15s  keyTurn   סיבוב של 90° עם "קפיצה" קטנה בסוף
+     1.15–1.30s  bodyKnock המנעול רועד מהנקישה
+     1.30–1.90s  release   הקשת קופצת למעלה ומסתובבת החוצה, והחור זוהר */
+
+.lock {
+    display: block;
+    overflow: visible;
+}
+
+.lg { width: 112px; height: 144px; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.65)); }
+.md { width: 70px; height: 90px; filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.6)); }
+
+/* === צבעים (דרך classes על ה-stop, בלי inline styles) === */
+.brassLight { stop-color: #fbe7b0; }
+.brassMid { stop-color: #c9973f; }
+.brassDeep { stop-color: #6e4a14; }
+.plateLight { stop-color: #8a6224; }
+.plateDark { stop-color: #4a300c; }
+.ironLight { stop-color: #d7dce2; }
+.ironDark { stop-color: #4b5563; }
+.keyLight { stop-color: #fff1c2; }
+.keyDark { stop-color: #b07d2a; }
+.glowCenter { stop-color: rgba(255, 214, 120, 0.95); }
+.glowEdge { stop-color: rgba(255, 180, 60, 0); }
+
+/* === חלקים === */
+.shackleBar {
+    fill: none;
+    stroke-width: 11;
+    stroke-linecap: round;
+}
+
+.shackleShine {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.45);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+
+.shackle {
+    transform-box: view-box;
+    transform-origin: 102px 82px;   /* הרגל הימנית: הקשת מסתובבת סביבה */
+}
+
+.bodyShape {
+    stroke: #4a300c;
+    stroke-width: 1.6;
+}
+
+.engrave {
+    fill: none;
+    stroke: rgba(74, 48, 12, 0.75);
+    stroke-width: 1.1;
+}
+
+.band {
+    stroke: rgba(255, 241, 194, 0.55);
+    stroke-width: 1.4;
+}
+
+.scroll {
+    fill: none;
+    stroke: rgba(74, 48, 12, 0.8);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+}
+
+.rivet {
+    fill: #f8e2a6;
+    stroke: #6e4a14;
+    stroke-width: 0.8;
+}
+
+.plate {
+    stroke: #3a2508;
+    stroke-width: 1;
+}
+
+.keyhole { fill: #120b03; }
+
+.keyholeGlow { opacity: 0; }
+
+.body {
+    transform-box: view-box;
+    transform-origin: 70px 120px;
+}
+
+.keyMetal {
+    stroke: #7a5418;
+    stroke-width: 0.8;
+}
+
+.keyHole { fill: rgba(30, 18, 4, 0.75); }
+
+/* המפתח מסתובב סביב מרכז חור המנעול */
+.key {
+    transform-box: view-box;
+    transform-origin: 70px 118px;
+    opacity: 0;
+}
+
+/* === מצב "פתוח" (סטטי) === */
+.open .key { opacity: 1; transform: rotate(90deg); }
+.open .shackle { transform: translateY(-12px) rotate(-32deg); }
+.open .keyholeGlow { opacity: 0.55; }
+
+/* === מצב "נפתח": האנימציה המלאה === */
+.opening .key {
+    animation:
+        keyIn 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) forwards,
+        keyPush 0.1s ease-in 0.55s,
+        keyTurn 0.35s cubic-bezier(0.5, 0, 0.3, 1.4) 0.8s forwards;
+}
+
+.opening .body {
+    animation: bodyKnock 0.15s ease-in-out 1.15s 1;
+}
+
+.opening .shackle {
+    animation: release 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 1.3s forwards;
+}
+
+.opening .keyholeGlow {
+    animation: keyholeGlow 0.9s ease-out 1.3s forwards;
+}
+
+@keyframes keyIn {
+    0%   { opacity: 0; transform: translateY(-36px) scale(1.7); }
+    60%  { opacity: 1; }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* כל השלבים מפורשים, כדי שהאנימציה לא תתחיל מ"ערך הבסיס" (שבו המפתח עוד לא נכנס) */
+@keyframes keyPush {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(2px) scale(0.97); }
+}
+
+@keyframes keyTurn {
+    0%   { opacity: 1; transform: rotate(0deg); }
+    100% { opacity: 1; transform: rotate(90deg); }
+}
+
+@keyframes bodyKnock {
+    33% { transform: rotate(-2.5deg); }
+    66% { transform: rotate(2.5deg); }
+}
+
+@keyframes release {
+    0%   { transform: translateY(0) rotate(0); }
+    40%  { transform: translateY(-14px) rotate(0); }
+    100% { transform: translateY(-12px) rotate(-32deg); }
+}
+
+@keyframes keyholeGlow {
+    0%   { opacity: 0; }
+    35%  { opacity: 1; }
+    100% { opacity: 0.55; }
+}
+
+/* בלי תנועה: מציגים מיד את המצב הפתוח */
+@media (prefers-reduced-motion: reduce) {
+    .opening .key,
+    .opening .body,
+    .opening .shackle,
+    .opening .keyholeGlow {
+        animation: none;
+    }
+
+    .opening .key { opacity: 1; transform: rotate(90deg); }
+    .opening .shackle { transform: translateY(-12px) rotate(-32deg); }
+    .opening .keyholeGlow { opacity: 0.55; }
+}

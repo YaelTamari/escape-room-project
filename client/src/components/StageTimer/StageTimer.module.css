@@ -1,0 +1,149 @@
+/* StageTimer.module.css — שעון שנשאר גלוי: עמודה דביקה בדסקטופ, פס עליון במובייל */
+
+/* === דסקטופ: עמודה בצד שנדבקת לראש המסך בזמן גלילה ===
+   sticky עובד רק כשאף הורה לא מגדיר overflow: hidden. ה-top מתחשב בגובה ה-Navbar (Navbar.jsx) */
+.timer {
+    position: sticky;
+    top: calc(var(--navbar-height, 90px) + 24px);
+    align-self: flex-start;
+    flex: 0 0 150px;
+    z-index: 5;
+}
+
+.desktop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 12px 14px;
+    border-radius: 20px;
+    background: rgba(2, 6, 23, 0.55);
+    border: 1px solid rgba(223, 183, 108, 0.25);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.caption {
+    margin: 0;
+    max-width: 120px;
+    text-align: center;
+    color: #94a3b8;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* מתח: המסגרת מאדימה יחד עם החול */
+.tense .desktop,
+.final .desktop {
+    border-color: rgba(239, 68, 68, 0.55);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 22px rgba(239, 68, 68, 0.25);
+}
+
+.mobileBar { display: none; }
+
+/* === מובייל: פס קומפקטי מתחת ל-Navbar === */
+@media (max-width: 768px) {
+    .timer {
+        top: var(--navbar-height, 90px);
+        flex: none;
+        width: 100%;
+        order: -1;              /* מעל הכרטיס ומעל כפתורי האלמנטים */
+        z-index: 20;
+    }
+
+    .desktop { display: none; }
+
+    .mobileBar {
+        --time-ratio: 1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-sizing: border-box;
+        width: 100%;
+        padding: 6px 14px;
+        border-radius: 14px;
+        background: rgba(2, 6, 23, 0.88);
+        border: 1px solid rgba(223, 183, 108, 0.35);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+        direction: rtl;
+    }
+
+    /* שעון החול הקטן מוקטן עוד, כדי שהפס יישאר נמוך */
+    .miniGlass {
+        display: flex;
+        flex: 0 0 auto;
+    }
+
+    /* [viewBox] מעלה את הספציפיות מעל `.sm .svg` של Hourglass.module.css */
+    .miniGlass svg[viewBox] {
+        width: 24px;
+        height: 38px;
+    }
+
+    .time {
+        flex: 0 0 auto;
+        min-width: 44px;
+        color: #dfb76c;
+        font-family: 'Frank Ruhl Libre', serif;
+        font-size: 20px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* פס החול: מתרוקן מימין לשמאל, כמו הקריאה */
+    .track {
+        flex: 1;
+        height: 8px;
+        border-radius: 4px;
+        overflow: hidden;
+        background: rgba(148, 163, 184, 0.2);
+    }
+
+    .fill {
+        display: block;
+        height: 100%;
+        width: calc(var(--time-ratio) * 100%);
+        border-radius: 4px;
+        background: linear-gradient(90deg, #c58c3c, #f3d28c);
+        transition: width 0.3s linear, background 0.4s ease;
+    }
+
+    .phaseText {
+        flex: 0 0 auto;
+        color: #fca5a5;
+        font-family: 'Frank Ruhl Libre', serif;
+        font-size: 13px;
+    }
+
+    .tense .mobileBar,
+    .final .mobileBar {
+        border-color: rgba(239, 68, 68, 0.6);
+    }
+
+    .tense .fill,
+    .final .fill {
+        background: linear-gradient(90deg, #a3241a, #ff8a6b);
+    }
+
+    .tense .time,
+    .final .time {
+        color: #fca5a5;
+    }
+
+    .final .mobileBar {
+        animation: barPulse 0.8s ease-in-out infinite;
+    }
+}
+
+@keyframes barPulse {
+    50% { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6), 0 0 16px rgba(239, 68, 68, 0.55); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .final .mobileBar { animation: none; }
+}

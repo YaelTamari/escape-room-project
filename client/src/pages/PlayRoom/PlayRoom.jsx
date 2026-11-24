@@ -1,52 +1,101 @@
-import React, { useState, useEffect, useContext } from 'react'; // הוספתי את useContext
-import { useParams, useNavigate } from 'react-router-dom';
-import { enterRoom, submitPlayerAnswer, finishPlayerRoom, requestHint } from '../../api/gameApi';
+import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+    enterRoom, submitPlayerAnswer, finishPlayerRoom, requestHint,
+    startStage, reportStageTimeout
+} from '../../api/gameApi';
 import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
 import ScrollPopup from '../../components/ScrollPopup/ScrollPopup';
+import StageTimer from '../../components/StageTimer/StageTimer';
+import StageTrack from '../../components/StageTrack/StageTrack';
+import StageResult from '../../components/StageResult/StageResult';
 import { AuthContext } from '../../context/AuthContext';
 import { assetUrl } from '../../config';
 import audioEngine from '../../services/audioEngine';
 import { useSound } from '../../hooks/useSound';
+import { useCountdown } from '../../hooks/useCountdown';
+import { useStageAudio } from '../../hooks/useStageAudio';
+import { useCssVariables, cssUrl } from '../../hooks/useCssVariables';
+import styles from './PlayRoom.module.css';
 
 // פסקול ברירת מחדל לחדר עם שעון חול שלא נבחרה לו מוזיקה (החלטה בשלב 7)
 const DEFAULT_TENSION_TRACK = '/assets/audio/מתח1.mp3';
+const NOTICE_MS = 4500;          // כמה זמן מוצגת הודעה קטנה (למשל "ממשיכים מאיפה שעצרת")
 
 const getSoundtrackUrl = (room) => {
     if (room.bg_audio_url) return assetUrl(room.bg_audio_url);
     if (room.timer_enabled) return assetUrl(DEFAULT_TENSION_TRACK);
     return '';
 };
-import { useCssVariables, cssUrl } from '../../hooks/useCssVariables';
-import styles from './PlayRoom.module.css';
+
+// איזה שלב לשחק: ה-?stage=N מהכתובת אם הוא קיים ופתוח, אחרת השלב שהשרת המליץ עליו
+const resolveStageIndex = (questions, requestedStage, currentStage) => {
+    const fallback = Math.min(Math.max((currentStage || 1) - 1, 0), Math.max(questions.length - 1, 0));
+    const index = requestedStage - 1;
+    if (Number.isInteger(index) && index >= 0 && index < questions.length && questions[index].unlocked) return index;
+    return fallback;
+};
 
 const PlayRoom = () => {
     const { roomId } = useParams();
     const navigate = useNavigate();
-    const [gameData, setGameData] = useState(null);
-    const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-    const [answerInput, setAnswerInput] = useState('');
-    const [loading, setLoading] = useState(true);
-    const [modalConfig, setModalConfig] = useState(null);
-    const [showIntro, setShowIntro] = useState(true);
-    const [openScroll, setOpenScroll] = useState(null); // { title, text } של המגילה הפתוחה
-    const [loadError, setLoadError] = useState('');      // הודעה כשהחדר לא נטען (במקום מסך לבן)
+    const [searchParams, setSearchParams] = useSearchParams();
     const { updatePoints } = useContext(AuthContext);
     const { playSfx } = useSound();
 
-    // יציאה מהחדר: עוצרים פסקול ותקתוק, כדי שלא ימשיכו לנגן בלובי
-    useEffect(() => () => {
-        audioEngine.stopMusic({ fadeSeconds: 0 });
-        audioEngine.stopTicking();
-    }, []);
+    // --- החדר ---
+    const [gameData, setGameData] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
+    const [showIntro, setShowIntro] = useState(true);
+    const [modalConfig, setModalConfig] = useState(null);
+    const [openScroll, setOpenScroll] = useState(null);
+
+    // --- השלב הנוכחי ---
+    // stageStatus: idle → starting → playing → success | failed   (או error)
+    const [stageStatus, setStageStatus] = useState('idle');
+    const [attempt, setAttempt] = useState(null);     // { startedAtMs, timeLimit, clockOffsetMs, hintLevel }
+    const [stageResult, setStageResult] = useState(null);
+    const [stageError, setStageError] = useState('');
+    const [notice, setNotice] = useState('');
+    const [answerInput, setAnswerInput] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [isShaking, setIsShaking] = useState(false);
+    const [feedback, setFeedback] = useState('');
+    const [openingIndex, setOpeningIndex] = useState(-1);
+
+    // מונה בקשות: תשובה של בקשה ישנה (למשל אחרי מעבר שלב מהיר) לא תדרוס את המצב החדש
+    const requestRef = useRef(0);
+
+    const questions = gameData?.questions || [];
+    const requestedStage = Number(searchParams.get('stage'));
+    const stageIndex = resolveStageIndex(questions, requestedStage, gameData?.currentStage);
+    const currentQ = questions[stageIndex];
+    const timerOn = !!attempt?.timeLimit;
 
     // תמונת הרקע של החדר עוברת ל-CSS כמשתנה (--room-background), העיצוב עצמו ב-PlayRoom.module.css
     const pageRef = useCssVariables({
         '--room-background': cssUrl(assetUrl(gameData?.room?.bg_image_url))
     });
 
+    // יציאה מהחדר: עוצרים פסקול ותקתוק, כדי שלא ימשיכו לנגן בלובי
+    useEffect(() => () => {
+        requestRef.current += 1;
+        audioEngine.stopMusic({ fadeSeconds: 0 });
+        audioEngine.stopTicking();
+    }, []);
+
+    // הודעה קטנה שנעלמת לבד
     useEffect(() => {
-        const startGame = async () => {
+        if (!notice) return undefined;
+        const id = setTimeout(() => setNotice(''), NOTICE_MS);
+        return () => clearTimeout(id);
+    }, [notice]);
+
+    // --- טעינת החדר ---
+    useEffect(() => {
+        const loadRoom = async () => {
             try {
                 const res = await enterRoom(roomId);
                 if (res && res.success && res.gameData?.questions?.length) {
@@ -55,92 +104,228 @@ const PlayRoom = () => {
                     setLoadError(res?.message || 'החדר עדיין לא מוכן למשחק.');
                 }
             } catch (err) {
-                // השרת מחזיר הודעה ברורה (למשל "בחדר זה עדיין אין שאלות"). אם אין, הודעה כללית
+                // השרת מחזיר הודעה ברורה (למשל "החדר עדיין נעול, חסרות לך X נקודות")
                 setLoadError(err?.message || 'לא הצלחנו לפתוח את החדר. נסו שוב בעוד רגע.');
             } finally {
                 setLoading(false);
             }
         };
-        startGame();
+        loadRoom();
     }, [roomId]);
+
+    // הכתובת תמיד מראה את השלב שמשחקים (?stage=N), כך שרענון חוזר לאותו שלב
+    useEffect(() => {
+        if (!gameData) return;
+        if (requestedStage !== stageIndex + 1) {
+            setSearchParams({ stage: String(stageIndex + 1) }, { replace: true });
+        }
+    }, [gameData, requestedStage, stageIndex, setSearchParams]);
 
     const showModal = (title, message, type, onConfirm = null, onCancel = null, cancelText = null) => {
         setModalConfig({
             title, message, confirmType: type, cancelText,
             showCancel: !!cancelText,
             onConfirm: () => { setModalConfig(null); if (onConfirm) onConfirm(); },
-            // כפתור הביטול סוגר את החלונית (קודם onCancel לא הועבר, והכפתור "הישאר במשחק" לא עשה כלום)
             onCancel: () => { setModalConfig(null); if (onCancel) onCancel(); }
         });
     };
 
+    // מעדכן את מצב השלבים בדפדפן אחרי הצלחה (בלי לטעון את החדר מחדש)
+    const markStageSolved = (index, bestScore) => {
+        setGameData(prev => {
+            const next = prev.questions.map((q, i) => {
+                if (i === index) return { ...q, completed: true, best_score: bestScore };
+                if (i === index + 1) return { ...q, unlocked: true };
+                return q;
+            });
+            return { ...prev, questions: next };
+        });
+    };
+
+    // --- התחלת שלב: השרת יוצר ניסיון, או מחזיר את הניסיון הפעיל אחרי רענון ---
+    const beginStage = useCallback(async (index) => {
+        const question = gameData?.questions?.[index];
+        if (!question) return;
+        const requestId = ++requestRef.current;
+
+        setStageStatus('starting');
+        setStageResult(null);
+        setStageError('');
+        setFeedback('');
+        setAnswerInput('');
+        setAttempt(null);
+
+        try {
+            const sentAt = Date.now();
+            const res = await startStage(question.id);
+            const receivedAt = Date.now();
+            if (requestId !== requestRef.current) return;   // בינתיים עברו לשלב אחר
+
+            const a = res.attempt;
+            // ההפרש בין שעון השרת לשעון הדפדפן. אמצע זמן הבקשה הוא ההערכה הטובה ביותר לרגע ש-serverNow נמדד
+            const clockOffsetMs = Date.parse(a.serverNow) - (sentAt + receivedAt) / 2;
+            setAttempt({
+                startedAtMs: Date.parse(a.startedAt),
+                timeLimit: a.timeLimit,
+                clockOffsetMs,
+                hintLevel: a.hintLevel
+            });
+            setStageStatus('playing');
+
+            if (res.resumed) setNotice('ממשיכים מאיפה שעצרת. השעון לא התאפס ⏳');
+            else if (res.previousTimedOut) setNotice('הניסיון הקודם בשלב הזה פג. התחלנו ניסיון חדש.');
+
+            // הפסקול: מתחיל עם השלב (אחרי הצלחה או כישלון הוא דועך, ומתחיל שוב כאן)
+            const soundtrack = getSoundtrackUrl(gameData.room);
+            if (soundtrack && !audioEngine.isMusicPlaying()) audioEngine.playMusic(soundtrack);
+        } catch (err) {
+            if (requestId !== requestRef.current) return;
+            if (err?.stageLocked) {
+                // השלב נעול (למשל כתובת ישנה): חוזרים לשלב שהשרת ממליץ עליו
+                setNotice('השלב הזה עדיין נעול. עברנו לשלב הפתוח שלך.');
+                setSearchParams({ stage: String(gameData.currentStage || 1) }, { replace: true });
+                setStageStatus('idle');
+                return;
+            }
+            setStageError(err?.message || 'לא הצלחנו להתחיל את השלב. נסו שוב.');
+            setStageStatus('error');
+        }
+    }, [gameData, setSearchParams]);
+
+    // מתחילים שלב כשנכנסים לחדר (אחרי מסך הפתיחה) וכשמספר השלב בכתובת משתנה.
+    // התלות ב-roomKey ולא ב-gameData: עדכון מצב השלבים אחרי הצלחה לא צריך להתחיל שלב מחדש
+    const beginStageRef = useRef(beginStage);
+    beginStageRef.current = beginStage;
+    const roomKey = gameData?.room?.id;
+    useEffect(() => {
+        if (!showIntro && roomKey) beginStageRef.current(stageIndex);
+    }, [showIntro, roomKey, stageIndex]);
+
+    // --- סוף שלב ---
+    const endStageAudio = () => {
+        audioEngine.stopTicking();
+        audioEngine.stopMusic({ fadeSeconds: 1.2 });
+    };
+
+    const showFailure = () => {
+        setStageStatus('failed');
+        endStageAudio();
+        playSfx('wrong');
+    };
+
+    // החול אזל בדפדפן: מדווחים לשרת, והוא בודק בעצמו
+    const handleExpire = async () => {
+        const question = currentQ;
+        const requestId = requestRef.current;
+        try {
+            await reportStageTimeout(question.id);
+            if (requestId !== requestRef.current) return;
+            showFailure();
+        } catch (err) {
+            if (requestId !== requestRef.current) return;
+            if (err?.attempt) {
+                // לפי השרת עוד נשאר זמן (השעון של המחשב לא מדויק): מסנכרנים וממשיכים
+                setAttempt(prev => ({
+                    ...prev,
+                    clockOffsetMs: Date.parse(err.attempt.serverNow) - Date.now()
+                }));
+                return;
+            }
+            showFailure();
+        }
+    };
+
+    const { remainingSeconds, ratio, phase } = useCountdown({
+        startedAt: attempt?.startedAtMs,
+        totalSeconds: attempt?.timeLimit || 0,
+        running: timerOn && stageStatus === 'playing',
+        clockOffsetMs: attempt?.clockOffsetMs || 0,
+        onExpire: handleExpire
+    });
+
+    // הפסקול נכנס למתח ב-15% האחרונים, יחד עם הפעימה האדומה של החול
+    useStageAudio({ active: timerOn && stageStatus === 'playing', phase, ratio });
+
+    // --- פעולות השחקן ---
     const handleExitToLobby = () => {
-        showModal('נסיגה למחנה 🏕️', 'בטוח שברצונך לצאת? ההתקדמות שלך נשמרה ביומן.', 'primary', () => navigate('/lobby'), () => {}, 'הישאר במשחק');
+        const timerNote = timerOn && stageStatus === 'playing' ? ' שימו לב: החול ממשיך לזרום גם כשאתם בחוץ.' : '';
+        showModal('נסיגה למחנה 🏕️', `בטוח שברצונך לצאת? ההתקדמות שלך נשמרה ביומן.${timerNote}`, 'primary', () => navigate('/lobby'), () => {}, 'הישאר במשחק');
     };
 
     const handleGetHint = async () => {
-        const currentQuestion = gameData.questions[currentQuestionIndex];
+        if (!currentQ) return;
+        const firstTime = !attempt?.hintLevel;
         try {
-            const res = await requestHint(currentQuestion.id);
-            if (res.success) showModal('לחישה מהאפלה 💡', res.hint_text, 'primary');
-        } catch (err) {
+            const res = await requestHint(currentQ.id);
+            if (!res.success) return;
+            setAttempt(prev => (prev ? { ...prev, hintLevel: res.hintLevel } : prev));
+            const hint = res.hint_text || 'לשלב הזה אין רמז. סמכו על האינסטינקט שלכם.';
+            const message = (
+                <>
+                    <p className={styles.hintText}>{hint}</p>
+                    {res.hint_text && firstTime && <p className={styles.hintNote}>הרמז הוריד נקודה אחת מהציון של השלב</p>}
+                </>
+            );
+            showModal('לחישה מהאפלה 💡', message, 'primary');
+        } catch {
             showModal('שגיאה', 'לא הצלחנו למשוך רמז כרגע.', 'danger');
         }
     };
 
     const handleAnswerSubmit = async (e) => {
         e.preventDefault();
-        const currentQuestion = gameData.questions[currentQuestionIndex];
+        if (submitting || stageStatus !== 'playing' || !currentQ) return;
+        const index = stageIndex;
+        const requestId = requestRef.current;
+        setSubmitting(true);
 
         try {
-            const res = await submitPlayerAnswer(currentQuestion.id, answerInput);
-           
-            if (res.isCorrect) {
-                setAnswerInput('');
-                playSfx('success');
+            const res = await submitPlayerAnswer(currentQ.id, answerInput);
+            if (requestId !== requestRef.current) return;
 
-                if (res.pointsEarned) {
-                    updatePoints(res.pointsEarned);
-                }
-
-                if (currentQuestionIndex + 1 < gameData.questions.length) {
-                    showModal('נתיב חדש נפתח! 🗝️', res.message, 'success', () => {
-                        setCurrentQuestionIndex(prev => prev + 1);
-                    });
-
-                } else {
-                    // 1. מציגים קודם כל את הודעת ההצלחה של החידה האחרונה מהדאטה-בייס
-                    showModal(
-                        'החידה האחרונה פוצחה! 🗝️', 
-                        res.message || 'הצלחתם לפתור את המשימה!', 
-                        'success', 
-                        () => {
-                            // 2. ברגע שהמשתמש לוחץ "אישור" במודל הראשון, נפתח מיד מודל שני של סיום החדר
-                            showModal(
-                                '🏆 האתגר הושלם!', 
-                                'כל הכבוד! סיימתם את החדר בהצלחה מרובה והצלתם את החבורה.', 
-                                'success', 
-                                async () => {
-                                    // 3. רק ברגע שהוא לוחץ אישור על סיום החדר - מעדכנים את השרת ועוברים ללובי
-                                    await finishPlayerRoom(roomId);
-                                    navigate('/lobby');
-                                }
-                            );
-                        }
-                    );
-                }
-
-                // } else {
-                //     await finishPlayerRoom(roomId);
-                //     showModal('🏆 ניצחון!', 'שרדתם את האתגר ויצאתם לאור!', 'success', () => navigate('/lobby'));
-                // }
-            } else {
-                playSfx('wrong');
-                showModal('הדרך חסומה ❌', res.message, 'danger');
+            if (res.timedOut) {
+                showFailure();
+                return;
             }
+
+            if (!res.isCorrect) {
+                // משוב מיידי: רטט עדין והבהוב אדום בשדה, צליל עמום, והודעה קצרה מתחת לשדה
+                playSfx('wrong');
+                setIsShaking(true);
+                setFeedback(res.message);
+                return;
+            }
+
+            // הצלחה
+            setStageStatus('success');
+            setAnswerInput('');
+            setFeedback('');
+            endStageAudio();
+            // פתרון ראשון: רצף הצלילים של המנעול העתיק (מפתח, סיבוב, קשת, צלצול),
+            // מתוזמן בדיוק לאנימציה. פתרון חוזר (המנעול כבר פתוח): רק צליל ההצלחה
+            playSfx(res.firstCompletion ? 'lockOpen' : 'success');
+            if (res.pointsEarned) updatePoints(res.pointsEarned);
+
+            const nextWasLocked = !!questions[index + 1] && !questions[index + 1].unlocked;
+            markStageSolved(index, res.bestScore);
+            if (res.nextUnlocked && nextWasLocked) setOpeningIndex(index + 1);
+            setStageResult(res);
         } catch (err) {
-            showModal('שגיאה', 'אפלה ירדה על השרת, נסה שוב.', 'danger');
+            showModal('שגיאה', err?.message || 'אפלה ירדה על השרת, נסה שוב.', 'danger');
+        } finally {
+            setSubmitting(false);
         }
+    };
+
+    const goToStage = (index) => {
+        setOpeningIndex(-1);
+        if (index === stageIndex) beginStage(index);
+        else setSearchParams({ stage: String(index + 1) });
+    };
+
+    const handleFinishRoom = async () => {
+        try { await finishPlayerRoom(roomId); } catch { /* הסיום כבר נשמר בשרת עם התשובה האחרונה */ }
+        navigate('/lobby');
     };
 
     const handleElementClick = (element) => {
@@ -151,28 +336,31 @@ const PlayRoom = () => {
         }
         else if (element.element_type === 'image') {
             const rawPath = element.file_url || element.file_path || element.asset_url || element.path;
-            
             const fullUrl = assetUrl(rawPath);
 
             const imageHtml = (
                 <div className={styles.imagePopupWrapper}>
                     {fullUrl ? (
-                        <img 
-                            src={fullUrl} 
-                            alt={element.button_label || "element"} 
-                            className={styles.popupImage}
-                        />
+                        <img src={fullUrl} alt={element.button_label || 'element'} className={styles.popupImage} />
                     ) : (
-                        <p className={styles.popupError}>שגיאה: לא נמצא נתיב קובץ תקין באלמנט</p>                    )}
+                        <p className={styles.popupError}>שגיאה: לא נמצא נתיב קובץ תקין באלמנט</p>
+                    )}
                 </div>
             );
             showModal(element.button_label + ' 🗺️', imageHtml, 'primary');
         }
     };
 
-    
+    // הלחיצה על "היכנס" היא גם הלחיצה שמשחררת את השמע בדפדפן (מדיניות autoplay).
+    // השלב עצמו מתחיל ב-effect שלמעלה, ברגע ש-showIntro הופך ל-false
+    const handleEnterRoom = () => {
+        audioEngine.unlock();
+        setShowIntro(false);
+    };
+
     if (loading) return <div className={styles.loading}>מדליק את הלפידים ופותח את שערי החדר... ⏳</div>;
-    // החדר לא נטען (למשל אין בו שאלות, או שגיאת שרת): מסך מסודר במקום עמוד לבן
+
+    // החדר לא נטען (נעול לפי ניקוד, אין בו שאלות, או שגיאת שרת): מסך מסודר במקום עמוד לבן
     if (loadError || !gameData) {
         return (
             <div className={styles.pageContainer}>
@@ -190,15 +378,9 @@ const PlayRoom = () => {
         );
     }
 
-    const currentQ = gameData.questions[currentQuestionIndex];
-
-    // הלחיצה על "היכנס" היא גם הלחיצה שמשחררת את השמע בדפדפן (מדיניות autoplay)
-    const handleEnterRoom = () => {
-        audioEngine.unlock();
-        const soundtrack = getSoundtrackUrl(gameData.room);
-        if (soundtrack) audioEngine.playMusic(soundtrack);
-        setShowIntro(false);
-    };
+    const room = gameData.room;
+    const inputClasses = [styles.inputField, isShaking ? styles.answerWrong : ''].filter(Boolean).join(' ');
+    const dialogOpen = stageStatus === 'success' || stageStatus === 'failed';
 
     return (
         <div ref={pageRef} className={styles.pageContainer}>
@@ -207,11 +389,16 @@ const PlayRoom = () => {
             {showIntro ? (
                 <div className={styles.introScreen}>
                     <div className={styles.introBox}>
-                        <h1 className={styles.introTitle}>{gameData.room.title}</h1>
+                        <h1 className={styles.introTitle}>{room.title}</h1>
                         <p className={styles.introDesc}>
-                            {gameData.room.description || "האם תצליחו לפתור את התעלומה ולצאת בזמן?"}
+                            {room.description || 'האם תצליחו לפתור את התעלומה ולצאת בזמן?'}
                         </p>
-                        <button onClick={handleEnterRoom} className={styles.startBtn}>
+                        <p className={styles.introMeta}>
+                            {room.timer_enabled
+                                ? `⏳ שעון חול לכל שלב · ${questions.length} שלבים`
+                                : `🕯️ ללא הגבלת זמן · ${questions.length} שלבים`}
+                        </p>
+                        <button type="button" onClick={handleEnterRoom} className={styles.startBtn}>
                             היכנס אל הלא נודע 🗝️
                         </button>
                     </div>
@@ -219,69 +406,143 @@ const PlayRoom = () => {
             ) : (
                 <>
                     <div className={styles.exitButtonWrapper}>
-                        <button onClick={handleExitToLobby} className={styles.exitButton}>
+                        <button type="button" onClick={handleExitToLobby} className={styles.exitButton}>
                             השהה וחזור לעמוד האתגרים
                         </button>
                     </div>
 
                     <div className={styles.gameLayout}>
-                       <div className={styles.sidebarFloating}>
-                            {gameData.elements && gameData.elements.map(el => (
-                                <div
-                                    key={el.id}
-                                    role="button"
-                                    tabIndex={0}
-                                    onClick={() => handleElementClick(el)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleElementClick(el); }
-                                    }}
-                                    className={styles.elementCircle}
-                                >
-                                    <span>{el.element_type === 'scroll' ? '📜' : '🗺️'}</span>
-                                    {el.button_label}
-                                </div>
-                            ))}
-                        </div>
+                        {gameData.elements?.length > 0 && (
+                            <div className={styles.sidebarFloating}>
+                                {gameData.elements.map(el => (
+                                    <div
+                                        key={el.id}
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={() => handleElementClick(el)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleElementClick(el); }
+                                        }}
+                                        className={styles.elementCircle}
+                                    >
+                                        <span>{el.element_type === 'scroll' ? '📜' : '🗺️'}</span>
+                                        {el.button_label}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
 
                         {/* החידה המרכזית */}
-                        <div key={currentQuestionIndex} className={styles.mainCard}>
-                            <h1 className={styles.roomTitle}>{gameData.room.title}</h1>
-                            <div className={styles.stepIndicator}>
-                                ✦ שלב {currentQuestionIndex + 1} מתוך {gameData.questions.length} ✦
+                        <div key={stageIndex} className={styles.mainCard}>
+                            <div className={styles.cardHeader}>
+                                <div className={styles.headerText}>
+                                    <h1 className={styles.roomTitle}>{room.title}</h1>
+                                    <div className={styles.stepIndicator}>
+                                        ✦ שלב {stageIndex + 1} מתוך {questions.length} ✦
+                                        <span className={styles.maxScore}>עד {currentQ?.max_score ?? 7} נקודות</span>
+                                    </div>
+                                </div>
+
+                                {!room.timer_enabled && (
+                                    <div className={styles.untimed}>🕯️ ללא הגבלת זמן</div>
+                                )}
                             </div>
-                           
-                            {/* רסיס העלילה עם הטקסט המעודכן */}
-                            {currentQ.story_text && (
-                                <div className={styles.loreBox}>
-                                    <h3 className={styles.loreTitle}> הצעד הבא לפתרון האתגר</h3>
-                                    <p className={styles.storyText}>{currentQ.story_text}</p>
+
+                            <StageTrack
+                                stages={questions}
+                                currentIndex={stageIndex}
+                                openingIndex={openingIndex}
+                                onSelect={goToStage}
+                                disabled={dialogOpen || stageStatus === 'starting'}
+                            />
+
+                            {notice && <p className={styles.notice} role="status">{notice}</p>}
+
+                            {stageStatus === 'error' ? (
+                                <div className={styles.stageError} role="alert">
+                                    <p>{stageError}</p>
+                                    <button type="button" onClick={() => beginStage(stageIndex)} className={styles.submitButton}>
+                                        נסו שוב
+                                    </button>
                                 </div>
+                            ) : (
+                                <>
+                                    {/* רסיס העלילה */}
+                                    {currentQ?.story_text && (
+                                        <div className={styles.loreBox}>
+                                            <h3 className={styles.loreTitle}> הצעד הבא לפתרון האתגר</h3>
+                                            <p className={styles.storyText}>{currentQ.story_text}</p>
+                                        </div>
+                                    )}
+
+                                    <h2 className={styles.questionText}>{currentQ?.question_text}</h2>
+
+                                    <form onSubmit={handleAnswerSubmit} className={styles.form}>
+                                        <input
+                                            type="text"
+                                            value={answerInput}
+                                            onChange={(e) => { setAnswerInput(e.target.value); if (feedback) setFeedback(''); }}
+                                            onAnimationEnd={() => setIsShaking(false)}
+                                            placeholder="הקש את הפתרון שלך כאן..."
+                                            aria-label="התשובה שלך"
+                                            aria-invalid={!!feedback}
+                                            aria-describedby={feedback ? 'answer-feedback' : undefined}
+                                            required
+                                            disabled={stageStatus !== 'playing'}
+                                            className={inputClasses}
+                                        />
+
+                                        <p id="answer-feedback" className={styles.feedback} role="status" aria-live="polite">
+                                            {feedback}
+                                        </p>
+
+                                        <div className={styles.actionButtonsRow}>
+                                            <button type="submit" className={styles.submitButton} disabled={stageStatus !== 'playing' || submitting}>
+                                                {submitting ? 'בודק...' : 'בדוק תשובה'}
+                                            </button>
+                                            <button type="button" onClick={handleGetHint} className={styles.hintButton} disabled={stageStatus !== 'playing'}>
+                                                {attempt?.hintLevel ? 'הצג רמז שוב' : 'רמז (−1)'}
+                                            </button>
+                                        </div>
+                                    </form>
+
+                                </>
                             )}
-
-                            <h2 className={styles.questionText}>{currentQ.question_text}</h2>
-
-                            <form onSubmit={handleAnswerSubmit} className={styles.form}>
-                                <input
-                                    type="text"
-                                    value={answerInput}
-                                    onChange={(e) => setAnswerInput(e.target.value)}
-                                    placeholder="הקש את הפתרון שלך כאן..."
-                                    required
-                                    className={styles.inputField}
-                                />
-                               
-                                <div className={styles.actionButtonsRow}>
-                                    <button type="submit" className={styles.submitButton}>
-                                        בדוק תשובה
-                                    </button>
-                                    <button type="button" onClick={handleGetHint} className={styles.hintButton}>
-                                        רמז
-                                    </button>
-                                </div>
-                            </form>
                         </div>
+
+                        {/* שעון השלב: עמודה דביקה בצד (דסקטופ) או פס עליון (מובייל), גלוי כל הזמן.
+                            !! חשוב: timer_enabled מגיע מה-DB כמספר 0, ו-React מציג "0" אם כותבים {0 && ...} */}
+                        {!!room.timer_enabled && (
+                            <StageTimer
+                                remainingSeconds={remainingSeconds}
+                                totalSeconds={attempt?.timeLimit}
+                                running={stageStatus === 'playing'}
+                            />
+                        )}
                     </div>
                 </>
+            )}
+
+            {stageStatus === 'success' && stageResult && (
+                <StageResult
+                    variant="success"
+                    result={stageResult}
+                    successMessage={currentQ?.success_message}
+                    hasNext={stageIndex + 1 < questions.length}
+                    onNext={() => goToStage(stageIndex + 1)}
+                    onFinish={handleFinishRoom}
+                    onRetry={() => goToStage(stageIndex)}
+                    onExit={() => navigate('/lobby')}
+                />
+            )}
+
+            {stageStatus === 'failed' && (
+                <StageResult
+                    variant="failure"
+                    previousBest={currentQ?.best_score || 0}
+                    onRetry={() => goToStage(stageIndex)}
+                    onExit={() => navigate('/lobby')}
+                />
             )}
 
             {modalConfig && (

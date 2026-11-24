@@ -14,6 +14,15 @@ import { assetUrl } from '../config';
 const MUTE_STORAGE_KEY = 'escape-room:sound-muted';
 
 const VOLUME = { music: 0.55, ticking: 0.45, sfx: 0.8 };
+
+// ציר הזמן של פתיחת המנעול העתיק (בשניות). חייב להתאים לאנימציה ב-AntiqueLock.module.css
+export const LOCK_TIMELINE = {
+    keyInsert: 0.42,   // המפתח מחליק לתוך החור
+    keyTurn: 0.82,     // תחילת הסיבוב: נקישת המנגנון הראשונה
+    keyTurn2: 1.05,    // סוף הסיבוב: נקישה שנייה, כבדה יותר
+    release: 1.3,      // הקשת משתחררת
+    chime: 1.5         // צליל הניצחון
+};
 const FADE_SECONDS = 0.35;
 
 // קובצי SFX מוקלטים (CC0) בשרת, ב-server/public/assets/sfx (קרדיטים ב-CREDITS.md שבאותה תיקייה).
@@ -104,6 +113,8 @@ class AudioEngine {
     }
 
     // ---------- פסקול ----------
+    isMusicPlaying() { return !!this.musicEl; }
+
     playMusic(url, { loop = true } = {}) {
         if (!url) return;
         const ctx = this.ensureContext();
@@ -209,6 +220,17 @@ class AudioEngine {
             case 'success': this.synthChime(t, [523.25, 659.25, 783.99, 1046.5], 0.5); break;
             case 'wrong': this.synthThud(t); break;
             case 'scrollOpen': this.synthRustle(t); break;
+            // המנעול העתיק (שלב 9, ובהמשך גם מנעולי שלב 12)
+            case 'keyInsert': this.synthKeyInsert(t); break;
+            case 'keyTurn': this.synthKeyTurn(t, 1); break;
+            case 'shackleRelease': this.synthShackleRelease(t); break;
+            case 'lockOpen': // הרצף המלא, מסונכרן לאנימציה
+                this.synthKeyInsert(t + LOCK_TIMELINE.keyInsert);
+                this.synthKeyTurn(t + LOCK_TIMELINE.keyTurn, 0.8);
+                this.synthKeyTurn(t + LOCK_TIMELINE.keyTurn2, 1.2);
+                this.synthShackleRelease(t + LOCK_TIMELINE.release);
+                this.synthChime(t + LOCK_TIMELINE.chime, [523.25, 659.25, 783.99, 1046.5], 0.5);
+                break;
             default: break;
         }
     }
@@ -330,6 +352,81 @@ class AudioEngine {
         this.envelope(nGain, t, 0.35, 0.003, 0.15);
         noise.connect(low).connect(nGain).connect(this.buses.sfx);
         noise.start(t, 0, 0.2);
+    }
+
+    /** מפתח מחליק לתוך החור: שפשוף מתכתי (רעש שתדר המסנן שלו יורד) ונקישה קטנה בסוף */
+    synthKeyInsert(t) {
+        const ctx = this.ctx;
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.getNoiseBuffer();
+        const band = ctx.createBiquadFilter();
+        band.type = 'bandpass';
+        band.Q.value = 6;
+        band.frequency.setValueAtTime(4200, t);
+        band.frequency.exponentialRampToValueAtTime(1600, t + 0.22);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.25, t + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+        noise.connect(band).connect(gain).connect(this.buses.sfx);
+        noise.start(t, Math.random() * 0.5, 0.26);
+        this.synthMetalTick(t + 0.22, 3000, 0.25);
+    }
+
+    /** סיבוב המפתח: נקישה של מנגנון (רעש נמוך) עם צלצול מתכתי קצר. weight: עוצמה ועומק */
+    synthKeyTurn(t, weight = 1) {
+        const ctx = this.ctx;
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.getNoiseBuffer();
+        const low = ctx.createBiquadFilter();
+        low.type = 'bandpass';
+        low.frequency.value = 900 / weight;
+        low.Q.value = 2;
+        const nGain = ctx.createGain();
+        this.envelope(nGain, t, 0.55 * weight, 0.002, 0.06);
+        noise.connect(low).connect(nGain).connect(this.buses.sfx);
+        noise.start(t, Math.random() * 0.5, 0.1);
+        this.synthMetalTick(t, 1300 / weight, 0.3 * weight);
+    }
+
+    /** הקשת משתחררת: "קלאנק" נמוך ותהודה מתכתית לא הרמונית (כמו קפיץ ופליז) */
+    synthShackleRelease(t) {
+        const ctx = this.ctx;
+        const thump = ctx.createOscillator();
+        const tGain = ctx.createGain();
+        thump.type = 'sine';
+        thump.frequency.setValueAtTime(190, t);
+        thump.frequency.exponentialRampToValueAtTime(80, t + 0.18);
+        this.envelope(tGain, t, 0.6, 0.003, 0.22);
+        thump.connect(tGain).connect(this.buses.sfx);
+        thump.start(t);
+        thump.stop(t + 0.3);
+
+        // תדרים לא הרמוניים: זה מה שנותן צליל של מתכת ולא של כלי נגינה
+        [1180, 1730, 2390, 3150].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            this.envelope(g, t + 0.01, 0.12 / (i + 1), 0.004, 0.7 - i * 0.12);
+            osc.connect(g).connect(this.buses.sfx);
+            osc.start(t + 0.01);
+            osc.stop(t + 0.8);
+        });
+    }
+
+    /** נקישה מתכתית קצרה: משמשת את המפתח ואת המנגנון */
+    synthMetalTick(t, freq, peak) {
+        const ctx = this.ctx;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.75, t + 0.06);
+        this.envelope(gain, t, peak, 0.001, 0.07);
+        osc.connect(gain).connect(this.buses.sfx);
+        osc.start(t);
+        osc.stop(t + 0.1);
     }
 
     /** רשרוש קלף: כמה "חריקות" רעש קצרות דרך מסנן משתנה */

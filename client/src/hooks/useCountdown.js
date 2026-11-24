@@ -39,8 +39,8 @@ export const useCountdown = ({ startedAt, totalSeconds, running = true, clockOff
     const onExpireRef = useRef(onExpire);
     onExpireRef.current = onExpire;
 
-    // ניסיון חדש: מאפסים את הדגל "כבר נגמר"
-    useEffect(() => { expiredRef.current = false; }, [startedAt, totalSeconds]);
+    // ניסיון חדש, או סנכרון מחדש מול שעון השרת (offset חדש): מאפסים את הדגל "כבר נגמר"
+    useEffect(() => { expiredRef.current = false; }, [startedAt, totalSeconds, clockOffsetMs]);
 
     useEffect(() => {
         if (!running || !startedAt) return undefined;
