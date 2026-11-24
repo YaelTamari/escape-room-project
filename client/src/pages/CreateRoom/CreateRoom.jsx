@@ -10,7 +10,7 @@ const CreateRoom = () => {
     const navigate = useNavigate();
 
     const [formData, setFormData] = useState({
-        title: '', description: '', timer_minutes: 15,
+        title: '', description: '', timer_minutes: 15, timer_enabled: false,
         difficulty_level: 1, min_points_required: 0,
         // אין תמונת ברירת מחדל: המנהלת בוחרת או מעלה רקע ב"שער הרקעים"
         cover_image_id: '', bg_image_id: ''

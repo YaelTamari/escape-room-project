@@ -12,7 +12,7 @@ const EditRoom = () => {
 
     // 1. תיקון הסטייט ההתחלתי: הסרת קאבר והוספת אודיו
     const [formData, setFormData] = useState({
-        title: '', description: '', timer_minutes: 15,
+        title: '', description: '', timer_minutes: 15, timer_enabled: false,
         difficulty_level: 1, min_points_required: 0,
         bg_image_id: 1, bg_audio_id: ''     
     });
@@ -34,6 +34,7 @@ const EditRoom = () => {
                         title: data.room.title || '',
                         description: data.room.description || '',
                         timer_minutes: (data.room.timer_seconds || 900) / 60,
+                        timer_enabled: Boolean(data.room.timer_enabled),
                         difficulty_level: data.room.difficulty_level || 1,
                         min_points_required: data.room.min_points_required || 0,
                         bg_image_id: data.room.bg_image_id || 1,

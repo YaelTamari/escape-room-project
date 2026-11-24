@@ -12,7 +12,8 @@ const create = async (
     optionA,
     optionB,
     optionC,
-    optionD
+    optionD,
+    timeLimitSeconds = null
 ) => {
     const [result] = await db.query(
         `INSERT INTO questions
@@ -28,9 +29,10 @@ const create = async (
             option_a,
             option_b,
             option_c,
-            option_d
+            option_d,
+            time_limit_seconds
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
             roomId,
             questionText,
@@ -43,7 +45,8 @@ const create = async (
             optionA,
             optionB,
             optionC,
-            optionD
+            optionD,
+            timeLimitSeconds
         ]
     );
 
@@ -54,7 +57,7 @@ const findSafeByRoom = async (roomId) => {
     const query = `
         SELECT 
             id, room_id, question_text, question_order, 
-            success_message, story_text, question_type, 
+            success_message, story_text, question_type, time_limit_seconds, 
             option_a, option_b, option_c, option_d 
         FROM questions 
         WHERE room_id = ? 
@@ -86,7 +89,8 @@ const update = async (
     optionA,
     optionB,
     optionC,
-    optionD
+    optionD,
+    timeLimitSeconds = null
 ) => {
     await db.query(
         `UPDATE questions
@@ -101,7 +105,8 @@ const update = async (
             option_a = ?,
             option_b = ?,
             option_c = ?,
-            option_d = ?
+            option_d = ?,
+            time_limit_seconds = ?
          WHERE id = ?`,
         [
             questionText,
@@ -115,6 +120,7 @@ const update = async (
             optionB,
             optionC,
             optionD,
+            timeLimitSeconds,
             questionId
         ]
     );

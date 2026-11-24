@@ -188,3 +188,18 @@
         box-sizing: border-box;
     }
 }
+/* === זמן מיוחד לשלב (מוצג רק בחדר עם שעון חול) === */
+.stageTimer {
+    margin-top: 6px;
+    padding: 4px 14px 14px;
+    border-radius: 14px;
+    background: rgba(223, 183, 108, 0.05);
+    border: 1px dashed rgba(223, 183, 108, 0.35);
+}
+
+.stageTimerHint {
+    display: block;
+    margin-top: 6px;
+    color: #64748b;
+    font-size: 13px;
+}

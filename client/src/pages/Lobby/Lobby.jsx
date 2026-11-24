@@ -143,7 +143,9 @@ const Lobby = () => {
                                     {room.title}
                                 </h3>
                                 <p className={styles.roomTimer}>
-                                    ⏱️ זמן מוקצב לפתרון: <b>{Math.floor(room.timer_seconds / 60)} דקות</b>
+                                    {room.timer_enabled
+                                        ? <>⏳ שעון חול: <b>{Math.round(room.timer_seconds / 60)} דק׳ לכל שלב</b></>
+                                        : <>🕯️ ללא הגבלת זמן</>}
                                 </p>
 
                                 <div className={`${styles.footerRow} ${isLocked ? styles.footerLocked : styles.footerUnlocked}`}>

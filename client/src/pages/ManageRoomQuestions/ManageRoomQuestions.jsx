@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { createQuestion, getQuestionsByRoom, updateQuestion, deleteQuestion } from '../../api/questionApi';
+import { getRoomById } from '../../api/roomApi';
 import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
 import { useFetch } from '../../hooks/useFetch';
@@ -10,7 +11,19 @@ import styles from './ManageRoomQuestions.module.css'; // ייבוא ה-CSS המ
 const EMPTY_FORM = {
     story_text: '', question_text: '', question_type: 'text',
     correct_answer: '', hint_text: '', success_message: '',
-    option_a: '', option_b: '', option_c: '', option_d: ''
+    option_a: '', option_b: '', option_c: '', option_d: '',
+    time_limit_minutes: ''
+};
+
+// מה שנשלח לשרת: הזמן בשניות (ריק = ברירת המחדל של החדר), וסדר השלב
+const toPayload = (form, questionOrder) => {
+    const { time_limit_minutes, ...rest } = form;
+    const minutes = parseFloat(time_limit_minutes);
+    return {
+        ...rest,
+        question_order: questionOrder,
+        time_limit_seconds: minutes > 0 ? Math.round(minutes * 60) : null
+    };
 };
 
 const ManageRoomQuestions = () => {
@@ -26,12 +39,27 @@ const ManageRoomQuestions = () => {
     const [pendingSwitch, setPendingSwitch] = useState(null);
     const [showWarningModal, setShowWarningModal] = useState(false);
     const [showUnsavedModal, setShowUnsavedModal] = useState(false);
+    const [roomTimer, setRoomTimer] = useState({ enabled: false, defaultMinutes: 15 });
 
     useEffect(() => {
         if (data && data.questions) {
             setQuestions(data.questions);
         }
     }, [data]);
+
+    // הגדרות שעון החול של החדר: קובעות אם להציג את שדה "זמן לשלב הזה"
+    useEffect(() => {
+        getRoomById(roomId)
+            .then(res => {
+                if (res?.room) {
+                    setRoomTimer({
+                        enabled: Boolean(res.room.timer_enabled),
+                        defaultMinutes: Math.round((res.room.timer_seconds || 900) / 60)
+                    });
+                }
+            })
+            .catch(() => { /* בלי הגדרות טיימר השדה פשוט לא מוצג */ });
+    }, [roomId]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -64,7 +92,8 @@ const ManageRoomQuestions = () => {
             setFormData({
                 story_text: target.story_text || '', question_text: target.question_text || '', question_type: target.question_type || 'text',
                 correct_answer: target.correct_answer || '', hint_text: target.hint_text || '', success_message: target.success_message || '',
-                option_a: target.option_a || '', option_b: target.option_b || '', option_c: target.option_c || '', option_d: target.option_d || ''
+                option_a: target.option_a || '', option_b: target.option_b || '', option_c: target.option_c || '', option_d: target.option_d || '',
+                time_limit_minutes: target.time_limit_seconds ? target.time_limit_seconds / 60 : ''
             });
         }
         setIsDirty(false);
@@ -75,14 +104,17 @@ const ManageRoomQuestions = () => {
         e.preventDefault();
         try {
             if (selectedQuestionId) {
-                const res = await updateQuestion(selectedQuestionId, formData);
+                // שומרים על סדר השלב הקיים (קודם הוא לא נשלח, והשרת איפס אותו ל-1)
+                const current = questions.find(q => q.id === selectedQuestionId);
+                const payload = toPayload(formData, current?.question_order);
+                const res = await updateQuestion(selectedQuestionId, payload);
                 if (res && res.success) {
                     setSuccessMessage('השלב עודכן בהצלחה! ✨');
                     setIsDirty(false);
-                    setQuestions(questions.map(q => q.id === selectedQuestionId ? { ...q, ...formData } : q));
+                    setQuestions(questions.map(q => q.id === selectedQuestionId ? { ...q, ...payload } : q));
                 }
             } else {
-                const newQuestionData = { ...formData, question_order: (questions?.length || 0) + 1 };
+                const newQuestionData = toPayload(formData, (questions?.length || 0) + 1);
                 const res = await createQuestion(roomId, newQuestionData);
                 if (res && res.success) {
                     setSuccessMessage('השלב החדש נוסף לחדר בהצלחה! 🚀');
@@ -228,6 +260,28 @@ const ManageRoomQuestions = () => {
                                 <input type="text" name="success_message" value={formData.success_message} onChange={handleInputChange} placeholder="למשל: כל הכבוד!" className={styles.inputField} />
                             </div>
                         </div>
+
+                        {/* זמן מיוחד לשלב: מוצג רק כשלחדר יש שעון חול */}
+                        {roomTimer.enabled && (
+                            <div className={styles.stageTimer}>
+                                <label className={styles.label} htmlFor="time_limit_minutes">⏳ זמן לשלב הזה (בדקות, אופציונלי):</label>
+                                <input
+                                    id="time_limit_minutes"
+                                    type="number"
+                                    name="time_limit_minutes"
+                                    min="0.5"
+                                    max="120"
+                                    step="0.5"
+                                    value={formData.time_limit_minutes}
+                                    onChange={handleInputChange}
+                                    placeholder={`ברירת המחדל של החדר: ${roomTimer.defaultMinutes} דק׳`}
+                                    className={styles.inputField}
+                                />
+                                <span className={styles.stageTimerHint}>
+                                    השאירי ריק כדי להשתמש בזמן של החדר ({roomTimer.defaultMinutes} דקות).
+                                </span>
+                            </div>
+                        )}
 
                         <button type="submit" disabled={!isDirty} className={styles.submitButton}>
                             {selectedQuestionId ? '💾 שמור עדכונים לשלב זה' : '➕ שמור שלב חדש'}

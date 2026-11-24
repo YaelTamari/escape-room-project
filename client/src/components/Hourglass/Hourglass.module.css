@@ -1,0 +1,198 @@
+/* Hourglass.module.css — שעון חול עתיק: זכוכית מעוגלת, עמודי פליז מסובבים ומכסי עץ */
+
+.hourglass {
+    --sand-ratio: 1;               /* 1 = כל החול למעלה, 0 = הכל למטה (מגיע מהקומפוננטה) */
+    --sand-light: #f3d28c;
+    --sand-dark: #c58c3c;
+    --glow: rgba(223, 183, 108, 0.35);
+
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    direction: rtl;
+    font-family: 'Frank Ruhl Libre', serif;
+}
+
+.md .svg { width: 104px; height: 163px; }
+.sm .svg { width: 58px; height: 91px; }
+
+.svg {
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 10px var(--glow));
+    transition: filter 0.6s ease;
+}
+
+/* === צבעים (דרך classes על ה-stop, בלי inline styles) === */
+.sandLight { stop-color: var(--sand-light); }
+.sandDark { stop-color: var(--sand-dark); }
+
+/* עץ אגוז כהה */
+.woodLight { stop-color: #7a4a26; }
+.woodMid { stop-color: #4e2c14; }
+.woodDark { stop-color: #2a160a; }
+
+/* פליז מבריק: אור באמצע, כהה בקצוות, כך שנראה עגול */
+.brassDark { stop-color: #7a5a1e; }
+.brassLight { stop-color: #f8e2a6; }
+.brassMid { stop-color: #d0a24c; }
+
+/* זכוכית: גוון כחלחל-לבן עדין, שקוף יותר בקצוות */
+.glassTintCenter { stop-color: rgba(220, 235, 255, 0.16); }
+.glassTintEdge { stop-color: rgba(15, 23, 42, 0.45); }
+
+.shineEdge { stop-color: rgba(255, 255, 255, 0); }
+.shineCenter { stop-color: rgba(255, 255, 255, 0.55); }
+
+/* === חלקי השעון === */
+.backPost {
+    opacity: 0.35;
+    filter: brightness(0.55);
+}
+
+.post {
+    filter: drop-shadow(1px 1px 1px rgba(0, 0, 0, 0.5));
+}
+
+.cap rect:first-child {
+    stroke: rgba(20, 10, 4, 0.7);
+    stroke-width: 0.6;
+}
+
+.glassBack {
+    stroke: none;
+}
+
+.glassOutline {
+    fill: none;
+    stroke: rgba(235, 220, 190, 0.55);
+    stroke-width: 1.3;
+}
+
+/* הברקה ארוכה ורכה בכל בועה */
+.highlight {
+    fill: none;
+    stroke-width: 4;
+    stroke-linecap: round;
+    opacity: 0.8;
+}
+
+/* נצנוץ קטן של אור */
+.specular {
+    fill: rgba(255, 255, 255, 0.55);
+    filter: blur(0.6px);
+}
+
+/* === החול: העליון מתכווץ כלפי הצוואר, התלולית התחתונה גדלה מלמטה === */
+.sandTop,
+.sandPile {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    transition: transform 0.3s linear;
+}
+
+.sandTop {
+    transform: scaleY(var(--sand-ratio));
+}
+
+.sandPile {
+    transform: scaleY(calc(1 - var(--sand-ratio)));
+}
+
+/* זרם החול הדק בצוואר: מופיע רק כשהחול זורם */
+.stream {
+    stroke: var(--sand-light);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-dasharray: 2.5 3.5;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.flowing .stream {
+    opacity: 0.9;
+    animation: sandFall 0.45s linear infinite;
+}
+
+@keyframes sandFall {
+    to { stroke-dashoffset: -12; }
+}
+
+/* === קריאת הזמן === */
+.readout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+}
+
+.time {
+    font-size: 22px;
+    font-weight: 700;
+    color: #dfb76c;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+    text-shadow: 0 0 10px rgba(223, 183, 108, 0.35);
+    transition: color 0.4s ease;
+}
+
+.sm .time { font-size: 15px; }
+
+.phaseLabel {
+    margin-top: 2px;
+    font-size: 13px;
+    color: #fca5a5;
+}
+
+/* === שלבי הזמן === */
+/* מתח (15% אחרונים): החול מאדים והשעון פועם באדום */
+.tense {
+    --sand-light: #f4a37c;
+    --sand-dark: #b8452a;
+    --glow: rgba(239, 68, 68, 0.45);
+}
+
+.tense .svg { animation: pulseRed 1.2s ease-in-out infinite; }
+.tense .time { color: #fca5a5; }
+
+/* שניות אחרונות: פעימה מהירה וחזקה יותר */
+.final {
+    --sand-light: #ff8a6b;
+    --sand-dark: #a3241a;
+    --glow: rgba(239, 68, 68, 0.7);
+}
+
+.final .svg { animation: pulseRed 0.55s ease-in-out infinite; }
+.final .time { color: #f87171; }
+
+.expired {
+    --glow: rgba(100, 116, 139, 0.25);
+}
+
+.expired .svg { filter: grayscale(0.6) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6)); }
+.expired .time { color: #94a3b8; }
+
+@keyframes pulseRed {
+    0%, 100% {
+        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 8px var(--glow));
+        transform: scale(1);
+    }
+    50% {
+        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 22px var(--glow));
+        transform: scale(1.04);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flowing .stream,
+    .tense .svg,
+    .final .svg {
+        animation: none;
+    }
+
+    .sandTop,
+    .sandPile {
+        transition: none;
+    }
+}

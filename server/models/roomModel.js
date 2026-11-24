@@ -12,7 +12,7 @@ const getAllRooms = async () => {
 
 const getFullRoomDetails = async (roomId) => {
     const query = `
-        SELECT r.id, r.title, r.description, r.timer_seconds, r.difficulty_level,
+        SELECT r.id, r.title, r.description, r.timer_seconds, r.timer_enabled, r.difficulty_level,
                img.file_url AS bg_image_url,
                aud.file_url AS bg_audio_url
         FROM rooms r
@@ -35,12 +35,12 @@ const getRoomElements = async (roomId) => {
     return rows;
 };
 
-const create = async (title, description, creatorId, coverImageId, bgImageId, bgAudioId, timerSeconds, minPoints, difficulty) => {
+const create = async (title, description, creatorId, coverImageId, bgImageId, bgAudioId, timerSeconds, minPoints, difficulty, timerEnabled = false) => {
     const [result] = await db.query(
         `INSERT INTO rooms 
-        (title, description, creator_id, cover_image_id, bg_image_id, bg_audio_id, timer_seconds, min_points_required, difficulty_level) 
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [title, description, creatorId, coverImageId, bgImageId, bgAudioId, timerSeconds, minPoints, difficulty]
+        (title, description, creator_id, cover_image_id, bg_image_id, bg_audio_id, timer_seconds, timer_enabled, min_points_required, difficulty_level) 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [title, description, creatorId, coverImageId, bgImageId, bgAudioId, timerSeconds, timerEnabled ? 1 : 0, minPoints, difficulty]
     );
     return result.insertId;
 };
@@ -57,12 +57,12 @@ const findByCreator = async (creatorId) => {
     return rows;
 };
 
-const update = async (roomId, title, description, coverImageId, bgImageId, bgAudioId, timerSeconds, minPoints, difficulty) => {
+const update = async (roomId, title, description, coverImageId, bgImageId, bgAudioId, timerSeconds, minPoints, difficulty, timerEnabled = false) => {
     await db.query(
         `UPDATE rooms 
-        SET title = ?, description = ?, cover_image_id = ?, bg_image_id = ?, bg_audio_id = ?, timer_seconds = ?, min_points_required = ?, difficulty_level = ? 
+        SET title = ?, description = ?, cover_image_id = ?, bg_image_id = ?, bg_audio_id = ?, timer_seconds = ?, timer_enabled = ?, min_points_required = ?, difficulty_level = ? 
         WHERE id = ?`,
-        [title, description, coverImageId, bgImageId, bgAudioId, timerSeconds, minPoints, difficulty, roomId]
+        [title, description, coverImageId, bgImageId, bgAudioId, timerSeconds, timerEnabled ? 1 : 0, minPoints, difficulty, roomId]
     );
 };
 

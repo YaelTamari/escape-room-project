@@ -1,7 +1,14 @@
 /* ScrollPopup.module.css — מגילת קלף נפרשת (CSS בלבד, בלי תמונת רקע) */
 
 .overlay {
-    --ink: rgba(44, 24, 16, 0.9);
+    /* דיו נוצה: חום-שחור עמוק, עם "ספיגה" עדינה בקלף והטבעה קלה (נקראים ב-.body וב-.title) */
+    --ink: rgba(30, 14, 5, 0.94);
+    --ink-bleed: rgba(30, 14, 5, 0.28);
+    --ink-press-light: rgba(255, 244, 220, 0.55);
+    --ink-text-shadow:
+        0 0 0.6px var(--ink-bleed),
+        0.3px 0.4px 0.6px var(--ink-bleed),
+        -0.5px 0.8px 0 var(--ink-press-light);
     --gold: #dfb76c;
     --parchment-light: #f2e2c0;
     --parchment-mid: #e4cc9b;
@@ -102,9 +109,14 @@
     font-family: var(--scroll-title-font);
     font-weight: 700;
     font-size: clamp(22px, 3.2vw, 30px);
-    color: #5a2e0e;
-    text-shadow: 0 1px 0 rgba(255, 240, 210, 0.7);
+    color: #4a220a;
+    text-shadow:
+        0 0 0.8px rgba(74, 34, 10, 0.35),
+        -0.6px 1px 0 var(--ink-press-light);
     overflow-wrap: anywhere;
+    /* דיו ספוג בקלף: הצבע "מתערבב" עם הקלף שמתחת, וקצוות האותיות מחוספסים קלות */
+    mix-blend-mode: multiply;
+    filter: url(#scroll-ink-rough);
 }
 
 .ornament {
@@ -124,6 +136,10 @@
     font-family: var(--scroll-body-font);
     line-height: 1.6;
     color: var(--ink);
+    text-shadow: var(--ink-text-shadow);
+    /* דיו נוצה ספוג בקלף (ראי .title) */
+    mix-blend-mode: multiply;
+    filter: url(#scroll-ink-rough);
     text-align: right;
     white-space: pre-line;
     overflow-wrap: anywhere;

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAssets } from '../../api/assetApi';
 import BackgroundPicker from '../BackgroundPicker/BackgroundPicker';
+import HourglassDemo from '../Hourglass/HourglassDemo';
 import styles from './RoomForm.module.css';
 
 
@@ -123,11 +124,51 @@ const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => 
 
                 <hr className={styles.divider} />
 
+                {/* 3. שעון חול וטיימר: מתג, זמן לכל שלב, ותצוגה מקדימה חיה */}
+                <div className={styles.timerSection}>
+                    <label className={styles.switchRow}>
+                        <input
+                            type="checkbox"
+                            className={styles.switchInput}
+                            checked={Boolean(formData.timer_enabled)}
+                            onChange={(e) => handleChange({ target: { name: 'timer_enabled', value: e.target.checked } })}
+                        />
+                        <span className={styles.switchTrack} aria-hidden="true">
+                            <span className={styles.switchThumb} />
+                        </span>
+                        <span className={styles.switchText}>
+                            <span className={styles.switchTitle}>⏳ שעון חול וטיימר</span>
+                            <span className={styles.switchHint}>
+                                לכל שלב (חידה) יהיה זמן קצוב. סיום בזמן פותח את השלב הבא ומעניק בונוס נקודות.
+                            </span>
+                        </span>
+                    </label>
+
+                    {formData.timer_enabled && (
+                        <div className={styles.timerDetails}>
+                            <div className={styles.timerField}>
+                                <label className={styles.label} htmlFor="timer_minutes">זמן לכל שלב (בדקות):</label>
+                                <input
+                                    id="timer_minutes"
+                                    type="number"
+                                    name="timer_minutes"
+                                    min="1"
+                                    max="120"
+                                    value={formData.timer_minutes}
+                                    onChange={handleChange}
+                                    required
+                                    className={styles.input}
+                                />
+                                <span className={styles.fieldHint}>אפשר לקבוע זמן שונה לשלב מסוים בעמוד עריכת החידות.</span>
+                            </div>
+                            <HourglassDemo stageMinutes={formData.timer_minutes} />
+                        </div>
+                    )}
+                </div>
+
+                <hr className={styles.divider} />
+
                 <div className={styles.flexRow}>
-                    <div className={styles.flexChildSmall}>
-                        <label className={styles.label}>זמן לפתרון (בדקות):</label>
-                        <input type="number" name="timer_minutes" min="1" max="120" value={formData.timer_minutes} onChange={handleChange} required className={styles.input} />
-                    </div>
                     <div className={styles.flexChildSmall}>
                         <label className={styles.label}>רמת קושי (1-5):</label>
                         <input type="number" name="difficulty_level" min="1" max="5" value={formData.difficulty_level} onChange={handleChange} required className={styles.input} />

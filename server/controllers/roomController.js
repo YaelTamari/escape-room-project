@@ -22,7 +22,8 @@ const createRoom = async (req, res) => {
         bg_audio_id,
         timer_seconds,
         min_points_required,
-        difficulty_level } = req.body;
+        difficulty_level,
+        timer_enabled } = req.body;
     const creatorId = req.user.id;
 
     try {
@@ -35,7 +36,8 @@ const createRoom = async (req, res) => {
             bg_audio_id,
             timer_seconds,
             min_points_required,
-            difficulty_level
+            difficulty_level,
+            Boolean(timer_enabled)
         );
         res.status(201).json({ success: true, message: "החדר נוצר בהצלחה!", roomId });
     } catch (err) {
@@ -63,7 +65,8 @@ const updateRoom = async (req, res) => {
         bg_audio_id,
         timer_seconds,
         min_points_required,
-        difficulty_level } = req.body;
+        difficulty_level,
+        timer_enabled } = req.body;
     try {
         await RoomModel.update(
             id,
@@ -74,7 +77,8 @@ const updateRoom = async (req, res) => {
             bg_audio_id,
             timer_seconds,
             min_points_required,
-            difficulty_level
+            difficulty_level,
+            Boolean(timer_enabled)
         ); res.json({ success: true, message: "החדר עודכן בהצלחה!" });
     } catch (err) {
         sendServerError(res, err);
