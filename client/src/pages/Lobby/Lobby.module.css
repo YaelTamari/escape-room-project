@@ -211,3 +211,36 @@
     background: rgba(223, 183, 108, 0.08);
     border: 1px dashed rgba(223, 183, 108, 0.5);
 }
+
+/* === שלב 11: כפתור "היכל התהילה" (פותח חלון קופץ, ראו components/Leaderboard/LeaderboardModal) === */
+.hallLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 14px 10px 0;
+    padding: 10px 22px;
+    border-radius: 50px;
+    border: 1px solid rgba(212, 171, 95, 0.55);
+    background: linear-gradient(180deg, rgba(212, 171, 95, 0.16), rgba(212, 171, 95, 0.04));
+    color: #f3d79a;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.hallLink:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 0 16px rgba(212, 171, 95, 0.35);
+}
+
+.hallLink:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.hallLink:focus-visible {
+    outline: 2px solid #f3d79a;
+    outline-offset: 3px;
+}

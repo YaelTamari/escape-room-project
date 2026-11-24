@@ -60,7 +60,7 @@ export default function RoomElementsManager({ roomId }) {
             setButtonLabel('');
             setElementText('');
             setSelectedAssetId('');
-            alert('האלמנט נוסף לחדר בהצלחה! 🎉');
+            alert('האלמנט נוסף לחדר בהצלחה! ');
         } catch (err) {
             alert('תקלה בשמירת האלמנט');
         }
