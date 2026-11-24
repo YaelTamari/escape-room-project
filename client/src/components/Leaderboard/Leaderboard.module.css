@@ -1,0 +1,233 @@
+/* Leaderboard.module.css — היכל התהילה: מסגרת זהב כפולה, מדליוני זהב/כסף/ארד והבלטת השחקן המחובר */
+
+.panel {
+    --gold: #d4ab5f;
+    position: relative;
+    display: flex;
+    width: min(620px, 100%);
+    margin: 0 auto;
+    box-sizing: border-box;
+    padding: 5px;
+    border: 1.5px solid var(--gold);
+    border-radius: 16px;
+    background: linear-gradient(170deg, rgba(18, 26, 46, 0.94), rgba(7, 11, 24, 0.97));
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 30px rgba(212, 171, 95, 0.08);
+    direction: rtl;
+    font-family: 'Frank Ruhl Libre', serif;
+    scroll-margin-top: calc(var(--navbar-height, 90px) + 30px);
+}
+
+.inner {
+    flex: 1;
+    padding: 26px 18px 18px;
+    border: 1px solid rgba(246, 221, 160, 0.5);
+    border-radius: 11px;
+}
+
+.gem {
+    position: absolute;
+    top: -17px;
+    left: 50%;
+    margin-left: -16px;
+    z-index: 2;
+}
+
+.title {
+    margin: 0;
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    color: #ebc983;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8), 0 0 16px rgba(212, 171, 95, 0.3);
+}
+
+.subtitle {
+    margin: 4px 0 18px;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.empty,
+.note {
+    margin: 10px 0 0;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.note { color: #e2c48a; }
+
+/* === שורות: אותה פריסת עמודות לכותרת ולשורות === */
+.headRow,
+.row {
+    display: grid;
+    grid-template-columns: 48px 1fr 72px 72px;
+    align-items: center;
+    gap: 10px;
+}
+
+.headRow {
+    padding: 0 14px 6px;
+    color: #64748b;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+}
+
+.headRow span:last-child,
+.points { text-align: left; }
+
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.row {
+    padding: 9px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    background: rgba(15, 23, 42, 0.55);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.row:hover { transform: translateX(-3px); border-color: rgba(212, 171, 95, 0.35); }
+
+.name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: #e2e8f0;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.stages {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.points {
+    color: #f3d79a;
+    font-size: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* === מדליון המקום === */
+.rank {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+    /* מקומות 4–10: כחול-אפור כהה ונקי, בלי ברק מתכתי, כך ששלושת המטבעות בולטים */
+    color: #c3cfdd;
+    border: 1px solid #475a72;
+    background: linear-gradient(180deg, #2b3a4f, #1b2638);
+    box-shadow: inset 0 1px 0 rgba(195, 207, 221, 0.12);
+}
+
+/* מטבע מתכתי: אור בפינה, קצה כהה וטבעת פנימית */
+.gold,
+.silver,
+.bronze {
+    border: none;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25), inset 0 -3px 5px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.5);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.gold {
+    color: #4a3005;
+    background: radial-gradient(circle at 35% 30%, #fff3c4, #e9bd55 45%, #a87422);
+    box-shadow: inset 0 0 0 2px rgba(255, 245, 200, 0.4), inset 0 -3px 5px rgba(80, 45, 0, 0.4), 0 0 12px rgba(240, 195, 90, 0.55);
+}
+
+.silver {
+    color: #2b3340;
+    background: radial-gradient(circle at 35% 30%, #ffffff, #c9d1db 45%, #7d8794);
+}
+
+.bronze {
+    color: #3b1d08;
+    background: radial-gradient(circle at 35% 30%, #ffd9b3, #c98a52 45%, #7a4520);
+}
+
+/* === 3 המקומות הראשונים: גוון עדין לכל השורה === */
+.row_gold {
+    border-color: rgba(240, 195, 90, 0.45);
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.6), rgba(212, 171, 95, 0.16));
+}
+
+.row_gold .name { color: #fde7b0; font-weight: 700; }
+
+.row_silver {
+    border-color: rgba(203, 213, 225, 0.35);
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.6), rgba(203, 213, 225, 0.09));
+}
+
+.row_bronze {
+    border-color: rgba(201, 138, 82, 0.4);
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.6), rgba(201, 138, 82, 0.1));
+}
+
+/* === השחקן המחובר: מסגרת זהב זוהרת ותגית === */
+.me {
+    border: 1.5px solid #f0cf8a;
+    box-shadow: 0 0 0 1px rgba(240, 207, 138, 0.25), 0 0 16px rgba(230, 190, 110, 0.3);
+}
+
+.meTag {
+    flex: 0 0 auto;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: rgba(240, 207, 138, 0.18);
+    border: 1px solid rgba(240, 207, 138, 0.6);
+    color: #fde68a;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.gap {
+    margin: 4px 0;
+    text-align: center;
+    color: #64748b;
+    letter-spacing: 4px;
+}
+
+@media (max-width: 480px) {
+    .inner { padding: 24px 10px 14px; }
+    .headRow,
+    .row { grid-template-columns: 38px 1fr 56px 52px; gap: 6px; }
+    .row { padding: 8px 10px; }
+    .rank { width: 30px; height: 30px; font-size: 13px; }
+    .name { font-size: 14px; }
+    .stages { font-size: 12px; }
+    .points { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .row { transition: none; }
+    .row:hover { transform: none; }
+}
+
+/* === בתוך החלון הקופץ: גלילה פנימית וכפתורים בתחתית === */
+.scrollable {
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 171, 95, 0.5) transparent;
+}
+
+.actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 18px;
+}

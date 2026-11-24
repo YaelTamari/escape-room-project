@@ -1,24 +1,10 @@
 import React, { useState } from 'react';
 import AntiqueLock from '../AntiqueLock/AntiqueLock';
 import GemStone from '../GemStone/GemStone';
+import StarRating from '../StarRating/StarRating';
+import { starsFor } from '../../utils/stars';
 import { useCssVariables } from '../../hooks/useCssVariables';
 import styles from './LobbyRoomCard.module.css';
-
-// כוכב זהב נקי. full=false: כוכב חרוט ריק
-const Star = ({ full }) => (
-    <svg className={`${styles.star} ${full ? styles.starFull : styles.starEmpty}`} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-        <path d="M10 1.6 l2.5 5.3 5.8 .7 -4.3 4 1.1 5.7 -5.1 -2.9 -5.1 2.9 1.1 -5.7 -4.3 -4 5.8 -.7 z" />
-    </svg>
-);
-
-// 1–3 כוכבים לפי אחוז מהניקוד המקסימלי (רק בחדר שפוצח)
-const starsFor = (bestTotal, maxTotal) => {
-    if (!maxTotal) return 0;
-    const ratio = bestTotal / maxTotal;
-    if (ratio >= 0.9) return 3;
-    if (ratio >= 0.7) return 2;
-    return 1;
-};
 
 /**
  * כרטיס חדר בלובי.
@@ -134,8 +120,8 @@ const LobbyRoomCard = ({ room, progress, imageUrl, onEnter, onLocked, underConst
                 )}
 
                 {cracked && (
-                    <p className={styles.stars} aria-label={`${stars} מתוך 3 כוכבים · ${progress.bestTotal} מתוך ${progress.maxTotal} נקודות`}>
-                        <Star full={stars >= 1} /><Star full={stars >= 2} /><Star full={stars >= 3} />
+                    <p className={styles.stars}>
+                        <StarRating stars={stars} label={`${stars} מתוך 3 כוכבים · ${progress.bestTotal} מתוך ${progress.maxTotal} נקודות`} />
                         <span className={styles.starsScore}>{progress.bestTotal} / {progress.maxTotal}</span>
                     </p>
                 )}

@@ -10,6 +10,8 @@ import ScrollPopup from '../../components/ScrollPopup/ScrollPopup';
 import StageTimer from '../../components/StageTimer/StageTimer';
 import StageTrack from '../../components/StageTrack/StageTrack';
 import StageResult from '../../components/StageResult/StageResult';
+import RoomComplete from '../../components/RoomComplete/RoomComplete';
+import { starsFor } from '../../utils/stars';
 import { AuthContext } from '../../context/AuthContext';
 import { assetUrl } from '../../config';
 import audioEngine from '../../services/audioEngine';
@@ -64,6 +66,9 @@ const PlayRoom = () => {
     const [isShaking, setIsShaking] = useState(false);
     const [feedback, setFeedback] = useState('');
     const [openingIndex, setOpeningIndex] = useState(-1);
+    // מסך סיום החדר (שלב 11), ואילו שלבים שברו שיא בביקור הזה (לתגית "שיא חדש")
+    const [showComplete, setShowComplete] = useState(false);
+    const [newRecords, setNewRecords] = useState(() => new Set());
 
     // מונה בקשות: תשובה של בקשה ישנה (למשל אחרי מעבר שלב מהיר) לא תדרוס את המצב החדש
     const requestRef = useRef(0);
@@ -305,6 +310,9 @@ const PlayRoom = () => {
             // מתוזמן בדיוק לאנימציה. פתרון חוזר (המנעול כבר פתוח): רק צליל ההצלחה
             playSfx(res.firstCompletion ? 'lockOpen' : 'success');
             if (res.pointsEarned) updatePoints(res.pointsEarned);
+            if (res.improved && !res.firstCompletion) {
+                setNewRecords(prev => new Set(prev).add(index + 1));
+            }
 
             const nextWasLocked = !!questions[index + 1] && !questions[index + 1].unlocked;
             markStageSolved(index, res.bestScore);
@@ -323,9 +331,19 @@ const PlayRoom = () => {
         else setSearchParams({ stage: String(index + 1) });
     };
 
+    // סיום החדר: במקום לחזור מיד ללובי, מציגים את מסך הסיום עם פירוט השלבים והכוכבים
     const handleFinishRoom = async () => {
         try { await finishPlayerRoom(roomId); } catch { /* הסיום כבר נשמר בשרת עם התשובה האחרונה */ }
-        navigate('/lobby');
+        setStageStatus('complete');
+        setShowComplete(true);
+        const total = questions.reduce((sum, q) => sum + (q.best_score || 0), 0);
+        const max = questions.reduce((sum, q) => sum + (q.max_score || 0), 0);
+        playSfx(`stars${starsFor(total, max)}`);
+    };
+
+    const handleImproveRecords = () => {
+        setShowComplete(false);
+        goToStage(0);
     };
 
     const handleElementClick = (element) => {
@@ -542,6 +560,22 @@ const PlayRoom = () => {
                     previousBest={currentQ?.best_score || 0}
                     onRetry={() => goToStage(stageIndex)}
                     onExit={() => navigate('/lobby')}
+                />
+            )}
+
+            {showComplete && (
+                <RoomComplete
+                    roomTitle={room.title}
+                    stages={questions.map((q, i) => ({
+                        stage: i + 1,
+                        bestScore: q.best_score || 0,
+                        maxScore: q.max_score || 7,
+                        newRecord: newRecords.has(i + 1)
+                    }))}
+                    bestTotal={questions.reduce((sum, q) => sum + (q.best_score || 0), 0)}
+                    maxTotal={questions.reduce((sum, q) => sum + (q.max_score || 7), 0)}
+                    onLobby={() => navigate('/lobby')}
+                    onImprove={handleImproveRecords}
                 />
             )}
 

@@ -2,10 +2,11 @@ import React, { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { getAllRooms } from '../../api/roomApi';
-import { getGameProgress } from '../../api/gameApi';
+import { getGameProgress, getLeaderboard } from '../../api/gameApi';
 
 import Navbar from '../../components/Navbar/Navbar';
 import LobbyRoomCard from '../../components/LobbyRoomCard/LobbyRoomCard';
+import LeaderboardModal from '../../components/Leaderboard/LeaderboardModal';
 import audioEngine from '../../services/audioEngine';
 import { assetUrl } from '../../config';
 import styles from './Lobby.module.css'; // ייבוא ה-CSS המופרד
@@ -24,6 +25,8 @@ const Lobby = () => {
     const [progressById, setProgressById] = useState({});
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [leaderboard, setLeaderboard] = useState(null);   // שלב 11: היכל התהילה
+    const [showLeaderboard, setShowLeaderboard] = useState(false);
 
     useEffect(() => {
         if (!token) navigate('/login');
@@ -36,8 +39,13 @@ const Lobby = () => {
         let cancelled = false;
         const load = async () => {
             try {
-                const [roomsRes, progressRes] = await Promise.all([getAllRooms(), getGameProgress()]);
+                const [roomsRes, progressRes, leadersRes] = await Promise.all([
+                    getAllRooms(),
+                    getGameProgress(),
+                    getLeaderboard().catch(() => null)   // טבלת המובילים לא חוסמת את הלובי אם נכשלה
+                ]);
                 if (cancelled) return;
+                setLeaderboard(leadersRes?.success ? leadersRes : null);
                 setRooms(roomsRes?.rooms || []);
                 const map = {};
                 (progressRes?.rooms || []).forEach(p => { map[p.roomId] = p; });
@@ -143,6 +151,17 @@ const Lobby = () => {
                     </button>
                 )}
 
+                {/* היכל התהילה נפתח כחלון קופץ במרכז המסך */}
+                <button
+                    type="button"
+                    className={styles.hallLink}
+                    onClick={() => setShowLeaderboard(true)}
+                    disabled={!leaderboard}
+                    aria-haspopup="dialog"
+                >
+                    🏆 היכל התהילה
+                </button>
+
                 {error && <p className={styles.errorMessage}>{error}</p>}
             </div>
 
@@ -160,6 +179,18 @@ const Lobby = () => {
                     />
                 ))}
             </div>
+
+            {/* שלב 11: טבלת המובילים בחלון קופץ. מנהלות לא מופיעות בה */}
+            {showLeaderboard && leaderboard && (
+                <LeaderboardModal
+                    onClose={() => setShowLeaderboard(false)}
+                    leaders={leaderboard.leaders}
+                    me={leaderboard.me}
+                    meName={user?.username}
+                    meStages={Object.values(progressById).reduce((sum, p) => sum + (p.completedStages || 0), 0)}
+                    hiddenAsDeveloper={leaderboard.hiddenAsDeveloper}
+                />
+            )}
         </div>
     );
 };

@@ -15,6 +15,9 @@ const MUTE_STORAGE_KEY = 'escape-room:sound-muted';
 
 const VOLUME = { music: 0.55, ticking: 0.45, sfx: 0.8 };
 
+// מתי כל כוכב "נוחת" במסך סיום החדר (שניות). תואם ל-animation-delay ב-StarRating.module.css (+ כ-0.3s עד הנחיתה)
+const STAR_TIMES = [0.8, 1.15, 1.5];
+
 // ציר הזמן של פתיחת מנעול הזהב (בשניות). חייב להתאים לאנימציה ב-AntiqueLock.module.css
 export const LOCK_TIMELINE = {
     keyTurn: 0.12,     // נקישה במנגנון (המנעול "נלחץ")
@@ -227,6 +230,14 @@ class AudioEngine {
                 this.synthShackleRelease(t + LOCK_TIMELINE.release);
                 this.synthChime(t + LOCK_TIMELINE.chime, [523.25, 659.25, 783.99, 1046.5], 0.5);
                 break;
+            // מסך סיום חדר: צלצול לכל כוכב שנוחת (בתזמון של StarRating), ואקורד סיום
+            case 'stars0': case 'stars1': case 'stars2': case 'stars3': {
+                const count = Number(name.slice(-1));
+                const notes = [783.99, 987.77, 1174.66];
+                STAR_TIMES.slice(0, count).forEach((delay, i) => this.synthChime(t + delay, [notes[i], notes[i] * 1.5], 0.45));
+                this.synthChime(t + 1.75, [523.25, 659.25, 783.99, 1046.5], 0.7);
+                break;
+            }
             default: break;
         }
     }

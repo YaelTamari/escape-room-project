@@ -184,21 +184,7 @@
     margin: 8px 0 0;
 }
 
-.star { width: 17px; height: 17px; }
-
-.starFull path {
-    fill: #e8bd62;
-    stroke: #9a6f24;
-    stroke-width: 0.8;
-}
-
-.starFull { filter: drop-shadow(0 0 3px rgba(232, 189, 98, 0.55)); }
-
-.starEmpty path {
-    fill: none;
-    stroke: rgba(212, 171, 95, 0.45);
-    stroke-width: 1;
-}
+/* הכוכבים עצמם: components/StarRating */
 
 .starsScore {
     margin-inline-start: 8px;
