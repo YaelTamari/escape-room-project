@@ -13,12 +13,63 @@
 }
 
 .lobbyContainer {
-    padding-top: 90px;
-    background-color: #020617; /* צבע רקע חשוך קולנועי תואם לפליירום */
+    position: relative;
+    isolation: isolate;            /* שכבות הרקע (z-index: -1) נשארות בתוך הלובי */
+    padding-top: var(--navbar-height, 90px);   /* הגובה האמיתי של ה-Navbar (גם במובייל) */
+    background-color: #020617;
     min-height: 100vh;
     color: #f8fafc;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    direction: rlt;
+    direction: rtl;
+    overflow-x: hidden;
+}
+
+/* =====================================================================
+   רקע: כחול-שחור עמוק ונקי (כמו קודם), עם נצנוצים עדינים בלבד, כדי שהתמונות יבלטו.
+   position: fixed, כך שהרקע לא זז בגלילה
+   ===================================================================== */
+.nightSky {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, #040a1c 0%, #020617 55%, #01030b 100%);
+}
+
+/* נצנוצים: נקודות זעירות מ-radial-gradient שחוזרות על עצמן */
+.stars,
+.starsFar {
+    position: absolute;
+    inset: 0;
+    background-repeat: repeat;
+}
+
+.stars {
+    background-image:
+        radial-gradient(1.1px 1.1px at 20px 30px, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(0.9px 0.9px at 140px 80px, rgba(255, 255, 255, 0.55), transparent),
+        radial-gradient(1.2px 1.2px at 260px 150px, rgba(255, 240, 210, 0.6), transparent),
+        radial-gradient(0.9px 0.9px at 330px 40px, rgba(255, 255, 255, 0.45), transparent);
+    background-size: 380px 240px;
+    opacity: 0.4;
+    animation: twinkle 7s ease-in-out infinite;
+}
+
+.starsFar {
+    background-image:
+        radial-gradient(0.7px 0.7px at 60px 110px, rgba(255, 255, 255, 0.45), transparent),
+        radial-gradient(0.7px 0.7px at 210px 20px, rgba(255, 255, 255, 0.4), transparent),
+        radial-gradient(0.7px 0.7px at 300px 190px, rgba(200, 220, 255, 0.45), transparent);
+    background-size: 330px 220px;
+    opacity: 0.35;
+}
+
+@keyframes twinkle {
+    50% { opacity: 0.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stars { animation: none; }
 }
 
 .headerSection {
@@ -53,173 +104,20 @@
 }
 
 .roomsGrid {
-    display: flex;
+    /* Grid ולא flex: grid-auto-rows: 1fr נותן לכל השורות את גובה הכרטיס הגבוה ביותר,
+       כך שכל הכרטיסים בלובי באותו גובה, גם בשורות שונות */
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 300px);
+    grid-auto-rows: 1fr;
     justify-content: center;
-    gap: 40px;
-    flex-wrap: wrap;
-    padding: 0 40px 80px;
+    justify-items: center;
+    gap: 48px 36px;              /* רווח אנכי גדול: אבן החן והמדליון בולטים מהכרטיס */
+    padding: 16px 40px 80px;
     max-width: 1300px;
     margin: 0 auto;
 }
 
-/* === כרטיסיית חדר בסיסית === */
-.roomCard {
-    width: 330px;
-    background: linear-gradient(145deg, rgba(15, 23, 42, 0.55), rgba(2, 6, 23, 0.85));
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-radius: 20px;
-    overflow: hidden;
-    cursor: pointer;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    position: relative;
-}
-/* מצב רגיל - החדר פתוח ומקרין אור כחול פנימי עדין */
-.cardUnlocked {
-    border: 1px solid rgba(223, 183, 108, 0.25);
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.8), 
-                inset 0 0 20px rgba(30, 58, 138, 0.25); /* תאורה כחולה פנימית עמומה */
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(30, 58, 138, 0.2);
-}
-
-/* מצב מעבר עכבר - אפקט תאורת ניאון כחולה ואלוהית מאחורי הכרטיסייה */
-.cardUnlocked:hover {
-    transform: translateY(-8px) scale(1.02);
-    border-color: #dfb76c;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), 
-                0 0 30px rgba(30, 58, 138, 0.65), /* תאורה אחורית כחולה שפורצת החוצה מהקצוות */
-                inset 0 0 25px rgba(30, 58, 138, 0.4); /* הגברת האור הכחול בפנים */
-}
-/* מצב חדר נעול */
-.cardLocked {
-    border: 1px solid rgba(71, 85, 105, 0.4);
-    opacity: 0.65;
-    filter: grayscale(85%);
-    cursor: not-allowed;
-}
-
-.cardLocked:hover {
-    transform: translateY(-2px);
-    opacity: 0.75;
-}
-
-.imageArea {
-    height: 210px;
-    position: relative;
-    overflow: hidden;
-}
-
-.roomImage {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.6s ease;
-}
-
-.cardUnlocked:hover .roomImage {
-    transform: scale(1.08); /* אפקט זום קל ויוקרתי בריחוק מעבר עכבר */
-}
-
-/* === עיצוב התגים (באדג') === */
-.badge {
-    position: absolute;
-    top: 15px;
-    right: 15px;
-    font-size: 22px;
-    background-color: rgba(2, 6, 23, 0.85);
-    backdrop-filter: blur(5px);
-    width: 45px;
-    height: 45px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    border-radius: 50%;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
-    transition: all 0.3s ease;
-}
-
-.badgeUnlocked {
-    border: 1px solid #dfb76c;
-    text-shadow: 0 0 8px rgba(223, 183, 108, 0.6);
-}
-
-.badgeLocked {
-    border: 1px solid #475569;
-}
-.detailsArea {
-    padding: 25px 22px;
-    text-align: center; /* ממרכז את כל שורות הטקסט קומפלט */
-    display: flex;
-    flex-direction: column;
-    align-items: center; /* ממרכז אלמנטים מורכבים כמו השורה התחתונה */
-}
-
-/* === כותרות החדר === */
-.roomTitle {
-    margin: 0 0 12px 0;
-    font-size: 24px;
-    font-family: 'Frank Ruhl Libre', serif;
-    transition: color 0.3s ease;
-}
-.titleUnlocked {
-    color: #dfb76c; /* צבע זהב עתיק */
-    text-shadow: 0 0 10px rgba(30, 58, 138, 1), 0 0 20px rgba(30, 58, 138, 0.7); /* אפקט תאורה כחולה אחורית לפונט */
-}
-
-.cardUnlocked:hover .titleUnlocked {
-    color: #dfb76c; /* הופך לזהב עדין במעבר עכבר */
-}
-
-.titleLocked {
-    color: #cbd5e1;
-}
-
-.roomTimer {
-    color: #94a3b8;
-    font-size: 15px;
-    margin: 0 0 20px 0;
-}
-.footerRow {
-    display: flex;
-    justify-content: center; /* ממרכז את שני התגים יחד */
-    gap: 25px; /* שומר על רווח קבוע ואסתטי ביניהם */
-    width: 100%;
-    padding-top: 15px;
-}
-.footerUnlocked {
-    border-top: 1px solid rgba(223, 183, 108, 0.2);
-}
-
-.footerLocked {
-    border-top: 1px solid rgba(51, 65, 85, 0.5);
-}
-
-.difficulty {
-    font-size: 15px;
-    color: #94a3b8;
-}
-
-.difficultyValue {
-    color: #e2e8f0;
-    font-weight: bold;
-}
-
-.pointsStatus {
-    font-size: 15px;
-    font-weight: bold;
-    font-family: 'Frank Ruhl Libre', serif;
-}
-
-.pointsUnlocked {
-    color: #4ade80;
-    text-shadow: 0 0 8px rgba(74, 222, 128, 0.3);
-}
-
-.pointsLocked {
-    color: #f87171;
-}
-
-
+/* כרטיסי החדרים עצמם: components/LobbyRoomCard/LobbyRoomCard.module.css (שלב 10) */
 
 /* כפתור הורדת תעודה מעוצב ברוח עתיקה ומסתורית */
 .certificateButton {
@@ -280,9 +178,9 @@
 /* === התאמה רספונסיבית ללובי במובייל === */
 @media (max-width: 1024px) {
     .roomsGrid {
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); /* התאמה אוטומטית למסכים בינוניים */
-        gap: 20px;
-        padding: 10px;
+        grid-template-columns: repeat(auto-fill, 300px);
+        gap: 44px 20px;
+        padding: 16px 10px 60px;
     }
 
     .title {
@@ -296,12 +194,10 @@
     }
 
     .roomsGrid {
-        grid-template-columns: 1fr; /* בטלפון: חדר אחד בכל שורה */
+        grid-template-columns: minmax(0, 340px); /* בטלפון: חדר אחד בכל שורה */
+        grid-auto-rows: auto;
     }
 
-    .roomCard {
-        margin-bottom: 10px;
-    }
 }
 /* הודעת "מצב בדיקת מנהלים" במקום כפתור התעודה (מנהלים בלבד) */
 .developerNotice {

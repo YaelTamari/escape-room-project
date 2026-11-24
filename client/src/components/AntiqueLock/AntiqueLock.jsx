@@ -1,119 +1,128 @@
 import React, { useId } from 'react';
 import styles from './AntiqueLock.module.css';
 
+// חלקיקי אבק זהב וניצוצות שמתפזרים בפתיחה. הכיוון והמרחק של כל אחד נקבעים ב-CSS (nth-child)
+const DUST = Array.from({ length: 12 }, (_, i) => i);
+const SPARKS = Array.from({ length: 5 }, (_, i) => i);
+
 /**
- * מנעול עתיק מעוטר (SVG), עם מפתח עתיק שנכנס לחור, מסתובב ומשחרר את הקשת.
- * השפה העיצובית הזו תשמש גם את מנעולי הקומבינציה של שלב 12.
+ * מנעול זהב-ברונזה תלת-ממדי (SVG): הצללות עמוקות, ברק מתכתי וקשת גלילית.
+ * השפה העיצובית הזו תשמש גם את מנעולי שלב 12.
  *
  * state:
- *   'locked'  — סגור, בלי מפתח
- *   'opening' — האנימציה המלאה (1.9 שניות). ציר הזמן תואם ל-LOCK_TIMELINE ב-audioEngine.js:
- *               0–0.55s המפתח מתקרב ונכנס · 0.8–1.15s המפתח מסתובב · 1.3s הקשת משתחררת
- *   'open'    — פתוח: המפתח מסובב בחור והקשת פתוחה (בלי אנימציה)
- * size: 'lg' (חלונית ההצלחה) | 'md'
+ *   'locked'  — סגור
+ *   'opening' — אנימציית הפתיחה (כ-1.8 שניות). ציר הזמן תואם ל-LOCK_TIMELINE ב-audioEngine.js:
+ *               0.12s נקישה · 0.35s הקשת קופצת למעלה והגוף נרתע · 0.40s החור נדלק ואבק זהב מתפזר · 0.70s צלצול
+ *   'open'    — פתוח, בלי אנימציה
+ * size: 'lg' (חלונית ההצלחה) | 'md' | 'sm' (מדליון בכרטיס הלובי)
  */
 const AntiqueLock = ({ state = 'locked', size = 'lg', className = '' }) => {
     const uid = useId().replace(/:/g, '');
-    const ids = {
-        brass: `al-brass-${uid}`,
-        brassDark: `al-brass-dark-${uid}`,
-        shackle: `al-shackle-${uid}`,
-        key: `al-key-${uid}`,
-        glow: `al-glow-${uid}`
-    };
+    const id = (name) => `gl-${name}-${uid}`;
+    const url = (name) => `url(#${id(name)})`;
 
     return (
         <svg
             className={`${styles.lock} ${styles[size]} ${styles[state]} ${className}`}
-            viewBox="0 0 140 180"
+            viewBox="0 0 120 150"
             aria-hidden="true"
             focusable="false"
         >
             <defs>
-                {/* פליז מבריק: אור בצד שמאל-עליון, כהה בקצוות */}
-                <radialGradient id={ids.brass} cx="0.35" cy="0.3" r="0.85">
-                    <stop offset="0%" className={styles.brassLight} />
-                    <stop offset="55%" className={styles.brassMid} />
-                    <stop offset="100%" className={styles.brassDeep} />
+                {/* גוף: אור מלמעלה, ברונזה כהה למטה */}
+                <linearGradient id={id('body')} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" className={styles.bodyTop} />
+                    <stop offset="30%" className={styles.bodyUpper} />
+                    <stop offset="68%" className={styles.bodyLower} />
+                    <stop offset="100%" className={styles.bodyBottom} />
+                </linearGradient>
+                {/* צל בצדדים: הגוף נראה מעוגל ולא שטוח */}
+                <linearGradient id={id('sides')} x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" className={styles.sideDark} />
+                    <stop offset="18%" className={styles.sideClear} />
+                    <stop offset="78%" className={styles.sideClear} />
+                    <stop offset="100%" className={styles.sideDarker} />
+                </linearGradient>
+                {/* ברק מתכתי: כתם אור רך בפינה העליונה */}
+                <radialGradient id={id('spec')} cx="0.3" cy="0.18" r="0.45">
+                    <stop offset="0%" className={styles.specCenter} />
+                    <stop offset="100%" className={styles.specEdge} />
                 </radialGradient>
-                <linearGradient id={ids.brassDark} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" className={styles.plateLight} />
-                    <stop offset="100%" className={styles.plateDark} />
+                {/* מסגרת משופעת: בהירה למעלה, כהה למטה */}
+                <linearGradient id={id('rim')} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" className={styles.rimLight} />
+                    <stop offset="100%" className={styles.rimDark} />
                 </linearGradient>
-                {/* הקשת: ברזל מושחר עם ברק */}
-                <linearGradient id={ids.shackle} x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" className={styles.ironDark} />
-                    <stop offset="45%" className={styles.ironLight} />
-                    <stop offset="100%" className={styles.ironDark} />
+                {/* הקשת: גליל מתכתי (כהה-בהיר-כהה) */}
+                <linearGradient id={id('shackle')} x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" className={styles.bodyBottom} />
+                    <stop offset="35%" className={styles.bodyTop} />
+                    <stop offset="60%" className={styles.bodyUpper} />
+                    <stop offset="100%" className={styles.bodyBottom} />
                 </linearGradient>
-                <linearGradient id={ids.key} x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" className={styles.keyLight} />
-                    <stop offset="100%" className={styles.keyDark} />
-                </linearGradient>
-                <radialGradient id={ids.glow} cx="0.5" cy="0.5" r="0.5">
-                    <stop offset="0%" className={styles.glowCenter} />
-                    <stop offset="100%" className={styles.glowEdge} />
+                <pattern id={id('brushed')} width="4" height="2.2" patternUnits="userSpaceOnUse">
+                    <line x1="0" y1="0.6" x2="4" y2="0.6" className={styles.brushLine} />
+                </pattern>
+                {/* אור חם בתוך החור */}
+                <radialGradient id={id('inner')} cx="0.5" cy="0.45" r="0.6">
+                    <stop offset="0%" className={styles.innerHot} />
+                    <stop offset="60%" className={styles.innerWarm} />
+                    <stop offset="100%" className={styles.innerEdge} />
                 </radialGradient>
+                <radialGradient id={id('halo')} cx="0.5" cy="0.5" r="0.5">
+                    <stop offset="0%" className={styles.haloCenter} />
+                    <stop offset="100%" className={styles.haloEdge} />
+                </radialGradient>
+                <filter id={id('blur')} x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="3" />
+                </filter>
             </defs>
 
-            {/* הקשת: מסתובבת סביב הרגל הימנית (x=102) כשהיא משתחררת */}
+            {/* הילת זהב מאחורי המנעול */}
+            <circle className={styles.halo} cx="60" cy="86" r="62" fill={url('halo')} />
+
+            {/* הקשת */}
             <g className={styles.shackle}>
-                <path className={styles.shackleBar} d="M38 82 V54 a32 32 0 0 1 64 0 V82" stroke={`url(#${ids.shackle})`} />
-                <path className={styles.shackleShine} d="M42 70 V54 a28 28 0 0 1 22 -27" />
+                <path className={styles.shackleBar} d="M36 74 V46 a24 24 0 0 1 48 0 V74" stroke={url('shackle')} />
+                <path className={styles.shackleShine} d="M38.6 60 V46 a21.4 21.4 0 0 1 15 -20.4" />
             </g>
 
-            {/* גוף המנעול: מגן עם תחתית מעוגלת */}
+            {/* גוף המנעול */}
             <g className={styles.body}>
-                <path
-                    className={styles.bodyShape}
-                    d="M20 84 Q20 72 32 72 H108 Q120 72 120 84 V128 Q120 170 70 174 Q20 170 20 128 Z"
-                    fill={`url(#${ids.brass})`}
-                />
-                {/* מסגרת חרוטה פנימית */}
-                <path className={styles.engrave} d="M29 86 Q29 80 35 80 H105 Q111 80 111 86 V127 Q111 160 70 165 Q29 160 29 127 Z" />
-                {/* פס עליון מוגבה */}
-                <path className={styles.band} d="M22 90 H118" />
+                <rect x="10" y="64" width="100" height="80" rx="14" fill={url('rim')} />
+                <rect x="14" y="68" width="92" height="72" rx="11" fill={url('body')} />
+                <rect x="14" y="68" width="92" height="72" rx="11" fill={url('sides')} />
+                <rect x="14" y="68" width="92" height="72" rx="11" fill={url('brushed')} />
+                <rect x="14" y="68" width="92" height="72" rx="11" fill={url('spec')} />
+                {/* חורי הכניסה של הקשת בראש הגוף */}
+                <ellipse className={styles.socket} cx="36" cy="69.5" rx="6" ry="1.8" />
+                <ellipse className={styles.socket} cx="84" cy="69.5" rx="6" ry="1.8" />
+                <path className={styles.bevelLight} d="M24 69.6 H96" />
+                <path className={styles.bevelDark} d="M24 138.4 H96" />
 
-                {/* סלסולים חרוטים בצדדים ובתחתית */}
-                <path className={styles.scroll} d="M37 100 c7 -8 17 -3 14 5 c-2 6 -10 5 -9 -1" />
-                <path className={styles.scroll} d="M103 100 c-7 -8 -17 -3 -14 5 c2 6 10 5 9 -1" />
-                <path className={styles.scroll} d="M38 132 c4 9 12 12 18 8" />
-                <path className={styles.scroll} d="M102 132 c-4 9 -12 12 -18 8" />
-                <path className={styles.scroll} d="M56 156 q14 9 28 0" />
-                <path className={styles.scroll} d="M64 162 q6 3 12 0" />
-
-                {/* מסמרות */}
-                <circle className={styles.rivet} cx="33" cy="84" r="2.6" />
-                <circle className={styles.rivet} cx="107" cy="84" r="2.6" />
-                <circle className={styles.rivet} cx="38" cy="148" r="2.3" />
-                <circle className={styles.rivet} cx="102" cy="148" r="2.3" />
-
-                {/* לוחית חור המנעול: טיפה מעוטרת */}
-                <path
-                    className={styles.plate}
-                    d="M70 96 C81 104 87 110 87 121 C87 132 80 139 70 147 C60 139 53 132 53 121 C53 110 59 104 70 96 Z"
-                    fill={`url(#${ids.brassDark})`}
-                />
-                <circle className={styles.keyholeGlow} cx="70" cy="120" r="16" fill={`url(#${ids.glow})`} />
-                <circle className={styles.keyhole} cx="70" cy="115" r="5.2" />
-                <path className={styles.keyhole} d="M66.6 118 h6.8 l2.6 14 h-12 z" />
+                {/* חור המנעול: שקע עם טבעת משופעת */}
+                <circle className={styles.keyRingOuter} cx="60" cy="101" r="16" />
+                <circle className={styles.keyRing} cx="60" cy="101" r="13" />
+                <g className={styles.keyhole}>
+                    <circle cx="60" cy="97" r="4.6" />
+                    <path d="M57.2 99.5 h5.6 l1.8 10.5 h-9.2 z" />
+                </g>
+                {/* האור החם שבוקע מבפנים (נדלק בפתיחה) */}
+                <g className={styles.keyholeLight}>
+                    <circle cx="60" cy="102" r="12" fill={url('inner')} filter={url('blur')} />
+                    <g fill={url('inner')}>
+                        <circle cx="60" cy="97" r="4.6" />
+                        <path d="M57.2 99.5 h5.6 l1.8 10.5 h-9.2 z" />
+                    </g>
+                </g>
             </g>
 
-            {/* המפתח העתיק: הציר שלו הוא מרכז חור המנעול (70,118) */}
-            <g className={styles.key}>
-                <g fill={`url(#${ids.key})`} className={styles.keyMetal}>
-                    {/* ראש המפתח: שלושה עלים (תלתן) עם עיגול במרכז */}
-                    <circle cx="70" cy="60" r="8.5" />
-                    <circle cx="60.5" cy="72" r="8.5" />
-                    <circle cx="79.5" cy="72" r="8.5" />
-                    <rect x="66.5" y="76" width="7" height="34" rx="2" />
-                    {/* צווארון ליד החור */}
-                    <rect x="62.5" y="106" width="15" height="5" rx="2" />
-                </g>
-                <circle className={styles.keyHole} cx="70" cy="60" r="3.4" />
-                <circle className={styles.keyHole} cx="60.5" cy="72" r="3.4" />
-                <circle className={styles.keyHole} cx="79.5" cy="72" r="3.4" />
-                <circle className={styles.keyHole} cx="70" cy="69" r="2" />
+            {/* אבק זהב וניצוצות: יוצאים מראש הגוף, מרחפים החוצה ונעלמים */}
+            <g className={styles.particles}>
+                {DUST.map(i => <circle key={`d${i}`} className={styles.dust} cx="60" cy="78" r={i % 3 === 0 ? 1.6 : 1.1} />)}
+                {SPARKS.map(i => (
+                    <path key={`s${i}`} className={styles.spark} d="M60 74.5 l1 2.5 2.5 1 -2.5 1 -1 2.5 -1 -2.5 -2.5 -1 2.5 -1 z" />
+                ))}
             </g>
         </svg>
     );
