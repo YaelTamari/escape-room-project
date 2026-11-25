@@ -137,12 +137,15 @@ const lockUser = async (conn, userId) => {
 
 // הזמן שעבר מחושב ב-DB עצמו (NOW(3) מול started_at), ולא ב-Node.
 // כך אין תלות באזור הזמן או בשעון של מחשב השרת.
+// השהיה (ליטוש 12): בזמן השהיה הספירה "קפואה" ברגע paused_at, ו-paused_ms מחסיר את כל
+// זמני ההשהיה הקודמים. כך elapsed_ms הוא תמיד "כמה זמן השחקן באמת שיחק".
 // started_ms ו-db_now_ms הם אלפיות שנייה מאז 1970 (UNIX_TIMESTAMP לא תלוי באזור זמן),
 // כדי שהלקוח יקבל בדיוק את started_at המקורי, גם אחרי רענון.
 const ATTEMPT_COLUMNS = `
     id, user_id, question_id, room_id, started_at, ended_at, time_limit_seconds,
     wrong_attempts, hint_level, status, score, time_left_seconds,
-    TIMESTAMPDIFF(MICROSECOND, started_at, NOW(3)) DIV 1000 AS elapsed_ms,
+    (paused_at IS NOT NULL) AS is_paused, paused_ms,
+    TIMESTAMPDIFF(MICROSECOND, started_at, COALESCE(paused_at, NOW(3))) DIV 1000 - paused_ms AS elapsed_ms,
     ROUND(UNIX_TIMESTAMP(started_at) * 1000) AS started_ms,
     ROUND(UNIX_TIMESTAMP(NOW(3)) * 1000) AS db_now_ms
 `;
@@ -153,6 +156,8 @@ const normalizeAttempt = (attempt) => attempt && {
     elapsed_ms: Number(attempt.elapsed_ms),
     started_ms: Number(attempt.started_ms),
     db_now_ms: Number(attempt.db_now_ms),
+    paused_ms: Number(attempt.paused_ms || 0),
+    is_paused: !!Number(attempt.is_paused),
     read_at: Date.now()
 };
 
@@ -166,6 +171,44 @@ const getActiveAttempt = async (conn, userId, questionId) => {
         [userId, questionId]
     );
     return normalizeAttempt(attempt);
+};
+
+// ---------------------------------------------------------------------
+// השהיה והמשך (POST /question/:id/pause, ובחזרה /start)
+// ---------------------------------------------------------------------
+
+// "מקפיא" את השעון ברגע הזה. ניסיון שכבר מושהה לא משתנה (לחיצה כפולה לא מזיזה את הרגע)
+const pauseAttempt = async (conn, attemptId) => {
+    await conn.query(
+        `UPDATE stage_attempts SET paused_at = NOW(3)
+         WHERE id = ? AND status = 'active' AND paused_at IS NULL`,
+        [attemptId]
+    );
+    return getAttemptById(conn, attemptId);
+};
+
+// ממשיך: מוסיף את משך ההשהיה הנוכחית ל-paused_ms, והשעון רץ שוב מאותה שנייה.
+// countPause=true: ההשהיה הנוכחית *נספרת* כזמן משחק (רק מנקים את paused_at)
+const resumeAttempt = async (conn, attemptId, { countPause = false } = {}) => {
+    const addPause = countPause ? '' : 'paused_ms = paused_ms + TIMESTAMPDIFF(MICROSECOND, paused_at, NOW(3)) DIV 1000,';
+    await conn.query(
+        `UPDATE stage_attempts
+         SET ${addPause}
+             paused_at = NULL
+         WHERE id = ? AND paused_at IS NOT NULL`,
+        [attemptId]
+    );
+    return getAttemptById(conn, attemptId);
+};
+
+// הניסיון הפעיל, ואם הוא מושהה — ממשיכים אותו קודם.
+// - /start (החזרה הרשמית לחדר): זמן ההשהיה לא נספר.
+// - רמז או תשובה בזמן השהיה (בלי לחזור קודם, למשל דרך ה-API): countPause=true, וזמן ההשהיה
+//   כן נספר. כך אי אפשר "להקפיא" את השעון, לחשוב בשקט ולענות
+const getLiveActiveAttempt = async (conn, userId, questionId, { countPause = false } = {}) => {
+    const attempt = await getActiveAttempt(conn, userId, questionId);
+    if (attempt?.is_paused) return resumeAttempt(conn, attempt.id, { countPause });
+    return attempt;
 };
 
 const getLastAttempt = async (conn, userId, questionId) => {
@@ -279,6 +322,9 @@ export default {
     getAllRoomsProgress,
     lockUser,
     getActiveAttempt,
+    getLiveActiveAttempt,
+    pauseAttempt,
+    resumeAttempt,
     getLastAttempt,
     createAttempt,
     failAttempt,

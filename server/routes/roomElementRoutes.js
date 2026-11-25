@@ -11,6 +11,7 @@ const devOnly = [authMiddleware.verifyToken, authMiddleware.restrictTo('develope
 
 router.get('/:roomId/elements', ...devOnly, ownership.ownsRoomParam('roomId'), roomElementController.getElements);
 router.post('/:roomId/elements', ...devOnly, ownership.ownsRoomParam('roomId'), roomElementController.createElement);
+router.put('/elements/:id', ...devOnly, ownership.ownsElement, roomElementController.updateElement);
 router.delete('/elements/:id', ...devOnly, ownership.ownsElement, roomElementController.deleteElement);
 
 export default router;

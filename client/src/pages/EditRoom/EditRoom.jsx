@@ -14,7 +14,7 @@ const EditRoom = () => {
     const [formData, setFormData] = useState({
         title: '', description: '', timer_minutes: 15, timer_enabled: false,
         difficulty_level: 1, min_points_required: 0,
-        bg_image_id: 1, bg_audio_id: ''     
+        bg_image_id: '', bg_audio_id: ''     
     });
 
     const [error, setError] = useState('');
@@ -37,7 +37,7 @@ const EditRoom = () => {
                         timer_enabled: Boolean(data.room.timer_enabled),
                         difficulty_level: data.room.difficulty_level || 1,
                         min_points_required: data.room.min_points_required || 0,
-                        bg_image_id: data.room.bg_image_id || 1,
+                        bg_image_id: data.room.bg_image_id || '', // בלי ברירת מחדל 1: נכס 1 לא קיים, והשמירה נכשלה
                         bg_audio_id: data.room.bg_audio_id || '' // מושכים את האודיו מהשרת!
                     });
                 }
@@ -65,7 +65,8 @@ const EditRoom = () => {
             const roomDataForServer = {
                 ...formData,
                 timer_seconds: formData.timer_minutes * 60,
-                cover_image_id: formData.bg_image_id, // תמונה אחת משמשת גם לקאבר
+                bg_image_id: formData.bg_image_id || null,
+                cover_image_id: formData.bg_image_id || null, // תמונה אחת משמשת גם לקאבר
                 bg_audio_id: formData.bg_audio_id ? formData.bg_audio_id : null // שליחת האודיו
             };
 

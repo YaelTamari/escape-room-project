@@ -2,11 +2,13 @@ import React, { useState, useEffect, useContext, useRef, useCallback } from 'rea
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
     enterRoom, submitPlayerAnswer, finishPlayerRoom, requestHint,
-    startStage, reportStageTimeout
+    startStage, reportStageTimeout, pauseStage, relockStage
 } from '../../api/gameApi';
 import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
 import ScrollPopup from '../../components/ScrollPopup/ScrollPopup';
+import LockPuzzleDialog from '../../components/LockPuzzle/LockPuzzleDialog';
+import AntiqueLock from '../../components/AntiqueLock/AntiqueLock';
 import StageTimer from '../../components/StageTimer/StageTimer';
 import StageTrack from '../../components/StageTrack/StageTrack';
 import StageResult from '../../components/StageResult/StageResult';
@@ -53,6 +55,7 @@ const PlayRoom = () => {
     const [showIntro, setShowIntro] = useState(true);
     const [modalConfig, setModalConfig] = useState(null);
     const [openScroll, setOpenScroll] = useState(null);
+    const [openLock, setOpenLock] = useState(null);      // שלב 12: מנעול קודן פתוח בחלון
 
     // --- השלב הנוכחי ---
     // stageStatus: idle → starting → playing → success | failed   (או error)
@@ -78,6 +81,8 @@ const PlayRoom = () => {
     const stageIndex = resolveStageIndex(questions, requestedStage, gameData?.currentStage);
     const currentQ = questions[stageIndex];
     const timerOn = !!attempt?.timeLimit;
+    // אלמנטים של השלב הנוכחי: אלה ששויכו אליו, ואלה שמופיעים בכל השלבים (question_id ריק)
+    const stageElements = (gameData?.elements || []).filter(el => !el.question_id || el.question_id === currentQ?.id);
 
     // תמונת הרקע של החדר עוברת ל-CSS כמשתנה (--room-background), העיצוב עצמו ב-PlayRoom.module.css
     const pageRef = useCssVariables({
@@ -148,17 +153,21 @@ const PlayRoom = () => {
     };
 
     // --- התחלת שלב: השרת יוצר ניסיון, או מחזיר את הניסיון הפעיל אחרי רענון ---
-    const beginStage = useCallback(async (index) => {
+    // resume: חזרה מהשהיה בלי לצאת מהחדר. לא מנקים את השעון ואת התשובה שהוקלדה,
+    // כדי שהחול לא "יקפוץ" לרגע למלא. השרת מחזיר startedAt מעודכן, והספירה ממשיכה מאותה שנייה
+    const beginStage = useCallback(async (index, { resume = false } = {}) => {
         const question = gameData?.questions?.[index];
         if (!question) return;
         const requestId = ++requestRef.current;
 
         setStageStatus('starting');
-        setStageResult(null);
         setStageError('');
-        setFeedback('');
-        setAnswerInput('');
-        setAttempt(null);
+        if (!resume) {
+            setStageResult(null);
+            setFeedback('');
+            setAnswerInput('');
+            setAttempt(null);
+        }
 
         try {
             const sentAt = Date.now();
@@ -252,9 +261,48 @@ const PlayRoom = () => {
     useStageAudio({ active: timerOn && stageStatus === 'playing', phase, ratio });
 
     // --- פעולות השחקן ---
-    const handleExitToLobby = () => {
-        const timerNote = timerOn && stageStatus === 'playing' ? ' שימו לב: החול ממשיך לזרום גם כשאתם בחוץ.' : '';
-        showModal('נסיגה למחנה 🏕️', `בטוח שברצונך לצאת? ההתקדמות שלך נשמרה ביומן.${timerNote}`, 'primary', () => navigate('/lobby'), () => {}, 'הישאר במשחק');
+    // "השהה וחזור": השעון נעצר מיד בדפדפן (stageStatus='paused' עוצר את useCountdown ואת החול),
+    // ובמקביל נשמרת השהיה בשרת. בחזרה לחדר (או "הישאר במשחק") הזמן ממשיך מאותה שנייה
+    const handlePauseAndExit = () => {
+        const wasPlaying = stageStatus === 'playing';
+        if (wasPlaying) {
+            setStageStatus('paused');
+            audioEngine.stopTicking();
+            audioEngine.stopMusic({ fadeSeconds: 0.6 });
+            if (currentQ) {
+                pauseStage(currentQ.id).catch(() => {
+                    setNotice('לא הצלחנו לעצור את השעון בשרת. אם תצאו, החול עלול להמשיך לזרום.');
+                });
+            }
+        }
+        const pauseNote = wasPlaying && timerOn
+            ? ' שעון החול נעצר, וכשתחזרו הוא ימשיך בדיוק מאותה שנייה.'
+            : '';
+        showModal(
+            'נסיגה למחנה 🏕️',
+            `בטוח שברצונך לצאת? ההתקדמות שלך נשמרה ביומן.${pauseNote}`,
+            'primary',
+            () => navigate('/lobby'),
+            () => { if (wasPlaying) beginStage(stageIndex, { resume: true }); },
+            'הישאר במשחק'
+        );
+    };
+
+    // "נסה שוב": מנעולי השלב (וגם אלה שבכל השלבים) ננעלים מחדש, ואז השלב מתחיל מההתחלה
+    const handleRetry = async () => {
+        const question = currentQ;
+        if (question) {
+            try {
+                await relockStage(question.id);
+                setGameData(prev => ({
+                    ...prev,
+                    elements: prev.elements.map(el => (
+                        !el.question_id || el.question_id === question.id ? { ...el, unlocked: false } : el
+                    ))
+                }));
+            } catch { /* אם הנעילה נכשלה, השלב עדיין מתחיל מחדש */ }
+        }
+        goToStage(stageIndex);
     };
 
     const handleGetHint = async () => {
@@ -346,7 +394,19 @@ const PlayRoom = () => {
         goToStage(0);
     };
 
+    // מנעול שנפתח: מעדכנים את האלמנט בחדר, כדי שהאייקון יתחלף למנעול פתוח
+    const markElementUnlocked = (elementId) => {
+        setGameData(prev => ({
+            ...prev,
+            elements: prev.elements.map(el => (el.id === elementId ? { ...el, unlocked: true } : el))
+        }));
+    };
+
     const handleElementClick = (element) => {
+        if (element.element_type === 'lock') {
+            setOpenLock(element);
+            return;
+        }
         if (element.element_type === 'scroll') {
             // מגילה נפרשת. הכותרת היא תווית הכפתור שהמנהלת הגדירה
             playSfx('scrollOpen');
@@ -397,6 +457,11 @@ const PlayRoom = () => {
     }
 
     const room = gameData.room;
+    const pauseButton = (
+        <button type="button" onClick={handlePauseAndExit} className={styles.pauseButton}>
+            <span aria-hidden="true">⏸</span> השהה וחזור
+        </button>
+    );
     const inputClasses = [styles.inputField, isShaking ? styles.answerWrong : ''].filter(Boolean).join(' ');
     const dialogOpen = stageStatus === 'success' || stageStatus === 'failed';
 
@@ -423,16 +488,10 @@ const PlayRoom = () => {
                 </div>
             ) : (
                 <>
-                    <div className={styles.exitButtonWrapper}>
-                        <button type="button" onClick={handleExitToLobby} className={styles.exitButton}>
-                            השהה וחזור לעמוד האתגרים
-                        </button>
-                    </div>
-
                     <div className={styles.gameLayout}>
-                        {gameData.elements?.length > 0 && (
+                        {stageElements.length > 0 && (
                             <div className={styles.sidebarFloating}>
-                                {gameData.elements.map(el => (
+                                {stageElements.map(el => (
                                     <div
                                         key={el.id}
                                         role="button"
@@ -443,7 +502,13 @@ const PlayRoom = () => {
                                         }}
                                         className={styles.elementCircle}
                                     >
-                                        <span>{el.element_type === 'scroll' ? '📜' : '🗺️'}</span>
+                                        {el.element_type === 'lock' ? (
+                                            <span className={styles.elementLockIcon}>
+                                                <AntiqueLock state={el.unlocked ? 'open' : 'locked'} size="sm" />
+                                            </span>
+                                        ) : (
+                                            <span>{el.element_type === 'scroll' ? '📜' : '🗺️'}</span>
+                                        )}
                                         {el.button_label}
                                     </div>
                                 ))}
@@ -530,12 +595,19 @@ const PlayRoom = () => {
 
                         {/* שעון השלב: עמודה דביקה בצד (דסקטופ) או פס עליון (מובייל), גלוי כל הזמן.
                             !! חשוב: timer_enabled מגיע מה-DB כמספר 0, ו-React מציג "0" אם כותבים {0 && ...} */}
-                        {!!room.timer_enabled && (
+                        {/* כפתור "השהה וחזור" נדבק לעמודה הזו יחד עם שעון החול (ובמובייל לפס העליון).
+                            בחדר בלי שעון הוא יושב לבד באותה עמודה דביקה */}
+                        {room.timer_enabled ? (
                             <StageTimer
                                 remainingSeconds={remainingSeconds}
                                 totalSeconds={attempt?.timeLimit}
                                 running={stageStatus === 'playing'}
-                            />
+                                paused={stageStatus === 'paused'}
+                            >
+                                {pauseButton}
+                            </StageTimer>
+                        ) : (
+                            <aside className={styles.pauseDock} aria-label="יציאה מהחדר">{pauseButton}</aside>
                         )}
                     </div>
                 </>
@@ -549,7 +621,7 @@ const PlayRoom = () => {
                     hasNext={stageIndex + 1 < questions.length}
                     onNext={() => goToStage(stageIndex + 1)}
                     onFinish={handleFinishRoom}
-                    onRetry={() => goToStage(stageIndex)}
+                    onRetry={handleRetry}
                     onExit={() => navigate('/lobby')}
                 />
             )}
@@ -558,7 +630,7 @@ const PlayRoom = () => {
                 <StageResult
                     variant="failure"
                     previousBest={currentQ?.best_score || 0}
-                    onRetry={() => goToStage(stageIndex)}
+                    onRetry={handleRetry}
                     onExit={() => navigate('/lobby')}
                 />
             )}
@@ -585,6 +657,20 @@ const PlayRoom = () => {
                     onConfirm={modalConfig.onConfirm} confirmType={modalConfig.confirmType}
                     onCancel={modalConfig.onCancel} cancelText={modalConfig.cancelText}
                     showCancel={modalConfig.showCancel}
+                />
+            )}
+
+            {openLock && (
+                <LockPuzzleDialog
+                    key={openLock.id}
+                    element={gameData.elements.find(el => el.id === openLock.id) || openLock}
+                    playSfx={playSfx}
+                    onUnlocked={markElementUnlocked}
+                    onRevealScroll={({ title, text }) => {
+                        playSfx('scrollOpen');
+                        setOpenScroll({ key: `lock-${openLock.id}-${Date.now()}`, title, text });
+                    }}
+                    onClose={() => setOpenLock(null)}
                 />
             )}
 

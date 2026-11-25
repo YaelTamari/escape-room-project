@@ -4,6 +4,7 @@ import GameModel from '../models/gameModel.js';
 import QuestionModel from '../models/questionModel.js';
 import User, { ROLES } from '../models/userModel.js';
 import RoomModel from '../models/roomModel.js';
+import RoomElement from '../models/roomElementModel.js';
 import {
     NETWORK_GRACE_MS,
     resolveTimeLimit,
@@ -26,7 +27,7 @@ const isDeveloper = (req) => req.user.role === ROLES.DEVELOPER;
 
 // בדיקת נעילת חדר לפי ניקוד. מנהלות פטורות (החלטה משלב 3א).
 // מחזיר null אם מותר להיכנס, או אובייקט שגיאה 403 עם כמה נקודות חסרות.
-const checkRoomPoints = async (req, room) => {
+export const checkRoomPoints = async (req, room) => {
     if (isDeveloper(req)) return null;
 
     const required = room.min_points_required || 0;
@@ -92,13 +93,16 @@ const loadStageContext = async (req, questionId) => {
 // כך שהלקוח יכול לחשב את ההפרש בין השעון שלו לשעון השרת ולספור לאחור נכון (שלב 9).
 // startedAt הוא בדיוק הערך השמור בטבלה, ולכן אחרי רענון הוא זהה לחלוטין.
 // serverNow = הזמן ב-DB ברגע הקריאה + כמה זמן עבר מאז ב-Node (עד שליחת התשובה).
+// השהיה: startedAt הוא זמן ההתחלה "האפקטיבי" (ההתחלה + כל זמני ההשהיה), כך שהספירה בלקוח
+// (serverNow − startedAt) ממשיכה בדיוק מאותה שנייה שבה השחקן עצר.
 const attemptPayload = (attempt) => {
     const limit = attempt.time_limit_seconds;
     const serverNow = attempt.db_now_ms + (Date.now() - attempt.read_at);
     return {
         attemptId: attempt.id,
         status: attempt.status,
-        startedAt: new Date(attempt.started_ms).toISOString(),
+        startedAt: new Date(attempt.started_ms + (attempt.paused_ms || 0)).toISOString(),
+        paused: !!attempt.is_paused,
         serverNow: new Date(serverNow).toISOString(),
         timeLimit: limit,                                  // null = בלי שעון חול
         timerEnabled: !!limit,
@@ -113,7 +117,7 @@ const attemptPayload = (attempt) => {
 // משמש את הרמז, ואת submit כשאין ניסיון בכלל: PlayRoom של היום עוד לא קורא ל-/start
 // (זה יגיע בשלב 9), ולכן הניסיון נפתח אוטומטית בפעולה הראשונה. כך שום דבר לא נשבר.
 const ensureLiveAttempt = async (conn, req, ctx, { hintLevel = 0 } = {}) => {
-    let attempt = await GameModel.getActiveAttempt(conn, req.user.id, ctx.question.id);
+    let attempt = await GameModel.getLiveActiveAttempt(conn, req.user.id, ctx.question.id, { countPause: true });
     if (attempt && isExpired(attempt.elapsed_ms, attempt.time_limit_seconds)) {
         await GameModel.failAttempt(conn, attempt.id);
         attempt = null;
@@ -154,7 +158,9 @@ const enterRoom = async (req, res) => {
             return res.status(400).json({ success: false, message: "בחדר זה עדיין אין שאלות" });
         }
 
-        const roomElements = await RoomModel.getRoomElements(roomId);
+        // מנעולים שנפתחו נשארים פתוחים רק בסיבוב המשחק הנוכחי: כניסה חדשה לחדר נועלת אותם מחדש
+        await RoomElement.relockForUser(userId, { roomId });
+        const roomElements = await RoomModel.getRoomElements(roomId, userId);
         await GameModel.createProgress(userId, roomId);
 
         // מצב השלבים של השחקן: שיא, הושלם, נפתח
@@ -208,7 +214,8 @@ const startStage = async (req, res) => {
         const { attempt, resumed, previousTimedOut } = await withTransaction(async (conn) => {
             await GameModel.lockUser(conn, req.user.id);
 
-            let active = await GameModel.getActiveAttempt(conn, req.user.id, questionId);
+            // ניסיון מושהה ממשיך כאן מאותה שנייה (ההשהיה מתווספת ל-paused_ms)
+            let active = await GameModel.getLiveActiveAttempt(conn, req.user.id, questionId);
             let timedOut = false;
 
             if (active && isExpired(active.elapsed_ms, active.time_limit_seconds)) {
@@ -297,7 +304,8 @@ const submitAnswer = async (req, res) => {
         const result = await withTransaction(async (conn) => {
             const user = await GameModel.lockUser(conn, userId);
 
-            let attempt = await GameModel.getActiveAttempt(conn, userId, questionId);
+            // תשובה בזמן השהיה: זמן ההשהיה נספר (ראו getLiveActiveAttempt)
+            let attempt = await GameModel.getLiveActiveAttempt(conn, userId, questionId, { countPause: true });
 
             // 1. הזמן עבר (כולל 2 שניות סובלנות רשת): הניסיון נכשל, 0 נקודות, השיא נשמר
             if (attempt && isExpired(attempt.elapsed_ms, attempt.time_limit_seconds)) {
@@ -423,6 +431,65 @@ const buildSuccessMessage = ({ score, maxScore, breakdown, previousBest, improve
         return `שיא חדש! ${score} מתוך ${maxScore}${detailText}, במקום ${previousBest}. נוספו ${delta} נקודות.`;
     }
     return `תשובה נכונה! ציון: ${score} מתוך ${maxScore}${detailText}. השיא שלך (${previousBest}) נשמר, ולכן לא נוספו נקודות.`;
+};
+
+
+// ---------------------------------------------------------------------
+// POST /game/question/:questionId/pause
+// "השהה וחזור": מקפיא את שעון החול בשרת. בחזרה (/start) הזמן ממשיך מאותה שנייה.
+// ---------------------------------------------------------------------
+const pauseStage = async (req, res) => {
+    const questionId = Number(req.params.questionId);
+
+    try {
+        const ctx = await loadStageContext(req, questionId);
+        if (ctx.error) return res.status(ctx.error.status).json(ctx.error.body);
+
+        const outcome = await withTransaction(async (conn) => {
+            await GameModel.lockUser(conn, req.user.id);
+            const attempt = await GameModel.getActiveAttempt(conn, req.user.id, questionId);
+
+            // אין ניסיון פעיל (השלב כבר נגמר): אין מה להשהות
+            if (!attempt) return { paused: false };
+
+            // הזמן כבר נגמר לפני הלחיצה: הניסיון נכשל, כמו בכל פעולה אחרת
+            if (isExpired(attempt.elapsed_ms, attempt.time_limit_seconds)) {
+                await GameModel.failAttempt(conn, attempt.id);
+                return { paused: false, expired: true };
+            }
+
+            return { paused: true, attempt: await GameModel.pauseAttempt(conn, attempt.id) };
+        });
+
+        res.json({
+            success: true,
+            paused: outcome.paused,
+            expired: !!outcome.expired,
+            attempt: outcome.attempt ? attemptPayload(outcome.attempt) : null,
+            message: outcome.paused ? 'השעון נעצר. כשתחזרו, החול ימשיך מאותה שנייה ⏸️' : 'אין שלב פעיל להשהות'
+        });
+    } catch (err) {
+        sendServerError(res, err);
+    }
+};
+
+
+// ---------------------------------------------------------------------
+// POST /game/question/:questionId/relock
+// "נסה שוב": המנעולים של השלב הזה (וגם אלה שמופיעים בכל השלבים) ננעלים מחדש
+// ---------------------------------------------------------------------
+const relockStage = async (req, res) => {
+    const questionId = Number(req.params.questionId);
+
+    try {
+        const ctx = await loadStageContext(req, questionId);
+        if (ctx.error) return res.status(ctx.error.status).json(ctx.error.body);
+
+        const relocked = await RoomElement.relockForUser(req.user.id, { roomId: ctx.room.id, questionId });
+        res.json({ success: true, relocked });
+    } catch (err) {
+        sendServerError(res, err);
+    }
 };
 
 
@@ -581,6 +648,8 @@ export default {
     requestHint,
     submitAnswer,
     reportTimeout,
+    pauseStage,
+    relockStage,
     finishRoom,
     getProgress,
     getLeaderboard

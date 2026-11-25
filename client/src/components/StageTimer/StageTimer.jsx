@@ -14,8 +14,10 @@ const PHASE_TEXT = { tense: 'הזמן אוזל', final: 'שניות אחרונו
  *
  * remainingSeconds / totalSeconds: מ-useCountdown · running: האם החול זורם
  * totalSeconds ריק (עוד לא התחיל ניסיון): שעון מלא ועומד
+ * paused: השחקן לחץ "השהה" (החול עומד ומוצגת התווית "מושהה")
+ * children: פעולה שנדבקת יחד עם השעון (כפתור "השהה וחזור"), בעמודה בדסקטופ ובסוף הפס במובייל
  */
-const StageTimer = ({ remainingSeconds, totalSeconds, running }) => {
+const StageTimer = ({ remainingSeconds, totalSeconds, running, paused = false, children }) => {
     const total = totalSeconds || 1;
     const remaining = totalSeconds ? remainingSeconds : 1;
     const ratio = Math.min(1, Math.max(0, remaining / total));
@@ -29,7 +31,10 @@ const StageTimer = ({ remainingSeconds, totalSeconds, running }) => {
             {/* דסקטופ: שעון החול המלא */}
             <div className={styles.desktop}>
                 <Hourglass remainingSeconds={remaining} totalSeconds={total} running={running && !!totalSeconds} />
-                <p className={styles.caption}>הזמן שנשאר מוסיף עד 3 נקודות בונוס</p>
+                <p className={styles.caption}>
+                    {paused ? 'השעון מושהה ⏸' : 'הזמן שנשאר מוסיף עד 3 נקודות בונוס'}
+                </p>
+                {children && <div className={styles.action}>{children}</div>}
             </div>
 
             {/* מובייל: פס קומפקטי. השעון הקטן כאן קישוטי, והזמן מוקרא מהטקסט */}
@@ -39,7 +44,10 @@ const StageTimer = ({ remainingSeconds, totalSeconds, running }) => {
                 </span>
                 <span className={styles.time}>{formatClock(remaining)}</span>
                 <span className={styles.track} aria-hidden="true"><span className={styles.fill} /></span>
-                {PHASE_TEXT[phase] && <span className={styles.phaseText}>{PHASE_TEXT[phase]}</span>}
+                {paused
+                    ? <span className={styles.pausedText}>מושהה</span>
+                    : PHASE_TEXT[phase] && <span className={styles.phaseText}>{PHASE_TEXT[phase]}</span>}
+                {children && <span className={styles.mobileAction}>{children}</span>}
             </div>
         </aside>
     );

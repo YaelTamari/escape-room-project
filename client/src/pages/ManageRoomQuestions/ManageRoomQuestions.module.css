@@ -203,3 +203,24 @@
     color: #64748b;
     font-size: 13px;
 }
+
+/* ליטוש 12: כפתור משני "חזרה לדשבורד" מתחת לכפתור הסיום */
+.dashboardButton {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 30px;
+    border: 1px solid rgba(223, 183, 108, 0.4);
+    background: transparent;
+    color: #dfb76c;
+    font-family: inherit;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.dashboardButton:hover,
+.dashboardButton:focus-visible {
+    background: rgba(223, 183, 108, 0.12);
+    outline: none;
+}

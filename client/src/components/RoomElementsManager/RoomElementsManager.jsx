@@ -1,174 +1,172 @@
-import React, { useState, useEffect } from 'react';
-import { getRoomElements, createRoomElement, deleteRoomElement } from '../../api/roomElementApi';
-import { getAssets } from '../../api/assetApi';
-import './RoomElementsManager.css';
+import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { getRoomElements, deleteRoomElement } from '../../api/roomElementApi';
+import ElementEditor from '../ElementEditor/ElementEditor';
+import Modal from '../Modal/Modal';
+import AntiqueLock from '../AntiqueLock/AntiqueLock';
+import LockGlyph from '../CodeLock/LockGlyph';
+import { SYMBOL_SET_LABELS, VARIANT_LABELS, codeDirection, symbolLabel } from '../../utils/lockSymbols';
+import styles from './RoomElementsManager.module.css';
 
-export default function RoomElementsManager({ roomId }) {
-    const [elements, setElements] = useState([]);
-    const [assets, setAssets] = useState([]); 
-    const [loading, setLoading] = useState(true);    
-    const [buttonLabel, setButtonLabel] = useState('');
-    const [elementType, setElementType] = useState('scroll'); 
-    const [elementText, setElementText] = useState('');
-    const [selectedAssetId, setSelectedAssetId] = useState('');
+const parseJson = (value) => {
+    if (!value) return null;
+    if (typeof value === 'object') return value;
+    try { return JSON.parse(value); } catch { return null; }
+};
 
-    useEffect(() => {
-        if (!roomId) return;
-        
-        const loadRoomData = async () => {
-            try {
-                const elementsData = await getRoomElements(roomId);
-                setElements(elementsData);
-                setLoading(false);
-            } catch (err) {
-                console.error("שגיאה בטעינת הרכיבים:", err);
-                setLoading(false);
-            }
-        };
+const TYPE_ICON = { scroll: '📜', image: '🗺️' };
 
-        loadRoomData();
-    }, [roomId]);
-
-    useEffect(() => {
-        if (elementType === 'image') {
-            getAssets('popup', 1, 50)
-                .then(data => {
-                    if (data.success && data.assets) {
-                        setAssets(data.assets);
-                    }
-                })
-                .catch(err => console.error("שגיאה בטעינת המאגר:", err));
-        }
-    }, [elementType]);
-
-    const handleAddElement = async (e) => {
-        e.preventDefault();
-        
-        const payload = {
-            element_type: elementType,
-            button_label: buttonLabel,
-            element_text: elementType === 'scroll' ? elementText : null,
-            asset_id: elementType === 'image' ? selectedAssetId : null
-        };
-
-        try {
-            await createRoomElement(roomId, payload);
-            
-            const updatedData = await getRoomElements(roomId);
-            setElements(updatedData);
-            
-            setButtonLabel('');
-            setElementText('');
-            setSelectedAssetId('');
-            alert('האלמנט נוסף לחדר בהצלחה! ');
-        } catch (err) {
-            alert('תקלה בשמירת האלמנט');
-        }
-    };
-
-    const handleDelete = async (id) => {
-        if (!window.confirm('האם למחוק אלמנט זה מהחדר?')) return;
-        try {
-            await deleteRoomElement(id);
-            setElements(elements.filter(el => el.id !== id));
-        } catch (err) {
-            alert('תקלה במחיקת האלמנט');
-        }
-    };
-
-    if (loading) return <div className="loading-state">טוען אלמנטים... ⏳</div>;
+// שורה ברשימה: לכל סוג תקציר משלו. במנעול המפתחת רואה גם את הקוד שקבעה.
+// stageLabel: באיזה שלב האלמנט מופיע ("כל השלבים" או "שלב 3")
+const ElementRow = ({ element, stageLabel, onEdit, onDelete }) => {
+    const config = parseJson(element.config);
+    const secret = parseJson(element.secret_content);
+    const isLock = element.element_type === 'lock';
 
     return (
-        <div className="elements-manager-card">
-            <h3 className="manager-title">🛠️ ניהול אביזרים ופופ-אפים</h3>
-            
-            <div className="active-elements-section">
-                <h4 className="section-subtitle">אלמנטים פעילים במשחק:</h4>
-                {elements.length === 0 ? (
-                    <p className="empty-state">אין עדיין אלמנטים מיוחדים בחדר זה.</p>
-                ) : (
-                    <div className="elements-list">
-                        {elements.map(el => (
-                            <div key={el.id} className="element-item">
-                                <span className="element-info">
-                                    {el.element_type === 'scroll' && '📜 '}
-                                    {el.element_type === 'image' && '🗺️ '}
-                                    <strong className="element-label">{el.button_label}</strong>
-                                </span>
-                                <button onClick={() => handleDelete(el.id)} className="element-delete-btn">
-                                    ✖ מחק
-                                </button>
-                            </div>
-                        ))}
-                    </div>
+        <li className={styles.item}>
+            <span className={styles.icon} aria-hidden="true">
+                {isLock ? <AntiqueLock state="locked" size="sm" /> : TYPE_ICON[element.element_type] || '✦'}
+            </span>
+            <span className={styles.info}>
+                <strong className={styles.name}>{element.button_label}</strong>
+                {isLock && config && (
+                    <span className={styles.meta}>
+                        {VARIANT_LABELS[config.variant]} · {SYMBOL_SET_LABELS[config.symbolSet]}
+                        {secret?.code && (
+                            <span className={styles.code} dir={codeDirection(config.symbolSet)} aria-label={`הקוד: ${secret.code.map(symbolLabel).join(' ')}`}>
+                                {secret.code.map((symbol, i) => <LockGlyph key={i} symbol={symbol} className={styles.codeGlyph} />)}
+                            </span>
+                        )}
+                    </span>
                 )}
-            </div>
-
-            <hr className="manager-divider" />
-
-            <form onSubmit={handleAddElement} className="add-element-form">
-                <h4 className="section-subtitle">הוספת אלמנט חדש:</h4>
-                
-                <div className="form-group">
-                    <label className="form-label">שם הכפתור לשחקן:</label>
-                    <input 
-                        type="text" 
-                        value={buttonLabel} 
-                        onChange={(e) => setButtonLabel(e.target.value)} 
-                        placeholder="למשל: פתח מגילה סודית, בדוק מפה" 
-                        required 
-                        className="form-input"
-                    />
-                </div>
-
-                <div className="form-group">
-                    <label className="form-label">סוג האלמנט שייפתח:</label>
-                    <select 
-                        value={elementType} 
-                        onChange={(e) => setElementType(e.target.value)}
-                        className="form-select"
-                    >
-                        <option value="scroll">📜 מגילה עתיקה (הזנת טקסט חופשי)</option>
-                        <option value="image">🗺️ תמונה מוכנה / מפה מהמאגר</option>
-                    </select>
-                </div>
-
-                {elementType === 'scroll' && (
-                    <div className="form-group">
-                        <label className="form-label">תוכן המגילה:</label>
-                        <textarea 
-                            value={elementText} 
-                            onChange={(e) => setElementText(e.target.value)} 
-                            placeholder="הקלידו את הסיפור או הרמז שיוצג על גבי הקלף..."
-                            required
-                            className="form-textarea"
-                        />
-                    </div>
-                )}
-
-                {elementType === 'image' && (
-                    <div className="form-group">
-                        <label className="form-label">בחר קובץ מהמאגר:</label>
-                        <select 
-                            value={selectedAssetId} 
-                            onChange={(e) => setSelectedAssetId(e.target.value)} 
-                            required
-                            className="form-select"
-                        >
-                            <option value="">-- בחר תמונה --</option>
-                            {assets.map(asset => (
-                                <option key={asset.id} value={asset.id}>{asset.name}</option>
-                            ))}
-                        </select>
-                    </div>
-                )}
-
-                
-
-                <button type="submit" className="submit-btn">
-                    + הוסף אלמנט לחדר
+                {element.element_type === 'scroll' && <span className={styles.meta}>מגילה</span>}
+                {element.element_type === 'image' && <span className={styles.meta}>{element.asset_name || 'תמונה'}</span>}
+                <span className={`${styles.stageTag} ${element.question_id ? styles.stageTagOne : ''}`}>{stageLabel}</span>
+            </span>
+            <span className={styles.rowActions}>
+                <button type="button" onClick={() => onEdit(element)} className={styles.editBtn} aria-label={`עריכת ${element.button_label}`}>
+                    עריכה
                 </button>
-            </form>
-        </div>
+                <button type="button" onClick={() => onDelete(element)} className={styles.deleteBtn} aria-label={`מחיקת ${element.button_label}`}>
+                    מחיקה
+                </button>
+            </span>
+        </li>
+    );
+};
+
+/**
+ * ניהול האלמנטים של החדר (בעמוד ניהול השאלות): רשימה, עריכה, מחיקה, וכפתור שפותח את העורך.
+ * questions: שלבי החדר (מהעמוד), לשיוך אלמנט לשלב מסוים
+ */
+export default function RoomElementsManager({ roomId, questions = [] }) {
+    const [elements, setElements] = useState([]);
+    const [loading, setLoading] = useState(true);
+    // editor: null = סגור · { element: null } = אלמנט חדש · { element } = עריכה
+    const [editor, setEditor] = useState(null);
+    const [toDelete, setToDelete] = useState(null);
+    const [notice, setNotice] = useState(null);   // { title, message, type } להודעות במודל
+
+    const load = useCallback(async () => {
+        try {
+            const data = await getRoomElements(roomId);
+            setElements(Array.isArray(data) ? data : []);
+        } catch {
+            setNotice({ title: 'שגיאה', message: 'לא הצלחנו לטעון את האלמנטים של החדר.', type: 'danger' });
+        } finally {
+            setLoading(false);
+        }
+    }, [roomId]);
+
+    useEffect(() => { if (roomId) load(); }, [roomId, load]);
+
+    // השלבים לפי הסדר, עם המספר שהמפתחת רואה ברשימת השלבים
+    const stages = questions.map((q, i) => ({
+        id: q.id,
+        label: `שלב ${i + 1}${q.question_text ? ` · ${q.question_text.slice(0, 30)}` : ''}`
+    }));
+    const stageLabelOf = (element) => {
+        if (!element.question_id) return 'בכל השלבים';
+        const index = questions.findIndex(q => q.id === element.question_id);
+        return index >= 0 ? `רק בשלב ${index + 1}` : 'שלב שנמחק';
+    };
+
+    const handleSaved = async (isEdit) => {
+        setEditor(null);
+        await load();
+        setNotice({ title: 'נשמר ✨', message: isEdit ? 'השינויים באלמנט נשמרו.' : 'האלמנט נוסף לחדר.', type: 'success' });
+    };
+
+    const confirmDelete = async () => {
+        const element = toDelete;
+        setToDelete(null);
+        try {
+            await deleteRoomElement(element.id);
+            setElements(prev => prev.filter(el => el.id !== element.id));
+        } catch {
+            setNotice({ title: 'שגיאה', message: 'המחיקה נכשלה. נסו שוב.', type: 'danger' });
+        }
+    };
+
+    if (loading) return <div className={styles.loading}>טוען אלמנטים... ⏳</div>;
+
+    return (
+        <section className={styles.card} aria-labelledby="elements-manager-title">
+            <h3 id="elements-manager-title" className={styles.title}>אביזרים ומנעולים בחדר</h3>
+
+            {elements.length === 0 ? (
+                <p className={styles.empty}>עוד אין אביזרים בחדר. אפשר להוסיף מגילה, תמונה או מנעול קודן.</p>
+            ) : (
+                <ul className={styles.list}>
+                    {elements.map(el => (
+                        <ElementRow key={el.id} element={el} stageLabel={stageLabelOf(el)}
+                            onEdit={(element) => setEditor({ element })} onDelete={setToDelete} />
+                    ))}
+                </ul>
+            )}
+
+            <button type="button" className={styles.addBtn} onClick={() => setEditor({ element: null })}>
+                ＋ אלמנט חדש
+            </button>
+
+            {/* החלונות נפתחים דרך Portal ישירות ב-body: העמודה שבה הרכיב יושב משתמשת ב-backdrop-filter,
+                וזה גורם ל-position: fixed להיות יחסי לעמודה ולא למסך */}
+            {editor && createPortal(
+                <ElementEditor
+                    key={editor.element?.id || 'new'}
+                    roomId={roomId}
+                    element={editor.element}
+                    stages={stages}
+                    onSaved={handleSaved}
+                    onClose={() => setEditor(null)}
+                />,
+                document.body
+            )}
+
+            {toDelete && createPortal(
+                <Modal
+                    title="מחיקת אלמנט"
+                    message={`למחוק את "${toDelete.button_label}" מהחדר? שחקנים שכבר פתחו אותו יאבדו את הגישה.`}
+                    confirmText="מחיקה"
+                    confirmType="danger"
+                    showCancel
+                    cancelText="ביטול"
+                    onConfirm={confirmDelete}
+                    onCancel={() => setToDelete(null)}
+                />,
+                document.body
+            )}
+
+            {notice && createPortal(
+                <Modal
+                    title={notice.title}
+                    message={notice.message}
+                    confirmType={notice.type === 'danger' ? 'danger' : 'success'}
+                    onConfirm={() => setNotice(null)}
+                />,
+                document.body
+            )}
+        </section>
     );
 }

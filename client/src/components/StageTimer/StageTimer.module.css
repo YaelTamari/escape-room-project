@@ -44,6 +44,18 @@
 
 .mobileBar { display: none; }
 
+/* הפעולה שנדבקת עם השעון (כפתור "השהה וחזור") */
+.action {
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid rgba(223, 183, 108, 0.15);
+    display: flex;
+    justify-content: center;
+}
+
+.mobileAction { display: none; }
+.pausedText { display: none; }
+
 /* === מובייל: פס קומפקטי מתחת ל-Navbar === */
 @media (max-width: 768px) {
     .timer {
@@ -111,6 +123,20 @@
         border-radius: 4px;
         background: linear-gradient(90deg, #c58c3c, #f3d28c);
         transition: width 0.3s linear, background 0.4s ease;
+    }
+
+    .mobileAction {
+        display: flex;
+        flex: 0 0 auto;
+        margin-inline-start: auto;
+    }
+
+    .pausedText {
+        display: inline;
+        flex: 0 0 auto;
+        color: #dfb76c;
+        font-family: 'Frank Ruhl Libre', serif;
+        font-size: 13px;
     }
 
     .phaseText {

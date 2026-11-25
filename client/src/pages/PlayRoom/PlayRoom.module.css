@@ -336,28 +336,43 @@
     }
 }
 
-.exitButtonWrapper {
-    position: absolute;
-    top: calc(var(--navbar-height, 90px) + 10px);
-    left: 30px;
-    z-index: 10;
-}
-
-.exitButton {
-    padding: 10px 20px;
-    background: rgba(0, 0, 0, 0.6);
+/* =====================================================================
+   "השהה וחזור" (ליטוש 12): כפתור שנדבק לעמודת שעון החול (StageTimer), ובמובייל לפס העליון.
+   בחדר בלי שעון: עמודה דביקה משלו (pauseDock) עם אותם כללי sticky כמו השעון.
+   ===================================================================== */
+.pauseButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: rgba(0, 0, 0, 0.55);
     color: #cbd5e1;
-    border: 1px solid #4b5563;
-    border-radius: 30px;
+    border: 1px solid rgba(223, 183, 108, 0.35);
+    border-radius: 999px;
     cursor: pointer;
-    transition: 0.3s;
     font-family: 'Frank Ruhl Libre', serif;
+    font-size: 14px;
+    white-space: nowrap;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 
-.exitButton:hover {
+.pauseButton:hover,
+.pauseButton:focus-visible {
     color: #dfb76c;
     border-color: #dfb76c;
     background: rgba(0, 0, 0, 0.8);
+    outline: none;
+}
+
+.pauseDock {
+    position: sticky;
+    top: calc(var(--navbar-height, 90px) + 24px);
+    align-self: flex-start;
+    flex: 0 0 150px;
+    display: flex;
+    justify-content: center;
+    z-index: 5;
 }
 
 
@@ -520,18 +535,18 @@
 @media (max-width: 768px) {
     /* תיקון הגלישה האופקית: הכפתור, הפריסה והכרטיס תופסים 100% כולל ה-padding (box-sizing),
        והאלמנטים הצפים עוברים לשורה אופקית מעל הכרטיס במקום עמודה בצד */
-    .exitButtonWrapper {
-        position: static; /* במקום לצוף, הכפתור יתיישב יפה בראש העמוד */
-        margin: 15px auto 0;
-        text-align: center;
+    /* במובייל: בחדר עם שעון הכפתור בסוף הפס העליון (StageTimer). בחדר בלי שעון: פס דביק משלו */
+    .pauseDock {
+        top: var(--navbar-height, 90px);
+        flex: none;
         width: 100%;
-        padding: 0 16px;
-        box-sizing: border-box;
+        order: -1;
+        z-index: 20;
     }
 
-    .exitButton {
-        width: 100%;
-        box-sizing: border-box;
+    .pauseButton {
+        padding: 6px 12px;
+        font-size: 13px;
     }
 
     .gameLayout {
@@ -616,4 +631,11 @@
     .answerWrong {
         animation: wrongGlow 0.9s ease-out;
     }
+}
+
+/* שלב 12: אייקון מנעול קודן בעיגולי האלמנטים (מנעול זהב קטן, נפתח אחרי פתרון) */
+.elementLockIcon {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 4px;
 }

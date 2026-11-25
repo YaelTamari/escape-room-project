@@ -35,3 +35,25 @@ export const getGameProgress = async () => {
 export const getLeaderboard = async () => {
     return await apiClient('/game/leaderboard', 'GET');
 };
+
+// ---- שלב 12: אלמנטים משחקיים ----
+
+// ניסיון לפתוח מנעול קודן. השרת בודק את הקוד ומחזיר את התוכן רק אם הוא נכון
+export const unlockElement = async (elementId, code) => {
+    return await apiClient(`/game/elements/${elementId}/unlock`, 'POST', { code });
+};
+
+// "השהה וחזור": השרת מקפיא את שעון החול. /start בחזרה ממשיך מאותה שנייה
+export const pauseStage = async (questionId) => {
+    return await apiClient(`/game/question/${questionId}/pause`, 'POST');
+};
+
+// "נסה שוב": המנעולים של השלב (ושל כל השלבים) ננעלים מחדש
+export const relockStage = async (questionId) => {
+    return await apiClient(`/game/question/${questionId}/relock`, 'POST');
+};
+
+// מנעול שכבר נפתח בעבר (בסיבוב הנוכחי): מחזיר את התוכן שלו בלי קוד
+export const openElement = async (elementId) => {
+    return await apiClient(`/game/elements/${elementId}/open`, 'POST');
+};
