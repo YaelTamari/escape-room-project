@@ -62,6 +62,7 @@
 /* שורת הכפתורים בתחתית המודל */
 .buttonGroup {
     display: flex;
+    flex-wrap: wrap;            /* שלושה כפתורים ויותר יורדים שורה במסך צר */
     gap: 15px;
     justify-content: center;
     width: 100%;

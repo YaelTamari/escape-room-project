@@ -1,13 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAssets } from '../../api/assetApi';
 import BackgroundPicker from '../BackgroundPicker/BackgroundPicker';
 import HourglassDemo from '../Hourglass/HourglassDemo';
+import Modal from '../Modal/Modal';
 import styles from './RoomForm.module.css';
 
 
 const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => {
     const navigate = useNavigate();
+    const formRef = useRef(null);
+
+    // שינויים שלא נשמרו (ליטוש 12): כל שינוי בטופס מסמן אותו, ו"ביטול וחזרה" שואל לפני שיוצאים
+    const [dirty, setDirty] = useState(false);
+    const [showLeave, setShowLeave] = useState(false);
+    const trackChange = (e) => { setDirty(true); handleChange(e); };
+
+    const handleBack = () => {
+        if (dirty) { setShowLeave(true); return; }
+        navigate('/developer');
+    };
+
+    // "שמור וצא": שולח את הטופס הרגיל (כולל בדיקות השדות של הדפדפן). אחרי השמירה העמוד מציג
+    // את חלונית ההצלחה שלו, שמחזירה לדשבורד (בעריכה) או ממשיכה להוספת החידות (ביצירה)
+    const handleSaveAndLeave = () => {
+        setShowLeave(false);
+        formRef.current?.requestSubmit();
+    };
 
     // התמונות מנוהלות בתוך BackgroundPicker. כאן נשאר רק השמע
     const [audios, setAudios] = useState([]);
@@ -43,21 +62,21 @@ const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => 
                 </h1>
                 <button
                     type="button"
-                    onClick={() => navigate('/developer')}
+                    onClick={handleBack}
                     className={styles.cancelButton}
                 >
                     ביטול וחזרה
                 </button>
             </div>
 
-            <form onSubmit={handleSubmit} className={styles.formElement}>
+            <form ref={formRef} onSubmit={(e) => { setDirty(false); handleSubmit(e); }} className={styles.formElement}>
                 <div>
                     <label className={styles.label}>שם האתגר (יופיע בלובי):</label>
                     <input
                         type="text"
                         name="title"
                         value={formData.title}
-                        onChange={handleChange}
+                        onChange={trackChange}
                         required
                         className={styles.input}
                         placeholder="לדוגמה: הפריצה למעבדת הסייבר..."
@@ -69,7 +88,7 @@ const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => 
                     <textarea
                         name="description"
                         value={formData.description}
-                        onChange={handleChange}
+                        onChange={trackChange}
                         required
                         className={`${styles.input} ${styles.textarea}`}
                         placeholder="מה סיפור המסגרת? מה מטרת השחקן?"
@@ -83,7 +102,7 @@ const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => 
                     <label className={styles.label}>תמונת רקע (ללובי ולמשחק עצמו):</label>
                     <BackgroundPicker
                         value={formData.bg_image_id}
-                        onChange={(assetId) => handleChange({ target: { name: 'bg_image_id', value: assetId } })}
+                        onChange={(assetId) => trackChange({ target: { name: 'bg_image_id', value: assetId } })}
                         roomTitle={formData.title}
                     />
                 </div>
@@ -98,7 +117,7 @@ const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => 
                             <select
                                 name="bg_audio_id"
                                 value={formData.bg_audio_id || ''}
-                                onChange={handleChange}
+                                onChange={trackChange}
                                 className={styles.input}
                             >
                                 <option value="">-- ללא מנגינה -- </option>
@@ -131,7 +150,7 @@ const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => 
                             type="checkbox"
                             className={styles.switchInput}
                             checked={Boolean(formData.timer_enabled)}
-                            onChange={(e) => handleChange({ target: { name: 'timer_enabled', value: e.target.checked } })}
+                            onChange={(e) => trackChange({ target: { name: 'timer_enabled', value: e.target.checked } })}
                         />
                         <span className={styles.switchTrack} aria-hidden="true">
                             <span className={styles.switchThumb} />
@@ -155,7 +174,7 @@ const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => 
                                     min="1"
                                     max="120"
                                     value={formData.timer_minutes}
-                                    onChange={handleChange}
+                                    onChange={trackChange}
                                     required
                                     className={styles.input}
                                 />
@@ -171,11 +190,11 @@ const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => 
                 <div className={styles.flexRow}>
                     <div className={styles.flexChildSmall}>
                         <label className={styles.label}>רמת קושי (1-5):</label>
-                        <input type="number" name="difficulty_level" min="1" max="5" value={formData.difficulty_level} onChange={handleChange} required className={styles.input} />
+                        <input type="number" name="difficulty_level" min="1" max="5" value={formData.difficulty_level} onChange={trackChange} required className={styles.input} />
                     </div>
                     <div className={styles.flexChildSmall}>
                         <label className={styles.label}>נקודות דרושות לכניסה:</label>
-                        <input type="number" name="min_points_required" min="0" step="10" value={formData.min_points_required} onChange={handleChange} required className={styles.input} />
+                        <input type="number" name="min_points_required" min="0" step="10" value={formData.min_points_required} onChange={trackChange} required className={styles.input} />
                     </div>
                 </div>
 
@@ -187,6 +206,20 @@ const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => 
                     {loading ? 'שומר חדר...' : (isEdit ? ' שמור שינויים' : 'המשך לשלב 2: הוספת חידות ➔')}
                 </button>
             </form>
+
+            {showLeave && (
+                <Modal
+                    title="⚠️ יש שינויים שלא נשמרו"
+                    message="שינית את הגדרות החדר ועוד לא שמרת. מה לעשות?"
+                    confirmText={isEdit ? 'שמור וצא' : 'שמור והמשך'}
+                    confirmType="success"
+                    onConfirm={handleSaveAndLeave}
+                    extraActions={[{ text: 'צא בלי לשמור', type: 'danger', onClick: () => navigate('/developer') }]}
+                    showCancel
+                    cancelText="חזור לעריכה"
+                    onCancel={() => setShowLeave(false)}
+                />
+            )}
         </div>
     );
 };

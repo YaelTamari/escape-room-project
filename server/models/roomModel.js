@@ -24,15 +24,20 @@ const getFullRoomDetails = async (roomId) => {
     return rows[0];
 };
 
-const getRoomElements = async (roomId) => {
+// האלמנטים של החדר לשחקן. בכוונה **בלי** secret_content: הקוד והתוכן הנסתר של מנעול
+// לא יוצאים מהשרת לפני אימות (שלב 12). unlocked: האם השחקן כבר פתח את המנעול הזה
+const getRoomElements = async (roomId, userId = null) => {
     const query = `
-        SELECT e.id, e.element_type, e.button_label, a.file_url AS asset_url, e.element_text 
+        SELECT e.id, e.element_type, e.button_label, a.file_url AS asset_url, e.element_text, e.config, e.question_id,
+               (u.user_id IS NOT NULL) AS unlocked
         FROM room_elements e
         LEFT JOIN assets a ON e.asset_id = a.id
+        LEFT JOIN element_unlocks u ON u.element_id = e.id AND u.user_id = ?
         WHERE e.room_id = ?
+        ORDER BY e.id ASC
     `;
-    const [rows] = await db.query(query, [roomId]);
-    return rows;
+    const [rows] = await db.query(query, [userId, roomId]);
+    return rows.map(row => ({ ...row, unlocked: !!row.unlocked }));
 };
 
 const create = async (title, description, creatorId, coverImageId, bgImageId, bgAudioId, timerSeconds, minPoints, difficulty, timerEnabled = false) => {

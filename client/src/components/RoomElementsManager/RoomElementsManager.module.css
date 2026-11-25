@@ -1,0 +1,159 @@
+/* RoomElementsManager.module.css — ניהול האביזרים בחדר (במקום RoomElementsManager.css הגלובלי) */
+
+.card {
+    padding: 18px 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(212, 171, 95, 0.35);
+    background: linear-gradient(170deg, rgba(18, 26, 46, 0.9), rgba(7, 11, 24, 0.95));
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    font-family: 'Frank Ruhl Libre', serif;
+    color: #e2e8f0;
+    direction: rtl;
+}
+
+.title {
+    margin: 0 0 12px;
+    text-align: center;
+    color: #ebc983;
+    font-size: 20px;
+}
+
+.loading,
+.empty {
+    margin: 6px 0 12px;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.list {
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.item {
+    display: flex;
+    flex-wrap: wrap;            /* הכפתורים יורדים לשורה משלהם, כדי שהשם לא יידחס בעמודה הצרה */
+    align-items: center;
+    gap: 8px 10px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(212, 171, 95, 0.18);
+    background: rgba(15, 23, 42, 0.6);
+}
+
+.icon {
+    flex: 0 0 30px;
+    display: flex;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.name {
+    color: #f1e6cc;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+/* הקוד של המנעול: רק המפתחת רואה אותו כאן */
+.code {
+    display: inline-flex;
+    gap: 3px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(212, 171, 95, 0.12);
+}
+
+.codeGlyph { font-size: 14px; width: 14px; height: 14px; }
+
+.deleteBtn {
+    flex: 0 0 auto;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    background: rgba(239, 68, 68, 0.08);
+    color: #f87171;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.deleteBtn:hover { background: #b91c1c; color: #fff; }
+
+.addBtn {
+    width: 100%;
+    padding: 11px;
+    border-radius: 30px;
+    border: 1px solid #f3d79a;
+    background: linear-gradient(135deg, #f8e2a6, #c79a45);
+    color: #1a1206;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* ליטוש 12: כפתור עריכה ותגית השלב */
+.rowActions {
+    display: flex;
+    flex: 1 0 100%;
+    justify-content: flex-end;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(212, 171, 95, 0.1);
+}
+
+.editBtn {
+    flex: 0 0 auto;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(223, 183, 108, 0.45);
+    background: rgba(223, 183, 108, 0.08);
+    color: #f3d79a;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.editBtn:hover { background: #c79a45; color: #1a1206; }
+
+.stageTag {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: 3px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #94a3b8;
+    font-size: 11px;
+}
+
+.stageTagOne {
+    border-color: rgba(223, 183, 108, 0.5);
+    color: #dfb76c;
+}
+
+.editBtn:focus-visible,
+.deleteBtn:focus-visible,
+.addBtn:focus-visible { outline: 2px solid #f3d79a; outline-offset: 2px; }

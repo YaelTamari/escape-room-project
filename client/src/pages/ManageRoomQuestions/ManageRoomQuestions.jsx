@@ -38,7 +38,9 @@ const ManageRoomQuestions = () => {
     const [questionToDelete, setQuestionToDelete] = useState(null);
     const [pendingSwitch, setPendingSwitch] = useState(null);
     const [showWarningModal, setShowWarningModal] = useState(false);
-    const [showUnsavedModal, setShowUnsavedModal] = useState(false);
+    // חלונית "שינויים שלא נשמרו": null, או מה רצו לעשות כשהיא קפצה ('finish' = סיום החדר, 'dashboard' = חזרה לדשבורד)
+    const [unsavedIntent, setUnsavedIntent] = useState(null);
+    const [errorMessage, setErrorMessage] = useState('');
     const [roomTimer, setRoomTimer] = useState({ enabled: false, defaultMinutes: 15 });
 
     useEffect(() => {
@@ -100,8 +102,12 @@ const ManageRoomQuestions = () => {
         setPendingSwitch(null);
     };
 
-    const handleSubmitQuestion = async (e) => {
-        e.preventDefault();
+    // שומר את השלב שבטופס. מחזיר true אם נשמר (משמש גם את "שמור וסיים" בחלונית)
+    const saveQuestion = async () => {
+        if (!formData.question_text.trim() || !formData.correct_answer.trim()) {
+            setErrorMessage('כדי לשמור את השלב צריך למלא חידה ותשובה נכונה.');
+            return false;
+        }
         try {
             if (selectedQuestionId) {
                 // שומרים על סדר השלב הקיים (קודם הוא לא נשלח, והשרת איפס אותו ל-1)
@@ -109,23 +115,33 @@ const ManageRoomQuestions = () => {
                 const payload = toPayload(formData, current?.question_order);
                 const res = await updateQuestion(selectedQuestionId, payload);
                 if (res && res.success) {
-                    setSuccessMessage('השלב עודכן בהצלחה! ✨');
                     setIsDirty(false);
                     setQuestions(questions.map(q => q.id === selectedQuestionId ? { ...q, ...payload } : q));
+                    return true;
                 }
             } else {
                 const newQuestionData = toPayload(formData, (questions?.length || 0) + 1);
                 const res = await createQuestion(roomId, newQuestionData);
                 if (res && res.success) {
-                    setSuccessMessage('השלב החדש נוסף לחדר בהצלחה! 🚀');
                     setIsDirty(false);
                     setFormData(EMPTY_FORM);
                     const freshData = await getQuestionsByRoom(roomId);
                     if (freshData.success) setQuestions(freshData.questions);
+                    return true;
                 }
             }
-        } catch (err) {
-            alert('שגיאה בשמירת השאלה.');
+            setErrorMessage('שגיאה בשמירת השאלה.');
+        } catch {
+            setErrorMessage('שגיאה בשמירת השאלה.');
+        }
+        return false;
+    };
+
+    const handleSubmitQuestion = async (e) => {
+        e.preventDefault();
+        const isNew = !selectedQuestionId;
+        if (await saveQuestion()) {
+            setSuccessMessage(isNew ? 'השלב החדש נוסף לחדר בהצלחה! 🚀' : 'השלב עודכן בהצלחה! ✨');
         }
     };
 
@@ -146,21 +162,54 @@ const ManageRoomQuestions = () => {
             }
             setQuestionToDelete(null);
             setSuccessMessage('השלב נמחק בהצלחה! 🗑️');
-        } catch (err) {
-            alert('שגיאה במחיקה.');
+        } catch {
+            setQuestionToDelete(null);
+            setErrorMessage('שגיאה במחיקה.');
         }
     };
 
-    const handleFinishClick = () => {
-        if (isDirty && (formData.question_text !== '' || formData.story_text !== '')) {
-            setShowUnsavedModal(true);
-            return;
-        }
-        if ((questions?.length || 0) < 5) {
+    // יש שינויים אמיתיים בטופס (לא סתם טופס ריק שנגעו בו)
+    const hasUnsavedChanges = isDirty && Object.values(formData).some(value => String(value).trim() !== '' && value !== 'text');
+
+    // ממשיך את הסיום אחרי שהטופס כבר שמור או שהשינויים נזנחו (questionCount: אחרי שמירה יש אולי שלב נוסף)
+    const continueFinish = (questionCount = questions.length) => {
+        if (questionCount < 5) {
             setShowWarningModal(true);
             return;
         }
         completeRoom();
+    };
+
+    const handleFinishClick = () => {
+        if (hasUnsavedChanges) {
+            setUnsavedIntent('finish');
+            return;
+        }
+        continueFinish();
+    };
+
+    const handleBackToDashboard = () => {
+        if (hasUnsavedChanges) {
+            setUnsavedIntent('dashboard');
+            return;
+        }
+        navigate('/developer');
+    };
+
+    // שלושת הכפתורים של החלונית
+    const handleSaveAndContinue = async () => {
+        const intent = unsavedIntent;
+        const isNew = !selectedQuestionId;
+        setUnsavedIntent(null);
+        if (!(await saveQuestion())) return;      // השמירה נכשלה: נשארים בעריכה, והשגיאה מוצגת
+        if (intent === 'dashboard') navigate('/developer');
+        else continueFinish(questions.length + (isNew ? 1 : 0));
+    };
+
+    const handleLeaveWithoutSaving = () => {
+        setUnsavedIntent(null);
+        setIsDirty(false);
+        navigate('/developer');
     };
 
     const completeRoom = () => {
@@ -292,7 +341,7 @@ const ManageRoomQuestions = () => {
                 {/* עמודה 3: סיום חדר + פאנל ניהול האביזרים החדש והעצמאי */}
                 <div className={styles.rightColumn}>
                     <div className={styles.roomElementsContainer}>
-                        <RoomElementsManager roomId={roomId} />
+                        <RoomElementsManager roomId={roomId} questions={questions} />
                     </div>
                     {/* תיבת סיום החדר המקורית */}
                     <div className={styles.finishCard}>
@@ -300,6 +349,9 @@ const ManageRoomQuestions = () => {
                         <p className={styles.finishCardText}>לאחר שסיימת להזין את כל חידות החדר, לחץ כאן.</p>
                         <button type="button" onClick={handleFinishClick} className={styles.finishButton}>
                             סיום ושמירת החדר
+                        </button>
+                        <button type="button" onClick={handleBackToDashboard} className={styles.dashboardButton}>
+                            חזרה לדשבורד
                         </button>
                     </div>
 
@@ -312,16 +364,30 @@ const ManageRoomQuestions = () => {
 
             {/* מודאלים נקיים */}
             {pendingSwitch && (
-                <Modal title="⚠️ שינויים לא שמורים" titleColor="#d97706" message="האם לעזוב ללא שמירה?" confirmText="כן" confirmType="danger" onConfirm={() => executeSwitch(pendingSwitch)} cancelText="ביטול" onCancel={() => setPendingSwitch(null)} />
+                <Modal title="⚠️ שינויים לא שמורים" titleColor="#d97706" message="האם לעזוב ללא שמירה?" confirmText="כן" confirmType="danger" onConfirm={() => executeSwitch(pendingSwitch)} showCancel cancelText="ביטול" onCancel={() => setPendingSwitch(null)} />
             )}
             {questionToDelete && (
-                <Modal title="מחיקת שלב" message="בטוח שברצונך למחוק?" confirmText="כן, מחק!" confirmType="danger" onConfirm={executeDelete} cancelText="ביטול" onCancel={() => setQuestionToDelete(null)} />
+                <Modal title="מחיקת שלב" message="בטוח שברצונך למחוק?" confirmText="כן, מחק!" confirmType="danger" onConfirm={executeDelete} showCancel cancelText="ביטול" onCancel={() => setQuestionToDelete(null)} />
             )}
-            {showUnsavedModal && (
-                <Modal title="⚠️ טופס לא שמור" titleColor="#d97706" message="לסיים את החדר למרות שלא שמרת את השאלה הנוכחית?" confirmText="סיים ללא שמירה" confirmType="danger" onConfirm={() => { setShowUnsavedModal(false); completeRoom(); }} cancelText="חזור לשמור" onCancel={() => setShowUnsavedModal(false)} />
+            {/* שלוש אפשרויות: לשמור את השלב ולהמשיך, לצאת בלי לשמור, או לחזור לטופס */}
+            {unsavedIntent && (
+                <Modal
+                    title="⚠️ יש שינויים שלא נשמרו"
+                    message="בשלב שבטופס יש שינויים שעוד לא נשמרו. מה לעשות איתם?"
+                    confirmText={unsavedIntent === 'dashboard' ? 'שמור וחזור לדשבורד' : 'שמור וסיים'}
+                    confirmType="success"
+                    onConfirm={handleSaveAndContinue}
+                    extraActions={[{ text: 'צא בלי לשמור', type: 'danger', onClick: handleLeaveWithoutSaving }]}
+                    showCancel
+                    cancelText="חזור לעריכה"
+                    onCancel={() => setUnsavedIntent(null)}
+                />
             )}
             {showWarningModal && (
-                <Modal title="מומלץ להוסיף חידות" titleColor="#3b82f6" message={`יצרת רק ${questions.length} שלבים. מומלץ לפחות 5.`} confirmText="סיום בכל זאת" confirmType="primary" onConfirm={completeRoom} cancelText="חזור להוסיף" onCancel={() => setShowWarningModal(false)} />
+                <Modal title="מומלץ להוסיף חידות" titleColor="#3b82f6" message={`יצרת רק ${questions.length} שלבים. מומלץ לפחות 5.`} confirmText="סיום בכל זאת" confirmType="primary" onConfirm={() => { setShowWarningModal(false); completeRoom(); }} showCancel cancelText="חזור להוסיף" onCancel={() => setShowWarningModal(false)} />
+            )}
+            {errorMessage && (
+                <Modal title="שגיאה" message={errorMessage} confirmText="הבנתי" confirmType="danger" onConfirm={() => setErrorMessage('')} />
             )}
             {successMessage && (
                 <Modal title="פעולה הושלמה" titleColor="#10b981" message={successMessage} confirmText="המשך" confirmType="success" onConfirm={() => { setSuccessMessage(''); if (successMessage.includes('נשמר בהצלחה')) navigate('/developer'); }} />
