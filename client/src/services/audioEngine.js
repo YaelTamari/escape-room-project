@@ -1,9 +1,11 @@
 // מנוע השמע המרכזי של המשחק (Web Audio API).
 //
 // מבנה הערוצים:
-//   music   (פסקול) ─┐
-//   ticking (תקתוק) ─┼─▶ master (השתקה) ─▶ רמקולים
-//   sfx     (אפקטים) ┘
+//   music   (פסקול) ─┬─▶ duck (מושתק בזמן הקלטה) ──┐
+//   ticking (תקתוק) ─┘                             ├─▶ master (השתקה) ─▶ רמקולים
+//   sfx     (אפקטים) ─────────────────────────────┤
+//   voice   (הקלטות, 12ה) ─▶ analyser ─────────────┤
+//   bed     (מנגינת רקע מתחת להקלטה) ──────────────┘
 //
 // - צלילים קצרים (תקתוק, נקישת מנעול, הצלחה, טעות, רשרוש) מסונתזים בקוד, בלי קבצים.
 // - לפסקול משתמשים בקובצי השמע של החדר.
@@ -13,7 +15,12 @@ import { assetUrl } from '../config';
 
 const MUTE_STORAGE_KEY = 'escape-room:sound-muted';
 
-const VOLUME = { music: 0.55, ticking: 0.45, sfx: 0.8 };
+const VOLUME = { music: 0.55, ticking: 0.45, sfx: 0.8, voice: 1, bed: 0.22 };
+// כמה נשאר מהפסקול והתקתוק בזמן שהקלטה מתנגנת. 0 = מושתקים לגמרי (ליטושי 12ג-12ה),
+// כי מתחת להקלטה מתנגנת מנגינת הרקע שנבחרה לה, ושתי מוזיקות יחד היו מתנגשות
+const DUCK_LEVEL = 0;
+const BED_FADE_IN = 0.9;    // שניות
+const BED_FADE_OUT = 1.6;
 
 // מתי כל כוכב "נוחת" במסך סיום החדר (שניות). תואם ל-animation-delay ב-StarRating.module.css (+ כ-0.3s עד הנחיתה)
 const STAR_TIMES = [0.8, 1.15, 1.5];
@@ -57,6 +64,9 @@ class AudioEngine {
 
         this.noiseBuffer = null;
         this.fileBuffers = {};      // AudioBuffer לכל קובץ SFX שנטען
+
+        this.voice = null;          // ההקלטה שמתנגנת עכשיו (תיבת נגינה): { source, onEnded }
+        this.voiceBuffers = new Map();
     }
 
     // ---------- אתחול ----------
@@ -71,12 +81,21 @@ class AudioEngine {
         master.connect(this.ctx.destination);
 
         this.buses.master = master;
-        for (const name of ['music', 'ticking', 'sfx']) {
+        // duck: "כפתור עוצמה" נפרד לפסקול ולתקתוק, כך שההנמכה לא מתנגשת עם עוצמת המתח (setTension)
+        const duck = this.ctx.createGain();
+        duck.connect(master);
+        this.buses.duck = duck;
+        for (const name of ['music', 'ticking', 'sfx', 'voice', 'bed']) {
             const bus = this.ctx.createGain();
             bus.gain.value = VOLUME[name];
-            bus.connect(master);
+            bus.connect(name === 'music' || name === 'ticking' ? duck : master);
             this.buses[name] = bus;
         }
+        // מנתח תדרים להקלטות: ממנו נבנים "גלי הקול הזהובים"
+        this.voiceAnalyser = this.ctx.createAnalyser();
+        this.voiceAnalyser.fftSize = 512;           // 256 תדרים ברוחב ~94Hz: מספיק פירוט לטווח של קול אנושי
+        this.voiceAnalyser.smoothingTimeConstant = 0.75;
+        this.voiceAnalyser.connect(this.buses.voice);
         return this.ctx;
     }
 
@@ -221,6 +240,7 @@ class AudioEngine {
             case 'success': this.synthChime(t, [523.25, 659.25, 783.99, 1046.5], 0.5); break;
             case 'wrong': this.synthThud(t); break;
             case 'scrollOpen': this.synthRustle(t); break;
+            case 'objectSlide': this.synthObjectSlide(t); break;   // חפץ עץ / אבן שנגרר (ליטושי 12ג-12ה)
             // המנעול העתיק (שלב 9, ובהמשך גם מנעולי שלב 12)
             case 'keyInsert': this.synthKeyInsert(t); break;
             case 'keyTurn': this.synthKeyTurn(t, 1); break;
@@ -436,6 +456,48 @@ class AudioEngine {
         osc.stop(t + 0.1);
     }
 
+    /**
+     * גרירה של חפץ כבד מעץ או אבן על משטח (ליטושי 12ג-12ה):
+     * 1. רעש נמוך דרך מסנן lowpass, עם "גוף" של עץ (תהודה צרה סביב 210Hz).
+     * 2. "היתקעות והחלקה" (stick-slip): העוצמה קופצת אקראית כל ~28ms, כמו חיכוך לא אחיד.
+     * 3. "טאק" נמוך בסוף, כשהחפץ נעצר במקומו החדש.
+     */
+    synthObjectSlide(t) {
+        const ctx = this.ctx;
+        const duration = 0.75;
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.getNoiseBuffer();
+        const low = ctx.createBiquadFilter();
+        low.type = 'lowpass';
+        low.frequency.setValueAtTime(520, t);
+        low.frequency.linearRampToValueAtTime(950, t + duration * 0.5);
+        low.frequency.linearRampToValueAtTime(420, t + duration);
+        const body = ctx.createBiquadFilter();
+        body.type = 'peaking';
+        body.frequency.value = 210;
+        body.Q.value = 3;
+        body.gain.value = 9;
+        const grit = ctx.createGain();
+        grit.gain.setValueAtTime(0.0001, t);
+        for (let x = 0; x < duration; x += 0.028) {
+            const swell = Math.sin(Math.PI * (x / duration));            // מתחיל ונגמר בעדינות
+            grit.gain.setTargetAtTime((0.25 + Math.random() * 0.55) * swell, t + x, 0.008);
+        }
+        grit.gain.setTargetAtTime(0.0001, t + duration, 0.03);
+        noise.connect(low).connect(body).connect(grit).connect(this.buses.sfx);
+        noise.start(t, Math.random() * 0.2, duration + 0.2);
+
+        const thump = ctx.createOscillator();
+        const tGain = ctx.createGain();
+        thump.type = 'sine';
+        thump.frequency.setValueAtTime(110, t + duration - 0.05);
+        thump.frequency.exponentialRampToValueAtTime(52, t + duration + 0.15);
+        this.envelope(tGain, t + duration - 0.05, 0.45, 0.004, 0.18);
+        thump.connect(tGain).connect(this.buses.sfx);
+        thump.start(t + duration - 0.05);
+        thump.stop(t + duration + 0.3);
+    }
+
     /** רשרוש קלף: כמה "חריקות" רעש קצרות דרך מסנן משתנה */
     synthRustle(t) {
         const ctx = this.ctx;
@@ -454,6 +516,116 @@ class AudioEngine {
         }
     }
 }
+
+// ---------- הקלטות / תיבת נגינה (12ה) ----------
+// קובץ השמע נטען ומפוענח ל-AudioBuffer (fetch + decodeAudioData), ומנוגן דרך מנתח התדרים.
+// בזמן הניגון הפסקול והתקתוק מושתקים בהדרגה (ducking), וחוזרים בהדרגה בסוף.
+// אם נבחרה מנגינת רקע להקלטה, היא מתנגנת במקביל בלולאה, בעוצמה 0.22, עם fade in ו-fade out.
+Object.assign(AudioEngine.prototype, {
+    async loadVoice(url) {
+        const ctx = this.ensureContext();
+        if (!ctx) throw new Error('הדפדפן לא תומך בשמע');
+        if (this.voiceBuffers.has(url)) return this.voiceBuffers.get(url);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('קובץ השמע לא נמצא');
+        const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+        this.voiceBuffers.set(url, buffer);
+        return buffer;
+    },
+
+    duck(on) {
+        if (!this.ctx) return;
+        this.rampGain(this.buses.duck.gain, on ? DUCK_LEVEL : 1, on ? 0.4 : 1.2);
+    },
+
+    /** מנגינת הרקע מתחת להקלטה: לולאה שנכנסת בהדרגה */
+    startBed(buffer) {
+        this.stopBed(0);
+        if (!buffer) return;
+        const ctx = this.ctx;
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(1, ctx.currentTime + BED_FADE_IN);
+        source.connect(gain).connect(this.buses.bed);
+        source.start();
+        this.bed = { source, gain };
+    },
+
+    /** מנגינת הרקע יוצאת בהדרגה ונעצרת */
+    stopBed(fadeSeconds = BED_FADE_OUT) {
+        const bed = this.bed;
+        if (!bed) return;
+        this.bed = null;
+        const now = this.ctx.currentTime;
+        bed.gain.gain.cancelScheduledValues(now);
+        bed.gain.gain.setValueAtTime(bed.gain.gain.value, now);
+        bed.gain.gain.linearRampToValueAtTime(0.0001, now + Math.max(0.02, fadeSeconds));
+        try { bed.source.stop(now + Math.max(0.02, fadeSeconds) + 0.05); } catch { /* כבר נעצר */ }
+    },
+
+    /**
+     * מנגן הקלטה. onEnded נקרא כשהיא נגמרת (לא כשעוצרים אותה ידנית). מחזיר את משך ההקלטה בשניות.
+     * bed: AudioBuffer של מנגינת רקע (אופציונלי) שתתנגן מתחת להקלטה
+     */
+    playVoice(buffer, { onEnded, bed } = {}) {
+        const ctx = this.ensureContext();
+        if (!ctx || !buffer) return 0;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        this.stopVoice();
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(this.voiceAnalyser);
+        const voice = { source, onEnded };
+        source.onended = () => {
+            if (this.voice !== voice) return;
+            this.voice = null;
+            this.stopBed();
+            this.duck(false);
+            voice.onEnded?.();
+        };
+        this.voice = voice;
+        this.duck(true);
+        this.startBed(bed);
+        // ההקלטה נכנסת אחרי שהפסקול כבר ירד ומנגינת הרקע התחילה להיכנס
+        source.start(ctx.currentTime + (bed ? 0.35 : 0.1));
+        return buffer.duration;
+    },
+
+    stopVoice() {
+        const voice = this.voice;
+        if (!voice) return;
+        this.voice = null;
+        try { voice.source.stop(); } catch { /* כבר נעצר */ }
+        voice.source.disconnect();
+        this.stopBed(0.6);
+        this.duck(false);
+    },
+
+    /**
+     * עוצמה (0–1) לכל עמודה בגלי הקול, מערך באורך count.
+     * התדרים מחולקים בסולם לוגריתמי בין ~90Hz ל-~5kHz (הטווח של קול ומנגינות), כי רוב האנרגיה בתדרים הנמוכים.
+     * חצי מהעמודות מחושבות, והחצי השני הוא תמונת מראה, כך שהגל "יוצא מהמרכז".
+     */
+    voiceLevels(count) {
+        if (!this.voiceAnalyser) return new Array(count).fill(0);
+        const data = new Uint8Array(this.voiceAnalyser.frequencyBinCount);
+        this.voiceAnalyser.getByteFrequencyData(data);
+        const half = Math.ceil(count / 2);
+        const lo = 1, hi = 56;
+        const side = Array.from({ length: half }, (_, i) => {
+            const from = Math.floor(lo * Math.pow(hi / lo, i / half));
+            const to = Math.max(from + 1, Math.floor(lo * Math.pow(hi / lo, (i + 1) / half)));
+            let peak = 0;
+            for (let b = from; b < to && b < data.length; b++) peak = Math.max(peak, data[b]);
+            return Math.min(1, (peak / 255) * (1 + i / half * 0.6));   // הגברה קטנה לתדרים הגבוהים, שחלשים יותר
+        });
+        const levels = [...side.slice().reverse(), ...side];
+        return levels.slice(0, count);
+    }
+});
 
 const audioEngine = new AudioEngine();
 export default audioEngine;

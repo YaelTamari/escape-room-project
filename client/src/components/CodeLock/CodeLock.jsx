@@ -14,14 +14,15 @@ const DUST = Array.from({ length: 14 }, (_, i) => i);
  * symbolSet: 'digits' | 'letters' | 'symbols' · length: 3–6
  * value:     הקוד הנוכחי (מערך סמלים). בגלילים תמיד באורך מלא, בחוגה נבנה סמל אחרי סמל
  * onChange(value) · onTurn(): נקרא בכל סיבוב (לצליל נקישה)
- * status:    'idle' | 'opening' (הקשת עולה, זוהר ואבק זהב) | 'open'
+ * status:    'idle' | 'checking' (המנגנון "בודק": הגלגלות מסתובבות / החוגה מתכיילת) | 'opening' (הקשת עולה, זוהר ואבק זהב) | 'open'
  * shaking:   רטט קוד שגוי. onShakeEnd נקרא בסוף האנימציה, כדי שאפשר יהיה להפעיל אותה שוב
  * disabled:  לא ניתן לסובב (למשל בזמן בדיקה בשרת או בנעילה)
  */
 const CodeLock = ({ variant = 'cylinder', symbolSet = 'digits', length = 4, value, onChange, onTurn, status = 'idle', shaking = false, onShakeEnd, disabled = false }) => {
     const gradientId = `codelock-shackle-${useId().replace(/:/g, '')}`;
     const symbols = SYMBOL_SETS[symbolSet] || SYMBOL_SETS.digits;
-    const locked = status === 'idle';
+    const checking = status === 'checking';
+    const locked = status === 'idle' || checking;
 
     const stepWheel = (index, delta) => {
         const current = symbols.indexOf(value[index]);
@@ -60,7 +61,7 @@ const CodeLock = ({ variant = 'cylinder', symbolSet = 'digits', length = 4, valu
             {/* גוף המנעול: זהב מוברש עם קצה משופע. בפנים: הגלגלות או החוגה */}
             <div className={styles.body}>
                 {variant === 'compass' ? (
-                    <CompassDial symbols={symbols} value={value} length={length} onChange={onChange} onTurn={onTurn} disabled={disabled || !locked} direction={codeDirection(symbolSet)} />
+                    <CompassDial symbols={symbols} value={value} length={length} onChange={onChange} onTurn={onTurn} disabled={disabled || checking || !locked} checking={checking} direction={codeDirection(symbolSet)} />
                 ) : (
                     <div className={styles.wheels} dir={codeDirection(symbolSet)}>
                         {value.map((symbol, i) => (
@@ -71,7 +72,8 @@ const CodeLock = ({ variant = 'cylinder', symbolSet = 'digits', length = 4, valu
                                 symbols={symbols}
                                 current={symbol}
                                 onStep={(delta) => stepWheel(i, delta)}
-                                disabled={disabled || !locked}
+                                disabled={disabled || checking || !locked}
+                                checking={checking}
                             />
                         ))}
                     </div>

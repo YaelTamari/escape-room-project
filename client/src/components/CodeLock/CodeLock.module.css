@@ -166,6 +166,20 @@
     to { transform: translateY(-31px); }
 }
 
+/* === אנימציית בדיקה (ליטושי 12ג-12ה): הגלגל מסתובב מהר ונעצר על הסמל שהוזן ===
+   הרצועה מתחילה כשהסמל שהוזן במרכז (-31px), וגוללת שני סיבובים מלאים עד אותו סמל (--spin-end).
+   ההאטה בסוף (cubic-bezier) ותנודה קטנה מעבר לנקודה נותנות תחושה של גלגל מתכת כבד */
+.spinStrip {
+    animation: wheelSpin var(--spin-duration, 0.9s) cubic-bezier(0.18, 0.7, 0.25, 1.03) forwards;
+}
+
+@keyframes wheelSpin {
+    0% { transform: translateY(-31px); filter: blur(0); }
+    15% { filter: blur(1.6px); }
+    80% { filter: blur(0.6px); }
+    100% { transform: translateY(var(--spin-end)); filter: blur(0); }
+}
+
 /* === הסמלים עצמם === */
 .glyphText {
     font-family: 'Bona Nova', 'Frank Ruhl Libre', serif;
@@ -231,6 +245,16 @@
     transform-origin: 100px 100px;
     transform: rotate(var(--dial-rotation));
     transition: transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* סיבוב כיול: שני סיבובים מלאים מהזווית הנוכחית בחזרה אליה (720° = אותה זווית בדיוק) */
+.dialCalibrating {
+    animation: dialCalibrate 1.15s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+@keyframes dialCalibrate {
+    0% { transform: rotate(var(--dial-rotation)); }
+    100% { transform: rotate(calc(var(--dial-rotation) + 720deg)); }
 }
 
 .dialFace {
@@ -480,6 +504,7 @@
 @media (prefers-reduced-motion: reduce) {
     .rollFromBelow, .rollFromAbove, .shaking { animation: none; }
     .dialRotor { transition: none; }
+    .spinStrip, .dialCalibrating { animation: none; }
     .status_opening .shackle { animation: none; transform: translateY(var(--shackle-rest)); }
     .status_opening .body, .status_opening .halo { animation: none; }
     .mote, .spark { animation: none; opacity: 0; }

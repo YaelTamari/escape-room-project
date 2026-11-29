@@ -64,7 +64,14 @@ const RoomElement = {
              WHERE u.user_id = ? AND e.room_id = ? ${stageFilter}`,
             params
         );
-        return result.affectedRows;
+        // אותו דבר לתחנות במפות (חפצים שהוזזו ותחנות נעולות שנפתחו)
+        const [stations] = await db.query(
+            `DELETE u FROM element_station_reveals u
+             JOIN room_elements e ON e.id = u.element_id
+             WHERE u.user_id = ? AND e.room_id = ? ${stageFilter}`,
+            params
+        );
+        return result.affectedRows + stations.affectedRows;
     },
 
     delete: async (id) => {
@@ -76,15 +83,26 @@ const RoomElement = {
     // משחק (שלב 12ב): פתיחת מנעולים
     // ---------------------------------------------------------------------
 
-    isUnlocked: async (conn, userId, elementId) => {
-        const [[row]] = await conn.query(
-            'SELECT 1 AS ok FROM element_unlocks WHERE user_id = ? AND element_id = ?',
-            [userId, elementId]
-        );
+    // stationId (12ג+12ד): תחנה במפה. בלי stationId — מנעול רגיל (element_unlocks)
+    isUnlocked: async (conn, userId, elementId, stationId = '') => {
+        const [[row]] = stationId
+            ? await conn.query(
+                'SELECT 1 AS ok FROM element_station_reveals WHERE user_id = ? AND element_id = ? AND station_id = ?',
+                [userId, elementId, stationId])
+            : await conn.query(
+                'SELECT 1 AS ok FROM element_unlocks WHERE user_id = ? AND element_id = ?',
+                [userId, elementId]);
         return !!row;
     },
 
-    markUnlocked: async (conn, userId, elementId) => {
+    markUnlocked: async (conn, userId, elementId, stationId = '') => {
+        if (stationId) {
+            await conn.query(
+                'INSERT IGNORE INTO element_station_reveals (user_id, element_id, station_id) VALUES (?, ?, ?)',
+                [userId, elementId, stationId]
+            );
+            return;
+        }
         await conn.query(
             'INSERT IGNORE INTO element_unlocks (user_id, element_id) VALUES (?, ?)',
             [userId, elementId]
@@ -92,23 +110,29 @@ const RoomElement = {
     },
 
     // ניסיונות שגויים בחלון הזמן האחרון. השעון הוא של ה-DB (כמו בניסיונות השלבים)
-    recentFailures: async (conn, userId, elementId, windowSeconds) => {
+    recentFailures: async (conn, userId, elementId, windowSeconds, stationId = '') => {
         const [[row]] = await conn.query(
             `SELECT COUNT(*) AS failures,
                     TIMESTAMPDIFF(MICROSECOND, MAX(attempted_at), NOW(3)) DIV 1000 AS since_last_ms
              FROM element_attempts
-             WHERE user_id = ? AND element_id = ? AND success = 0
+             WHERE user_id = ? AND element_id = ? AND station_id = ? AND success = 0
                AND attempted_at > NOW(3) - INTERVAL ? SECOND`,
-            [userId, elementId, windowSeconds]
+            [userId, elementId, stationId, windowSeconds]
         );
         return { failures: Number(row.failures), sinceLastMs: row.since_last_ms === null ? null : Number(row.since_last_ms) };
     },
 
-    logAttempt: async (conn, userId, elementId, success) => {
+    logAttempt: async (conn, userId, elementId, success, stationId = '') => {
         await conn.query(
-            'INSERT INTO element_attempts (user_id, element_id, success) VALUES (?, ?, ?)',
-            [userId, elementId, success ? 1 : 0]
+            'INSERT INTO element_attempts (user_id, element_id, station_id, success) VALUES (?, ?, ?, ?)',
+            [userId, elementId, stationId, success ? 1 : 0]
         );
+    },
+
+    getAsset: async (assetId) => {
+        if (!assetId) return null;
+        const [[row]] = await db.query('SELECT id, type, file_url, category FROM assets WHERE id = ?', [assetId]);
+        return row || null;
     },
 
     getAssetUrl: async (assetId) => {

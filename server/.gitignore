@@ -12,3 +12,7 @@ node_modules/
 # תמונות שמנהלים מעלים מהאתר (תוכן משתמשים, לא קוד)
 public/assets/images/uploads/*
 !public/assets/images/uploads/.gitkeep
+
+# קבצים שמנהלים מעלים (12ג+12ד, 12ה): מפות והקלטות. תוכן משתמשים, לא נכנס ל-Git
+public/assets/maps/uploads/
+public/assets/audio/uploads/

@@ -2,12 +2,14 @@ import React, { useState, useEffect, useContext, useRef, useCallback } from 'rea
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
     enterRoom, submitPlayerAnswer, finishPlayerRoom, requestHint,
-    startStage, reportStageTimeout, pauseStage, relockStage
+    startStage, reportStageTimeout, pauseStage, relockStage, unlockElement, openElement
 } from '../../api/gameApi';
 import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
 import ScrollPopup from '../../components/ScrollPopup/ScrollPopup';
 import LockPuzzleDialog from '../../components/LockPuzzle/LockPuzzleDialog';
+import TreasureMap from '../../components/TreasureMap/TreasureMap';
+import SoundPlayer from '../../components/SoundPlayer/SoundPlayer';
 import AntiqueLock from '../../components/AntiqueLock/AntiqueLock';
 import StageTimer from '../../components/StageTimer/StageTimer';
 import StageTrack from '../../components/StageTrack/StageTrack';
@@ -56,6 +58,8 @@ const PlayRoom = () => {
     const [modalConfig, setModalConfig] = useState(null);
     const [openScroll, setOpenScroll] = useState(null);
     const [openLock, setOpenLock] = useState(null);      // שלב 12: מנעול קודן פתוח בחלון
+    const [openMapId, setOpenMapId] = useState(null);    // 12ג+12ד: מפה אינטראקטיבית פתוחה
+    const [openSound, setOpenSound] = useState(null);    // 12ה: תיבת נגינה שמתנגנת { key, title, url }
 
     // --- השלב הנוכחי ---
     // stageStatus: idle → starting → playing → success | failed   (או error)
@@ -297,7 +301,7 @@ const PlayRoom = () => {
                 setGameData(prev => ({
                     ...prev,
                     elements: prev.elements.map(el => (
-                        !el.question_id || el.question_id === question.id ? { ...el, unlocked: false } : el
+                        !el.question_id || el.question_id === question.id ? { ...el, unlocked: false, opened: {} } : el
                     ))
                 }));
             } catch { /* אם הנעילה נכשלה, השלב עדיין מתחיל מחדש */ }
@@ -402,9 +406,29 @@ const PlayRoom = () => {
         }));
     };
 
+    // תחנה במפה שהוזזה או נפתחה: נשמרת עד סוף הסיבוב, כך שסגירה ופתיחה של המפה לא מחזירות אותה
+    const markStationOpened = (elementId, stationId, data) => {
+        setGameData(prev => ({
+            ...prev,
+            elements: prev.elements.map(el => (
+                el.id === elementId ? { ...el, opened: { ...(el.opened || {}), [stationId]: data } } : el
+            ))
+        }));
+    };
+
     const handleElementClick = (element) => {
         if (element.element_type === 'lock') {
             setOpenLock(element);
+            return;
+        }
+        if (element.element_type === 'map') {
+            playSfx('scrollOpen');
+            setOpenMapId(element.id);
+            return;
+        }
+        if (element.element_type === 'audio') {
+            const cfg = typeof element.config === 'string' ? JSON.parse(element.config) : element.config || {};
+            setOpenSound({ key: `${element.id}-${Date.now()}`, title: cfg.title || element.button_label, url: cfg.url, bedUrl: cfg.bed_url });
             return;
         }
         if (element.element_type === 'scroll') {
@@ -507,7 +531,7 @@ const PlayRoom = () => {
                                                 <AntiqueLock state={el.unlocked ? 'open' : 'locked'} size="sm" />
                                             </span>
                                         ) : (
-                                            <span>{el.element_type === 'scroll' ? '📜' : '🗺️'}</span>
+                                            <span>{{ scroll: '📜', map: '🗺️', audio: '🎵' }[el.element_type] || '🖼️'}</span>
                                         )}
                                         {el.button_label}
                                     </div>
@@ -660,18 +684,41 @@ const PlayRoom = () => {
                 />
             )}
 
+            {openMapId && gameData.elements.some(el => el.id === openMapId) && (
+                <TreasureMap
+                    key={openMapId}
+                    element={gameData.elements.find(el => el.id === openMapId)}
+                    opened={gameData.elements.find(el => el.id === openMapId).opened || {}}
+                    onOpened={(stationId, data) => markStationOpened(openMapId, stationId, data)}
+                    onRevealScroll={({ title, text }) => {
+                        playSfx('scrollOpen');
+                        setOpenScroll({ key: `map-${openMapId}-${Date.now()}`, title, text });
+                    }}
+                    playSfx={playSfx}
+                    onClose={() => setOpenMapId(null)}
+                />
+            )}
+
             {openLock && (
                 <LockPuzzleDialog
                     key={openLock.id}
-                    element={gameData.elements.find(el => el.id === openLock.id) || openLock}
+                    title={openLock.button_label}
+                    config={openLock.config}
+                    unlocked={!!gameData.elements.find(el => el.id === openLock.id)?.unlocked}
+                    unlock={(code) => unlockElement(openLock.id, code)}
+                    open={() => openElement(openLock.id)}
                     playSfx={playSfx}
-                    onUnlocked={markElementUnlocked}
+                    onUnlocked={() => markElementUnlocked(openLock.id)}
                     onRevealScroll={({ title, text }) => {
                         playSfx('scrollOpen');
                         setOpenScroll({ key: `lock-${openLock.id}-${Date.now()}`, title, text });
                     }}
                     onClose={() => setOpenLock(null)}
                 />
+            )}
+
+            {openSound && (
+                <SoundPlayer key={openSound.key} title={openSound.title} url={openSound.url} bedUrl={openSound.bedUrl} onClose={() => setOpenSound(null)} />
             )}
 
             {openScroll && (

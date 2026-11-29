@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import BrushText from './BrushText';
+import ParchmentSurface from '../Parchment/ParchmentSurface';
 import styles from './ScrollPopup.module.css';
 
 // סף אורך הטקסט שקובע את גודל הפונט ואת היישור
@@ -95,12 +96,8 @@ const ScrollPopup = ({ title, text, onClose }) => {
             className={`${styles.overlay} ${isClosing ? styles.overlayClosing : ''}`}
             onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose(); }}
         >
-            {/* פילטר ה-SVG שיוצר קצוות קרועים בכל ארבעת הצדדים של הקלף */}
+            {/* הקלף הקרוע עצמו נמצא ב-ParchmentSurface (משותף למגילה ולמפה). כאן נשאר רק חספוס הדיו */}
             <svg className={styles.svgDefs} aria-hidden="true" focusable="false">
-                <filter id="scroll-torn-edges" x="-6%" y="-6%" width="112%" height="112%">
-                    <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" seed="7" result="noise" />
-                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
-                </filter>
                 {/* חספוס עדין של קצוות האותיות: דיו שהתפשט מעט בסיבי הקלף (הוגבר מעט ל-1.2 בשביל מראה המכחול) */}
                 <filter id="scroll-ink-rough" x="-2%" y="-2%" width="104%" height="104%">
                     <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="3" result="fibers" />
@@ -114,7 +111,7 @@ const ScrollPopup = ({ title, text, onClose }) => {
                 aria-labelledby={titleId}
                 className={`${styles.scroll} ${isClosing ? styles.scrollClosing : ''}`}
             >
-                <div className={styles.paper} onAnimationEnd={handlePaperAnimationEnd}>
+                <ParchmentSurface className={styles.paper} onAnimationEnd={handlePaperAnimationEnd}>
                     <h2 id={titleId} className={styles.title}>{title || 'מגילה עתיקה'}</h2>
                     <div className={styles.ornament} aria-hidden="true">❦ ✦ ❦</div>
 
@@ -138,7 +135,7 @@ const ScrollPopup = ({ title, text, onClose }) => {
                         <span className={styles.sealRing} aria-hidden="true" />
                         <span className={styles.sealWord} aria-hidden="true">סגור</span>
                     </button>
-                </div>
+                </ParchmentSurface>
             </div>
         </div>
     );

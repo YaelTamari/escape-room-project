@@ -21,7 +21,8 @@ const angleOf = (rect, x, y) => {
  *
  * value: הסמלים שנקבעו עד עכשיו · length: כמה סמלים בקוד · onChange(value) · onTurn(): לצליל נקישה
  */
-const CompassDial = ({ symbols, value, length, onChange, onTurn, disabled, direction = 'ltr' }) => {
+// checking: בזמן בדיקת הקוד בשרת החוגה עושה "סיבוב כיול" מהיר (שני סיבובים מלאים) וחוזרת לאותה זווית
+const CompassDial = ({ symbols, value, length, onChange, onTurn, disabled, checking = false, direction = 'ltr' }) => {
     const n = symbols.length;
     const step = 360 / n;
     // הסיבוב נשמר כמספר מצטבר (ולא 0–360), כדי שהחוגה לא "תסתובב אחורה" כשעוברים מ-350 ל-0
@@ -102,7 +103,7 @@ const CompassDial = ({ symbols, value, length, onChange, onTurn, disabled, direc
                     <path className={styles.dialPointer} d="M100 1 L108 14 L92 14 Z" />
 
                     {/* החלק המסתובב: פני החוגה, שנתות, סמלים ושושנת רוחות גיאומטרית */}
-                    <g className={styles.dialRotor}>
+                    <g className={`${styles.dialRotor} ${checking ? styles.dialCalibrating : ''}`}>
                         <circle className={styles.dialFace} cx={CENTER} cy={CENTER} r="90" />
                         <circle className={styles.dialInnerRing} cx={CENTER} cy={CENTER} r="56" />
                         {symbols.map((symbol, i) => (

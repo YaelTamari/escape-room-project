@@ -1,0 +1,320 @@
+/* TreasureMap.module.css — המפה האינטראקטיבית: קלף חרוך, נוף, שביל ותחנות */
+
+/* הפונט העתיק של התוויות, הקוד החרוט והכיתוב ליד X (שורה אחת להחלפה) */
+.canvas { --map-ancient-font: 'Suez One', 'Frank Ruhl Libre', serif; }
+
+.defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}
+
+/* === חלון המפה (באותה שכבה כמו המגילה, כך שמגילה שנפתחת מהמפה מופיעה מעליה) === */
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 14px;
+    direction: rtl;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(6px);
+    animation: fadeIn 0.3s ease both;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.dialog {
+    /* גם לפי הגובה: המפה (4:3) + כותרת ושוליים נכנסים במסך נמוך בלי גלילה */
+    width: min(900px, 100%, calc((100vh - 150px) * 4 / 3 + 70px));
+    max-height: 100%;
+    overflow-y: auto;
+    filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.6));
+}
+
+/* הקלף נפרש מלמעלה למטה, באותה תנועה כמו המגילה */
+.sheet {
+    padding: 26px clamp(16px, 3.5vw, 34px) 14px;
+    animation: unroll 0.85s cubic-bezier(0.22, 0.9, 0.3, 1) both;   /* UNROLL ב-TreasureMap.jsx */
+}
+
+@keyframes unroll {
+    from { clip-path: inset(-30px -30px 100% -30px); }
+    to { clip-path: inset(-30px -30px -30px -30px); }
+}
+
+.title {
+    margin: 0 0 12px;
+    text-align: center;
+    font-family: 'Bona Nova', 'Frank Ruhl Libre', serif;
+    font-size: clamp(20px, 3vw, 28px);
+    color: #4a220a;
+    mix-blend-mode: multiply;
+}
+
+.close {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    z-index: 5;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(74, 34, 10, 0.5);
+    background: rgba(242, 226, 192, 0.6);
+    color: #4a220a;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.close:hover,
+.close:focus-visible { background: #4a220a; color: #f2e2c0; outline: none; }
+
+.message {
+    min-height: 1.4em;
+    margin: 8px 0 0;
+    text-align: center;
+    color: #7a1d0e;
+    font-size: 14px;
+}
+
+/* =====================================================================
+   שטח המפה (MapCanvas): יחס קבוע 4:3, כך שמיקום באחוזים "נופל" על אותה נקודה בכל מסך
+   ===================================================================== */
+.canvas {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    container-type: inline-size;       /* יחידות cqi: התוויות גדלות יחד עם המפה */
+    border-radius: 4px;
+    user-select: none;
+}
+
+.layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* מפת הרקע (מובנית או שהועלתה): דף חרוך וקרוע שמונח על הקלף.
+   הקצוות נקרעים באותו פילטר של המגילה (מוגדר ב-ParchmentSurface), והשוליים נשרפים בצל פנימי */
+.chart {
+    background-image: var(--map-photo);
+    background-size: cover;
+    background-position: center;
+    border-radius: 4px;
+    filter: url(#parchment-torn-edges) sepia(0.12);
+    box-shadow:
+        inset 0 0 0 2px rgba(28, 12, 3, 0.85),
+        inset 0 0 6px 4px rgba(45, 20, 5, 0.7),
+        inset 0 0 22px 10px rgba(92, 52, 18, 0.55),
+        inset 0 0 48px 8px rgba(140, 85, 30, 0.3);
+}
+
+.pathLayer { pointer-events: none; mix-blend-mode: multiply; }
+
+/* השביל המקווקו בדיו. vector-effect שומר על עובי ומקווקו קבועים בפיקסלים */
+.trail {
+    fill: none;
+    stroke: rgba(46, 28, 16, 0.8);
+    stroke-width: 2.4;
+    stroke-dasharray: 7 6;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+/* "המכחול" שחושף את השביל: קו מלא במסכה שנמשך מההתחלה לסוף (pathLength=1) */
+.pathMask {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 6;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    /* מתחיל רק אחרי שכל האייקונים הופיעו (--path-delay מחושב ב-TreasureMap לפי מספר התחנות) */
+    animation: drawPath 2.2s ease-in-out var(--path-delay, 0.7s) forwards;
+}
+
+@keyframes drawPath { to { stroke-dashoffset: 0; } }
+
+/* בעורך: פס שקוף ורחב לאורך כל קטע, שתופס לחיצה כפולה (מוסיף נקודת עיקול) */
+.hitLayer { z-index: 1; pointer-events: none; }
+
+.hitPath {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 14;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    pointer-events: stroke;
+    cursor: copy;
+}
+
+.hitPath:hover { stroke: rgba(122, 29, 14, 0.12); }
+
+/* =====================================================================
+   מיקום על המפה (MapPin): מרכז ב-(--x, --y), רוחב --size מרוחב המפה.
+   המירכוז נעשה ב-translate (תכונה נפרדת), כך ש-transform פנוי להזזת החפץ
+   ===================================================================== */
+.pin {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--size);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+}
+
+/* תחנה: האייקון מוצג חד ובצבעים המקוריים. ההצללה הרכה נמצאת על האייקון עצמו (MapArt.module.css) */
+.station {
+    z-index: 2;
+    padding: 0;
+    border: 0;
+    background: none;
+    transition: transform 0.9s cubic-bezier(0.25, 0.8, 0.25, 1), filter 0.9s ease;
+}
+
+.interactive { cursor: pointer; }
+.interactive:disabled { cursor: default; }
+
+.interactive:focus-visible {
+    outline: 2px dashed rgba(122, 29, 14, 0.8);
+    outline-offset: 3px;
+}
+
+/* סדר הכניסה: כל אייקון "נוחת" על הקלף בתורו (--enter-delay), אחרי שהקלף נפרש.
+   משתמשים ב-scale ו-opacity (ולא ב-transform), כדי לא להתנגש בהזזת החפץ (moved_*) */
+.enter { animation: stationEnter 0.5s cubic-bezier(0.25, 1.4, 0.5, 1) var(--enter-delay, 0s) both; }
+
+@keyframes stationEnter {
+    0% { opacity: 0; scale: 0.4; }
+    70% { opacity: 1; }
+    100% { opacity: 1; scale: 1; }
+}
+
+/* ריחוף על תחנה אינטראקטיבית: הילת זהב סביב האיור עצמו, וקפיצה קטנה עם רעד.
+   הקפיצה על התמונה (ולא על הכפתור), כדי שלא תדרוס את אנימציית הכניסה */
+.interactive:hover:not(:disabled) img,
+.interactive:focus-visible img {
+    filter: drop-shadow(0 0 4px rgba(255, 214, 120, 0.95)) drop-shadow(0 0 10px rgba(255, 190, 80, 0.6)) drop-shadow(0 3px 3px rgba(40, 20, 5, 0.35));
+    animation: hopWiggle 0.55s ease-out;
+}
+
+@keyframes hopWiggle {
+    0% { translate: 0 0; transform: rotate(0deg); }
+    30% { translate: 0 -9%; transform: rotate(-5deg); }
+    55% { translate: 0 0; transform: rotate(4deg); }
+    75% { transform: rotate(-2deg); }
+    100% { translate: 0 0; transform: rotate(0deg); }
+}
+
+/* הילת זהב עדינה בריחוף (אלמנט נפרד מאחורי האייקון) */
+.halo {
+    z-index: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 214, 130, 0.75), rgba(255, 200, 90, 0) 65%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.interactive:hover:not(:disabled) + .halo,
+.interactive:focus-visible + .halo { opacity: 1; }
+
+/* חפץ זז: מחליק לכיוון שנבחר, מסתובב מעט, והצל שלו מתרחק ומתרכך (כאילו הורם ונגרר) */
+.moved_right { transform: translateX(95%) rotate(9deg); }
+.moved_left { transform: translateX(-95%) rotate(-9deg); }
+.moved_up { transform: translateY(-85%) rotate(-5deg); }
+.moved_down { transform: translateY(85%) rotate(5deg); }
+
+.moved_right,
+.moved_left,
+.moved_up,
+.moved_down { filter: drop-shadow(5px 8px 5px rgba(46, 28, 16, 0.35)); }
+
+.noAnim { transition: none; }
+
+
+/* === תוויות בכתב יד === */
+.labelPin {
+    z-index: 2;
+    aspect-ratio: auto;
+    pointer-events: none;
+    text-align: center;
+    mix-blend-mode: multiply;
+}
+
+.label {
+    display: inline-block;
+    font-family: var(--map-ancient-font);
+    font-size: clamp(10px, 2.1cqi, 17px);
+    line-height: 1.15;
+    color: rgba(46, 24, 10, 0.92);
+}
+
+/* === מה שמתחת לחפץ זז === */
+.under {
+    z-index: 1;
+    animation: inkIn 0.9s ease 0.35s both;
+}
+
+@keyframes inkIn {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.underButton {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.underButton:hover,
+.underButton:focus-visible {
+    outline: 2px dashed rgba(122, 29, 14, 0.7);
+    outline-offset: 2px;
+}
+
+.underNote {
+    position: absolute;
+    /* מתחת לתווית של התחנה (שנשארת במקומה המקורי), כדי שלא יעלו זה על זה */
+    top: calc(100% + 2.2em);
+    left: 50%;
+    translate: -50% 0;
+    white-space: nowrap;
+    font-family: var(--map-ancient-font);
+    font-size: clamp(10px, 2cqi, 16px);
+    color: #6e1f10;
+    mix-blend-mode: multiply;
+}
+
+/* קוד חרוט: רק ספרות חומות-ספיה דהויות בכתב עתיק, שנטמעות במפה (בלי לוח או מסגרת) */
+.engravedPin {
+    aspect-ratio: auto;
+    display: flex;
+    justify-content: center;
+}
+
+.engraved {
+    font-family: var(--map-ancient-font);
+    font-size: clamp(14px, 3.4cqi, 28px);
+    letter-spacing: 0.12em;
+    /* מרכז האות בהיר יותר מהשוליים החרוכים: נראה צרוב ולא מודפס */
+    color: rgba(110, 66, 30, 0.82);
+    filter: url(#engraved-ink);
+    mix-blend-mode: multiply;
+    text-align: center;
+    white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sheet, .under, .overlay, .enter { animation: none; }
+    .interactive:hover:not(:disabled) img { animation: none; }
+    .pathMask { animation: none; stroke-dashoffset: 0; }
+    .station { transition: none; }
+}

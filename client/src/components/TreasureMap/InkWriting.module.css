@@ -1,0 +1,25 @@
+/* InkWriting.module.css — כתיבה מהירה אות-אחר-אות בדיו */
+
+.writing {
+    /* white-space נקבע מבחוץ (קוד חרוט: pre-line, כיתוב ליד X: nowrap) */
+    unicode-bidi: plaintext;
+    /* הרווח של Suez One צר מאוד (כ-3px), ולכן מילים נראו מחוברות */
+    word-spacing: 0.22em;
+}
+
+/* כל אות: מופיעה בבת אחת עם "טיפת דיו" קטנה — מעט גדולה ומטושטשת, ומתייצבת */
+.letter,
+.space {
+    animation: inkLetter 0.22s ease-out both;
+    animation-delay: calc(var(--start, 0s) + var(--i, 0) * var(--step, 0.045s));
+}
+
+@keyframes inkLetter {
+    0%   { opacity: 0; filter: blur(1.5px); }
+    60%  { opacity: 1; filter: blur(0.3px); }
+    100% { opacity: 1; filter: blur(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .letter, .space { animation: none; }
+}

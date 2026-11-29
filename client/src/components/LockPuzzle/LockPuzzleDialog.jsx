@@ -1,12 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import CodeLock from '../CodeLock/CodeLock';
 import GemStone from '../GemStone/GemStone';
-import { unlockElement, openElement } from '../../api/gameApi';
 import { initialCode, SYMBOL_SET_LABELS, VARIANT_LABELS } from '../../utils/lockSymbols';
 import { assetUrl } from '../../config';
 import styles from './LockPuzzleDialog.module.css';
 
 const OPEN_ANIMATION_MS = 1400;   // הזמן עד שהתוכן נחשף: אחרי שהקשת עלתה והאבק התפזר
+const CHECKING_MS = 1300;         // "המנגנון בודק": הגלגלות / החוגה מסתובבות, במקביל לבקשה לשרת
+
+// נקישות מכניות בזמן הבדיקה: מהירות בהתחלה ומאטות לקראת הסוף, כמו גלגל שנעצר (במילישניות)
+const CHECK_CLICKS = [0, 70, 140, 210, 280, 350, 430, 510, 600, 700, 810, 930, 1070, 1220];
+const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 const parseConfig = (config) => {
     if (!config) return {};
@@ -15,21 +19,25 @@ const parseConfig = (config) => {
 };
 
 /**
- * חלון מנעול הקודן בחדר.
- * element: האלמנט מהשרת (id, button_label, config, unlocked)
+ * חלון מנעול קודן: למנעול רגיל בחדר, וגם לחפץ נעול על המפה (12ג+12ד).
+ * title:    הכותרת (תווית הכפתור / שם התחנה)
+ * config:   { variant, symbolSet, length } (אובייקט או JSON)
+ * hint:     שורת רמז אופציונלית מתחת לכותרת
+ * unlocked: כבר נפתח בסיבוב הזה (התוכן מוצג מיד, בלי קוד)
+ * unlock(code): שולח קוד לשרת ומחזיר { unlocked, reveal, message } · open(): התוכן של מנעול שכבר נפתח
  * playSfx: מנגן צלילים (lockClick בכל סיבוב, wrong בטעות, lockOpen בפתיחה)
- * onUnlocked(id): מעדכן את החדר שהמנעול נפתח (האייקון בצד מתחלף)
+ * onUnlocked(reveal): נקרא בפתיחה מוצלחת (האייקון בחדר / במפה מתחלף)
  * onRevealScroll({ title, text }): תוכן מסוג מגילה נפתח במגילה הנפרשת הרגילה
  * onClose()
  */
-const LockPuzzleDialog = ({ element, playSfx, onUnlocked, onRevealScroll, onClose }) => {
-    const config = parseConfig(element.config);
+const LockPuzzleDialog = ({ title, config: rawConfig, hint = '', unlocked = false, unlock, open, playSfx, onUnlocked, onRevealScroll, onClose }) => {
+    const config = parseConfig(rawConfig);
     const variant = config.variant || 'cylinder';
     const symbolSet = config.symbolSet || 'digits';
     const length = config.length || 4;
 
     const [value, setValue] = useState(() => (variant === 'compass' ? [] : initialCode(symbolSet, length)));
-    const [status, setStatus] = useState(element.unlocked ? 'open' : 'idle');   // idle → checking → opening → open
+    const [status, setStatus] = useState(unlocked ? 'open' : 'idle');   // idle → checking → opening → open
     const [shaking, setShaking] = useState(false);
     const [message, setMessage] = useState('');
     const [lockedFor, setLockedFor] = useState(0);   // שניות עד שהמנגנון משתחרר אחרי 10 ניסיונות
@@ -52,14 +60,14 @@ const LockPuzzleDialog = ({ element, playSfx, onUnlocked, onRevealScroll, onClos
         };
     }, []);
 
-    // מנעול שכבר נפתח: מביאים את התוכן מיד, בלי לבקש קוד שוב
+    // מנעול שכבר נפתח: מביאים את התוכן מיד, בלי לבקש קוד שוב (פעם אחת, בפתיחת החלון)
     useEffect(() => {
-        if (!element.unlocked) return;
-        openElement(element.id)
+        if (!unlocked) return;
+        open()
             .then(res => showReveal(res.reveal))
             .catch(err => setMessage(err?.message || 'לא הצלחנו לפתוח את התוכן.'));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [element.id]);
+    }, []);
 
     // ספירה לאחור של נעילת המנגנון
     useEffect(() => {
@@ -71,7 +79,7 @@ const LockPuzzleDialog = ({ element, playSfx, onUnlocked, onRevealScroll, onClos
     const showReveal = (data) => {
         if (!data) return;
         if (data.type === 'scroll') {
-            onRevealScroll({ title: data.title || element.button_label, text: data.text });
+            onRevealScroll({ title: data.title || title, text: data.text });
             onClose();
             return;
         }
@@ -86,24 +94,15 @@ const LockPuzzleDialog = ({ element, playSfx, onUnlocked, onRevealScroll, onClos
         }
         setStatus('checking');
         setMessage('');
+        CHECK_CLICKS.forEach(ms => timers.current.push(setTimeout(() => playSfx('lockClick'), ms)));
         try {
-            const res = await unlockElement(element.id, value);
-            if (res.unlocked) {
-                setStatus('opening');
-                playSfx('lockOpen');
-                onUnlocked(element.id);
-                timers.current.push(setTimeout(() => {
-                    setStatus('open');
-                    showReveal(res.reveal);
-                }, OPEN_ANIMATION_MS));
-                return;
-            }
-            // קוד שגוי: רטט עדין, צליל עמום, והודעה מהשרת (כמה ניסיונות נותרו)
-            setStatus('idle');
-            setShaking(true);
-            playSfx('wrong');
-            setMessage(res.message);
-            if (variant === 'compass') setValue([]);
+            // הבקשה והאנימציה רצות במקביל. התוצאה מוצגת רק אחרי שהגלגלות חזרו לקוד שהוזן
+            const [res] = await Promise.all([
+                unlock(value).then(r => ({ ok: r }), e => ({ error: e })),
+                wait(CHECKING_MS)
+            ]);
+            if (res.error) throw res.error;
+            return afterCheck(res.ok);
         } catch (err) {
             setStatus('idle');
             if (err?.lockedOut) {
@@ -117,6 +116,26 @@ const LockPuzzleDialog = ({ element, playSfx, onUnlocked, onRevealScroll, onClos
         }
     };
 
+    // התוצאה מהשרת, אחרי שאנימציית הבדיקה הסתיימה
+    const afterCheck = (res) => {
+        if (res.unlocked) {
+            setStatus('opening');
+            playSfx('lockOpen');
+            onUnlocked(res.reveal);
+            timers.current.push(setTimeout(() => {
+                setStatus('open');
+                showReveal(res.reveal);
+            }, OPEN_ANIMATION_MS));
+            return;
+        }
+        // קוד שגוי: רטט עדין, צליל עמום, והודעה מהשרת (כמה ניסיונות נותרו)
+        setStatus('idle');
+        setShaking(true);
+        playSfx('wrong');
+        setMessage(res.message);
+        if (variant === 'compass') setValue([]);
+    };
+
     const busy = status !== 'idle' || lockedFor > 0;
 
     return (
@@ -126,12 +145,13 @@ const LockPuzzleDialog = ({ element, playSfx, onUnlocked, onRevealScroll, onClos
                 <button ref={closeRef} type="button" className={styles.close} onClick={onClose} aria-label="סגירה">×</button>
 
                 <div className={styles.inner}>
-                    <h2 id="lock-dialog-title" className={styles.title}>{element.button_label}</h2>
+                    <h2 id="lock-dialog-title" className={styles.title}>{title}</h2>
                     {status !== 'open' && (
                         <p className={styles.subtitle}>
                             {VARIANT_LABELS[variant]} · {SYMBOL_SET_LABELS[symbolSet]} · {length} סמלים
                         </p>
                     )}
+                    {hint && status !== 'open' && <p className={styles.hint}>💡 {hint}</p>}
 
                     <div className={styles.lockStage}>
                         <CodeLock
@@ -141,7 +161,7 @@ const LockPuzzleDialog = ({ element, playSfx, onUnlocked, onRevealScroll, onClos
                             value={value}
                             onChange={setValue}
                             onTurn={() => playSfx('lockClick')}
-                            status={status === 'checking' ? 'idle' : status}
+                            status={status}
                             shaking={shaking}
                             onShakeEnd={() => setShaking(false)}
                             disabled={busy}
@@ -164,7 +184,7 @@ const LockPuzzleDialog = ({ element, playSfx, onUnlocked, onRevealScroll, onClos
                         <div className={styles.reveal}>
                             {reveal.title && <h3 className={styles.revealTitle}>{reveal.title}</h3>}
                             {reveal.type === 'image' && reveal.imageUrl && (
-                                <img src={assetUrl(reveal.imageUrl)} alt={reveal.title || element.button_label} className={styles.revealImage} />
+                                <img src={assetUrl(reveal.imageUrl)} alt={reveal.title || title} className={styles.revealImage} />
                             )}
                             {reveal.text && <p className={styles.revealText}>{reveal.text}</p>}
                         </div>

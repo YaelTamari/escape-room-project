@@ -171,7 +171,8 @@ const RoomForm = ({ formData, handleChange, handleSubmit, loading, isEdit }) => 
                                     id="timer_minutes"
                                     type="number"
                                     name="timer_minutes"
-                                    min="1"
+                                    step="0.5"
+                                    min="0.5"
                                     max="120"
                                     value={formData.timer_minutes}
                                     onChange={trackChange}

@@ -87,6 +87,15 @@
     padding: 36px 0 8px;            /* מקום לקשת שקופצת גבוה בפתיחה (ליטוש 12) */
 }
 
+/* שורת רמז (חפץ נעול במפה) */
+.hint {
+    margin: 8px auto 0;
+    max-width: 380px;
+    color: #f3d79a;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
 .message {
     min-height: 1.5em;
     margin: 6px 0 10px;

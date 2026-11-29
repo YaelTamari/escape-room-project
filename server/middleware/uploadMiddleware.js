@@ -40,3 +40,56 @@ export const uploadSingleImage = (fieldName) => (req, res, next) => {
         next(err);
     });
 };
+
+
+// ---------------------------------------------------------------------
+// שמע (12ה): MP3 / WAV / OGG / M4A, וגם WEBM — הפורמט שבו Chrome שומר הקלטה מהמיקרופון.
+// גם כאן בודקים חתימה בינארית, כי ה-MIME שהדפדפן שולח לא מחייב.
+// ---------------------------------------------------------------------
+export const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10MB
+
+const isMp3 = (b) => b.toString('ascii', 0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0);
+const isWav = (b) => b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WAVE';
+const isOgg = (b) => b.toString('ascii', 0, 4) === 'OggS';
+const isMp4 = (b) => b.toString('ascii', 4, 8) === 'ftyp';               // m4a / mp4 (הקלטה בספארי)
+const isWebm = (b) => b.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+
+// לפי התוכן עצמו (ולא לפי ה-MIME) קובעים את הסוג ואת הסיומת
+export const detectAudio = (b) => {
+    if (!b || b.length < 12) return null;
+    if (isWav(b)) return 'wav';
+    if (isOgg(b)) return 'ogg';
+    if (isMp4(b)) return 'm4a';
+    if (isWebm(b)) return 'webm';
+    if (isMp3(b)) return 'mp3';
+    return null;
+};
+
+const INVALID_AUDIO_MESSAGE = 'אפשר להעלות רק קובצי שמע MP3, WAV, OGG או M4A';
+
+const audioUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_AUDIO_BYTES, files: 1 },
+    fileFilter: (req, file, cb) => {
+        if (!/^(audio|video)\//.test(file.mimetype) && file.mimetype !== 'application/octet-stream') {
+            return cb(new multer.MulterError('LIMIT_UNEXPECTED_FILE', INVALID_AUDIO_MESSAGE));
+        }
+        cb(null, true);
+    }
+});
+
+const AUDIO_MESSAGES = {
+    LIMIT_FILE_SIZE: 'קובץ השמע גדול מדי (מקסימום 10MB)',
+    LIMIT_FILE_COUNT: 'אפשר להעלות קובץ אחד בכל פעם',
+    LIMIT_UNEXPECTED_FILE: INVALID_AUDIO_MESSAGE
+};
+
+export const uploadSingleAudio = (fieldName) => (req, res, next) => {
+    audioUpload.single(fieldName)(req, res, (err) => {
+        if (!err) return next();
+        if (err instanceof multer.MulterError) {
+            return res.status(400).json({ success: false, message: AUDIO_MESSAGES[err.code] || 'שגיאה בהעלאת הקובץ' });
+        }
+        next(err);
+    });
+};
