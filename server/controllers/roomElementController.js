@@ -1,9 +1,17 @@
 import { sendServerError } from '../utils/httpErrors.js';
 import RoomElement from '../models/roomElementModel.js';
 import { validateLockInput } from '../services/lockRules.js';
+import { validateMapInput, validateAudioInput } from '../services/mapRules.js';
 
-// סוגים שאפשר ליצור היום. השאר (movable, map, audio) יתווספו בתתי-השלבים הבאים של שלב 12
-const CREATABLE_TYPES = ['scroll', 'image', 'lock'];
+// סוגים שאפשר ליצור היום. 'map' (12ג+12ד) כולל גם את החפצים הזזים והנעולים, כתחנות במפה.
+// 'audio' (12ה) = תיבת נגינה בצד החדר. 'movable' שב-enum לא בשימוש ישיר (חפץ זז הוא תחנה במפה)
+const CREATABLE_TYPES = ['scroll', 'image', 'lock', 'map', 'audio'];
+
+// כתובת של קובץ מהמאגר, רק אם הוא מהסוג הנכון (שמע לתחנת שמע, מפה או תמונה לרקע)
+const assetUrlOfType = async (assetId, types) => {
+    const asset = await RoomElement.getAsset(assetId);
+    return asset && types.includes(asset.type) ? asset.file_url : null;
+};
 
 /**
  * בודק את מה שהמפתחת שלחה (ביצירה ובעריכה) ומחזיר את השורה שתישמר ב-DB, או { error }.
@@ -36,6 +44,45 @@ const buildElementData = async (body, roomId) => {
         data.element_text = null;
         data.config = lock.config;
         data.secret_content = lock.secret;
+    }
+
+    // מפה: התחנות מתפצלות לגלוי ולסודי. לרקע מתמונה שומרים גם את הכתובת, כדי שהשחקן יקבל אותה מוכנה
+    if (element_type === 'map') {
+        const map = validateMapInput(body.map);
+        if (map.error) return { error: map.error };
+        if (map.backgroundAssetId) {
+            const url = await assetUrlOfType(map.backgroundAssetId, ['map', 'image']);
+            if (!url) return { error: 'תמונת הרקע של המפה לא נמצאה' };
+            map.config.background.url = url;
+        }
+        // תחנות שמע: הכתובת נשמרת ב-config, כדי שהשחקן יקבל אותה מוכנה
+        for (const station of map.config.stations.filter(st => st.mode === 'audio')) {
+            const url = await assetUrlOfType(station.audio.asset_id, ['audio']);
+            if (!url) return { error: 'קובץ השמע של אחת התחנות לא נמצא' };
+            station.audio.url = url;
+        }
+        data.asset_id = null;
+        data.element_text = null;
+        data.config = map.config;
+        data.secret_content = map.secret;
+    }
+
+    // תיבת נגינה (12ה): הקלטה או קובץ שמע מהמאגר
+    if (element_type === 'audio') {
+        const audio = validateAudioInput(body.audio);
+        if (audio.error) return { error: audio.error };
+        const url = await assetUrlOfType(audio.assetId, ['audio']);
+        if (!url) return { error: 'קובץ השמע לא נמצא' };
+        data.asset_id = audio.assetId;
+        data.element_text = null;
+        data.config = { ...audio.config, url };
+        // מנגינת רקע להקלטה: חייבת להיות אחת ממנגינות האווירה (category='ambient')
+        if (audio.bedAssetId) {
+            const bed = await RoomElement.getAsset(audio.bedAssetId);
+            if (!bed || bed.type !== 'audio' || bed.category !== 'ambient') return { error: 'מנגינת הרקע שנבחרה לא נמצאה' };
+            data.config.bed_url = bed.file_url;
+        }
+        data.secret_content = null;
     }
     return { data };
 };

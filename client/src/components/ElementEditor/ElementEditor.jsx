@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import CodeLock from '../CodeLock/CodeLock';
 import LockGlyph from '../CodeLock/LockGlyph';
 import AntiqueLock from '../AntiqueLock/AntiqueLock';
+import MapEditor from '../MapEditor/MapEditor';
+import AudioPicker from '../AudioPicker/AudioPicker';
+import { initialMapDraft, validateMapDraft, mapDraftPayload } from '../MapEditor/mapDraft';
 import { createRoomElement, updateRoomElement } from '../../api/roomElementApi';
 import { getAssets } from '../../api/assetApi';
 import { SYMBOL_SET_LABELS, VARIANT_LABELS, initialCode, codeDirection } from '../../utils/lockSymbols';
@@ -11,7 +14,9 @@ import styles from './ElementEditor.module.css';
 const TYPES = [
     { id: 'scroll', icon: '📜', title: 'מגילה', text: 'טקסט על קלף עתיק' },
     { id: 'image', icon: '🗺️', title: 'תמונה', text: 'תמונה או מפה מהמאגר' },
-    { id: 'lock', icon: null, title: 'מנעול קודן', text: 'גלילים או חוגת מצפן, עם תוכן נסתר' }
+    { id: 'lock', icon: null, title: 'מנעול קודן', text: 'גלילים או חוגת מצפן, עם תוכן נסתר' },
+    { id: 'map', icon: '🗺️', title: 'מפה אינטראקטיבית', text: 'מסלול תחנות: חפצים זזים ונעולים' },
+    { id: 'audio', icon: '🎵', title: 'תיבת נגינה', text: 'הקלטה או קובץ שמע, עם גלי קול זהובים' }
 ];
 
 const REVEAL_TYPES = [
@@ -79,6 +84,22 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
     const [revealText, setRevealText] = useState(initial.revealText);
     const [revealAssetId, setRevealAssetId] = useState(initial.revealAssetId);
 
+    // מפה אינטראקטיבית (12ג+12ד): כל המפה היא טיוטה אחת שהעורך שלה מנהל
+    const [mapDraft, setMapDraft] = useState(() => initialMapDraft(element?.element_type === 'map' ? element : null));
+
+    // תיבת נגינה (12ה): הקובץ שנבחר / הוקלט, ושם אופציונלי לנגן
+    const [audio, setAudio] = useState(() => {
+        if (element?.element_type !== 'audio') return { asset_id: '', url: '', name: '' };
+        const cfg = typeof element.config === 'string' ? JSON.parse(element.config) : element.config || {};
+        return { asset_id: cfg.asset_id || '', url: cfg.url || '', name: cfg.title || '' };
+    });
+    // מנגינת רקע להקלטה (ליטושי 12ג-12ה): null = ללא
+    const [bed, setBed] = useState(() => {
+        if (element?.element_type !== 'audio') return null;
+        const cfg = typeof element.config === 'string' ? JSON.parse(element.config) : element.config || {};
+        return cfg.bed_asset_id ? { asset_id: cfg.bed_asset_id, url: cfg.bed_url || '', name: '' } : null;
+    });
+
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
     const firstFieldRef = useRef(null);
@@ -117,6 +138,8 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
         const base = { element_type: type, button_label: label.trim(), question_id: stageId ? Number(stageId) : null };
         if (type === 'scroll') return { ...base, element_text: scrollText };
         if (type === 'image') return { ...base, asset_id: Number(assetId) || null };
+        if (type === 'map') return { ...base, map: mapDraftPayload(mapDraft) };
+        if (type === 'audio') return { ...base, audio: { asset_id: Number(audio.asset_id) || null, title: label.trim(), bed_asset_id: bed?.asset_id || null } };
         return {
             ...base,
             config: { variant, symbolSet, length },
@@ -137,6 +160,8 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
         if (!label.trim()) return 'יש לכתוב את שם הכפתור שהשחקן יראה';
         if (type === 'scroll' && !scrollText.trim()) return 'יש לכתוב את תוכן המגילה';
         if (type === 'image' && !assetId) return 'יש לבחור תמונה מהמאגר';
+        if (type === 'map') return validateMapDraft(mapDraft);
+        if (type === 'audio' && !audio.asset_id) return 'יש להקליט, להעלות או לבחור קובץ שמע';
         if (type === 'lock') {
             if (code.length !== length) return `יש לקבוע את כל ${length} הסמלים של הקוד בחוגה`;
             if (revealType !== 'image' && !revealText.trim()) return 'יש לכתוב את התוכן שייחשף בפתיחה';
@@ -164,7 +189,7 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
 
     return (
         <div className={styles.overlay} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-            <form role="dialog" aria-modal="true" aria-labelledby="element-editor-title" className={styles.dialog} onSubmit={handleSave}>
+            <form role="dialog" aria-modal="true" aria-labelledby="element-editor-title" className={`${styles.dialog} ${type === 'map' ? styles.dialogWide : ''}`} onSubmit={handleSave}>
                 <button type="button" className={styles.close} onClick={onClose} aria-label="סגירה">×</button>
                 <div className={styles.inner}>
                     <h2 id="element-editor-title" className={styles.title}>
@@ -332,11 +357,19 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
                         )}
                     </div>
 
+                    {type === 'map' && <MapEditor value={mapDraft} onChange={setMapDraft} popupAssets={assets} />}
+                    {type === 'audio' && (
+                        <fieldset className={styles.group}>
+                            <legend className={styles.label}>מה יתנגן בתיבת הנגינה</legend>
+                            <AudioPicker value={audio} onChange={setAudio} bed={bed} onBedChange={setBed} />
+                        </fieldset>
+                    )}
+
                     <p className={styles.error} role="alert">{error}</p>
 
                     <div className={styles.actions}>
                         <button type="submit" className={styles.save} disabled={saving}>
-                            {saving ? 'שומרת...' : isEdit ? 'שמירת השינויים' : 'שמירת האלמנט'}
+                            {saving ? 'שומר...' : isEdit ? 'שמירת השינויים' : 'שמירת האלמנט'}
                         </button>
                         <button type="button" className={styles.cancel} onClick={onClose}>ביטול</button>
                     </div>

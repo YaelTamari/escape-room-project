@@ -3,14 +3,19 @@ import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { countAssetsByType, fetchAssetsByType, findAssetById, createAsset } from '../models/AssetModel.js';
-import { ALLOWED_IMAGE_TYPES } from '../middleware/uploadMiddleware.js';
+import { ALLOWED_IMAGE_TYPES, detectAudio } from '../middleware/uploadMiddleware.js';
 import { sendServerError } from '../utils/httpErrors.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// תמונות שמנהלים מעלים נשמרות בתת-תיקייה נפרדת מהתמונות המובנות
-const UPLOADS_PUBLIC_PATH = '/assets/images/uploads';
-const UPLOADS_DIR = path.join(__dirname, '..', 'public', 'assets', 'images', 'uploads');
+// קבצים שמנהלים מעלים נשמרים בתת-תיקייה uploads, נפרדת מהקבצים המובנים.
+// לכל סוג תיקייה משלו: רקעי חדרים, מפות (12ג+12ד, נפרדות מהרקעים) והקלטות (12ה)
+const PUBLIC_ROOT = path.join(__dirname, '..', 'public');
+const UPLOAD_TARGETS = {
+    image: '/assets/images/uploads',
+    map: '/assets/maps/uploads',
+    audio: '/assets/audio/uploads'
+};
 
 const MAX_PAGE_SIZE = 50;
 const MAX_NAME_LENGTH = 100; // לפי העמודה assets.name
@@ -20,10 +25,12 @@ export const getAssetsPaginated = async (req, res) => {
         const page = Math.max(parseInt(req.query.page) || 1, 1);
         const limit = Math.min(Math.max(parseInt(req.query.limit) || 5, 1), MAX_PAGE_SIZE);
         const type = req.query.type;
+        // סינון אופציונלי לפי קטגוריה (למשל ambient). רק אותיות קטנות, כדי שלא יגיע ערך מוזר ל-SQL
+        const category = /^[a-z]{1,20}$/.test(req.query.category || '') ? req.query.category : null;
         const offset = (page - 1) * limit;
 
-        const totalAssets = await countAssetsByType(type);
-        const assets = await fetchAssetsByType(type, limit, offset);
+        const totalAssets = await countAssetsByType(type, category);
+        const assets = await fetchAssetsByType(type, limit, offset, category);
 
         res.json({
             success: true,
@@ -46,10 +53,40 @@ export const getAssetById = async (req, res) => {
 };
 
 // multer מפענח שמות קבצים כ-latin1. ממירים בחזרה ל-UTF-8 כדי לשמור שמות בעברית
-const decodeOriginalName = (originalname) => {
-    const decoded = Buffer.from(originalname, 'latin1').toString('utf8');
+const decodeOriginalName = (originalname, fallback = 'תמונת רקע') => {
+    const decoded = Buffer.from(originalname || '', 'latin1').toString('utf8');
     const withoutExt = path.parse(decoded).name.replace(/[\u0000-\u001f<>]/g, '').trim();
-    return (withoutExt || 'תמונת רקע').slice(0, MAX_NAME_LENGTH);
+    return (withoutExt || fallback).slice(0, MAX_NAME_LENGTH);
+};
+
+// שם שהמפתחת כתבה בטופס (למשל להקלטה), אם יש. אחרת שם הקובץ
+const chooseName = (req, fallback) => {
+    const typed = String(req.body?.name || '').replace(/[\u0000-\u001f<>]/g, '').trim();
+    return (typed || decodeOriginalName(req.file.originalname, fallback)).slice(0, MAX_NAME_LENGTH);
+};
+
+// כתיבה לדיסק ורישום ב-DB. אם הרישום נכשל, הקובץ נמחק כדי לא להשאיר קבצים יתומים
+const saveUpload = async (req, res, { type, ext, name, message }) => {
+    const publicDir = UPLOAD_TARGETS[type];
+    const dir = path.join(PUBLIC_ROOT, ...publicDir.split('/').filter(Boolean));
+    const fileName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+    const filePath = path.join(dir, fileName);
+    const fileUrl = `${publicDir}/${fileName}`;
+
+    try {
+        await fs.mkdir(dir, { recursive: true });
+        await fs.writeFile(filePath, req.file.buffer, { flag: 'wx' });
+    } catch (err) {
+        return sendServerError(res, err, 'שמירת הקובץ נכשלה');
+    }
+
+    try {
+        const id = await createAsset({ type, name, fileUrl, uploadedBy: req.user.id });
+        res.status(201).json({ success: true, message, asset: { id, type, name, file_url: fileUrl, uploaded_by: req.user.id } });
+    } catch (err) {
+        await fs.unlink(filePath).catch(() => {});
+        sendServerError(res, err, 'שמירת הקובץ נכשלה');
+    }
 };
 
 export const uploadBackgroundImage = async (req, res) => {
@@ -63,30 +100,21 @@ export const uploadBackgroundImage = async (req, res) => {
         return res.status(400).json({ success: false, message: 'הקובץ אינו תמונה תקינה מסוג JPG, PNG או WEBP' });
     }
 
-    // שם קובץ בטוח: בלי עברית ורווחים, ובלי סיכוי להתנגשות או לדריסה
-    const fileName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${typeInfo.ext}`;
-    const filePath = path.join(UPLOADS_DIR, fileName);
-    const fileUrl = `${UPLOADS_PUBLIC_PATH}/${fileName}`;
-
-    try {
-        await fs.mkdir(UPLOADS_DIR, { recursive: true });
-        await fs.writeFile(filePath, file.buffer, { flag: 'wx' });
-    } catch (err) {
-        return sendServerError(res, err, 'שמירת התמונה נכשלה');
-    }
-
-    try {
-        const name = decodeOriginalName(file.originalname);
-        const id = await createAsset({ type: 'image', name, fileUrl, uploadedBy: req.user.id });
-
-        res.status(201).json({
-            success: true,
-            message: 'התמונה הועלתה',
-            asset: { id, type: 'image', name, file_url: fileUrl, uploaded_by: req.user.id }
-        });
-    } catch (err) {
-        // אם הרישום ב-DB נכשל, מוחקים את הקובץ כדי לא להשאיר קבצים יתומים
-        await fs.unlink(filePath).catch(() => {});
-        sendServerError(res, err, 'שמירת התמונה נכשלה');
-    }
+    // kind=map: מפה למפה האינטראקטיבית (נשמרת בנפרד מרקעי החדרים)
+    const type = req.body?.kind === 'map' ? 'map' : 'image';
+    await saveUpload(req, res, {
+        type,
+        ext: typeInfo.ext,
+        name: chooseName(req, type === 'map' ? 'מפה' : 'תמונת רקע'),
+        message: type === 'map' ? 'המפה הועלתה' : 'התמונה הועלתה'
+    });
 };
+
+// POST /api/assets/upload-audio — קובץ שמע או הקלטה מהמיקרופון (12ה)
+export const uploadAudio = async (req, res) => {
+    if (!req.file) return res.status(400).json({ success: false, message: 'לא נבחר קובץ שמע' });
+    const ext = detectAudio(req.file.buffer);
+    if (!ext) return res.status(400).json({ success: false, message: 'הקובץ אינו קובץ שמע תקין (MP3, WAV, OGG או M4A)' });
+    await saveUpload(req, res, { type: 'audio', ext, name: chooseName(req, 'הקלטה'), message: 'השמע הועלה' });
+};
+

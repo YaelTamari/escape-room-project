@@ -1,0 +1,350 @@
+/* MapEditor.module.css — עורך המפה: לוח קלף עם איורים בגרירה, ורשימת המסלול */
+
+.layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+    margin-top: 16px;
+}
+
+/* הלוח נשאר גלוי בזמן גלילה בהגדרות */
+.board {
+    position: sticky;
+    top: 0;
+}
+
+/* פלטת האיורים: 10 כפתורים קטנים על רקע קלף */
+.palette {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 10px;
+    padding: 6px;
+    border-radius: 10px;
+    background: #ead7ad;
+}
+
+.paletteItem {
+    aspect-ratio: 1;
+    padding: 3px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.paletteItem:hover,
+.paletteItem:focus-visible {
+    border-color: rgba(74, 34, 10, 0.6);
+    background: rgba(255, 248, 225, 0.6);
+    outline: none;
+}
+
+.paletteItem:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.sheet { padding: 12px; }
+
+/* תחנה בעורך: נגררת. touch-action: none מונע גלילה של הדף במגע */
+.pin {
+    z-index: 2;
+    cursor: grab;
+    touch-action: none;
+    mix-blend-mode: multiply;
+}
+
+.pin:active { cursor: grabbing; }
+
+.pin:focus-visible,
+.pinSelected {
+    outline: 2px dashed rgba(122, 29, 14, 0.85);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+/* מספר התחנה במסלול */
+.order {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #4a220a;
+    color: #f2e2c0;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+    mix-blend-mode: normal;
+}
+
+.badge {
+    position: absolute;
+    bottom: -4px;
+    left: -4px;
+    width: 34%;
+    display: flex;
+}
+
+.badgeMove {
+    width: auto;
+    padding: 0 4px;
+    border-radius: 6px;
+    background: #4a220a;
+    color: #f2e2c0;
+    font-size: 11px;
+}
+
+.labelPin {
+    z-index: 2;
+    aspect-ratio: auto;
+    pointer-events: none;
+    text-align: center;
+    mix-blend-mode: multiply;
+}
+
+.label {
+    font-family: 'Suez One', 'Frank Ruhl Libre', serif;     /* כמו במפה של השחקן */
+    font-size: clamp(10px, 2.1cqi, 16px);
+    color: rgba(46, 24, 10, 0.92);
+}
+
+.note {
+    margin: 6px 0 0;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+/* === רקע: מפות מאוירות וגלריה === */
+.presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.presetCard {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 5px;
+    border: 1px solid rgba(212, 171, 95, 0.25);
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.6);
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.presetActive { border-color: #f3d79a; box-shadow: 0 0 0 1px #f3d79a; }
+
+/* תמונה ממוזערת: קופסה ביחס 4:3 שהתמונה ממלאת (object-fit: cover), כך ששום דבר לא חורג או חופף */
+.presetThumb {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #ead7ad;
+}
+
+.presetThumb img,
+.thumb img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* רשת המפות שהועלו: עמודות שוות, שורות בגובה התמונה, וגלילה כשיש הרבה */
+.gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    grid-auto-rows: auto;
+    align-items: start;
+    gap: 8px;
+    margin-top: 10px;
+    max-height: 230px;
+    overflow-y: auto;
+    padding: 2px;
+}
+
+.thumb,
+.uploadTile {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    border: 1px solid rgba(212, 171, 95, 0.25);
+    border-radius: 8px;
+    overflow: hidden;
+    background: rgba(15, 23, 42, 0.6);
+    cursor: pointer;
+}
+
+.thumbActive { border-color: #f3d79a; box-shadow: 0 0 0 2px #f3d79a; }
+
+.uploadTile {
+    color: #f3d79a;
+    font-family: inherit;
+    font-size: 12px;
+    border-style: dashed;
+}
+
+.hiddenInput { display: none; }
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #e2e8f0;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* === רשימת המסלול === */
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid rgba(212, 171, 95, 0.18);
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.6);
+}
+
+.rowSelected { border-color: #f3d79a; }
+
+.rowMain {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 4px;
+    border: 0;
+    background: none;
+    color: #e2e8f0;
+    font-family: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.rowNum {
+    flex: 0 0 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(223, 183, 108, 0.18);
+    color: #f3d79a;
+    font-size: 12px;
+    line-height: 22px;
+    text-align: center;
+}
+
+.rowArt {
+    flex: 0 0 30px;
+    height: 30px;
+    border-radius: 6px;
+    background: #ead7ad;
+}
+
+.rowText {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rowMode {
+    flex: 0 0 auto;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.iconBtn {
+    flex: 0 0 28px;
+    height: 28px;
+    border: 1px solid rgba(223, 183, 108, 0.35);
+    border-radius: 8px;
+    background: transparent;
+    color: #f3d79a;
+    cursor: pointer;
+}
+
+.iconBtn:disabled { opacity: 0.3; cursor: default; }
+.removeBtn { color: #f87171; border-color: rgba(239, 68, 68, 0.4); }
+
+.stationBox {
+    padding: 12px;
+    border: 1px solid rgba(223, 183, 108, 0.3);
+    border-radius: 14px;
+    background: rgba(2, 6, 23, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.modeBox {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(223, 183, 108, 0.15);
+}
+
+/* מנעול התצוגה המקדימה מוקטן, כדי שייכנס לעמודת ההגדרות */
+.lockPreview {
+    display: flex;
+    justify-content: center;
+    zoom: 0.75;
+}
+
+@media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    .board { position: static; }
+    .palette { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+/* נקודת אחיזה באמצע קטע של השביל: עיגול דיו קטן שגוררים כדי לעקל */
+.handle {
+    z-index: 4;
+    border-radius: 50%;
+    background: rgba(242, 226, 192, 0.9);
+    border: 2px solid rgba(74, 34, 10, 0.85);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    cursor: grab;
+    touch-action: none;
+    opacity: 0.75;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.handle:hover,
+.handle:active { opacity: 1; transform: scale(1.25); }
+.handle:active { cursor: grabbing; }
+
+/* קטע שכבר עוקל ידנית: נקודה מלאה */
+.handleSet { background: #7a1d0e; border-color: #f2e2c0; opacity: 1; }
+
+/* סליידר הסיבוב וכפתור איפוס לידו */
+.rotateRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.rotateRow input { flex: 1; }

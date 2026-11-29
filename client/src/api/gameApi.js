@@ -57,3 +57,20 @@ export const relockStage = async (questionId) => {
 export const openElement = async (elementId) => {
     return await apiClient(`/game/elements/${elementId}/open`, 'POST');
 };
+
+// ---- 12ג+12ד: תחנות במפה ----
+
+// חפץ זז: השרת מחזיר את מה שמתחתיו (מגילה, קוד חרוט או X)
+export const revealStation = async (elementId, stationId) => {
+    return await apiClient(`/game/elements/${elementId}/stations/${stationId}/reveal`, 'POST');
+};
+
+// חפץ נעול בקוד: כמו מנעול רגיל, לכל תחנה בנפרד
+export const unlockStation = async (elementId, stationId, code) => {
+    return await apiClient(`/game/elements/${elementId}/stations/${stationId}/unlock`, 'POST', { code });
+};
+
+// תחנה שכבר נפתחה / הוזזה בסיבוב הזה
+export const openStation = async (elementId, stationId) => {
+    return await apiClient(`/game/elements/${elementId}/stations/${stationId}/open`, 'POST');
+};

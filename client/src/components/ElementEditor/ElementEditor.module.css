@@ -65,8 +65,8 @@
 /* === בחירת סוג === */
 .typePicker {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
     margin-bottom: 20px;
 }
 
@@ -293,4 +293,11 @@
     margin-top: 6px;
     color: #94a3b8;
     font-size: 13px;
+}
+
+/* מפה אינטראקטיבית (12ג+12ד): חלון רחב יותר, כדי שלוח המפה וההגדרות ייכנסו זה ליד זה */
+.dialogWide { width: min(1180px, 100%); }
+
+@media (max-width: 800px) {
+    .typePicker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

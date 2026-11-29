@@ -52,39 +52,11 @@
 
 /* === גוף הקלף: בלי מוטות, קצוות חרוכים וקרועים מכל הצדדים === */
 .paper {
-    position: relative;
-    isolation: isolate;
     padding: 40px clamp(28px, 5.5vw, 46px) 32px;
     animation: unroll 0.9s cubic-bezier(0.22, 0.9, 0.3, 1) both;
 }
 
-/* שכבת הקלף עצמה, עם פילטר "קרוע" בכל ארבעת הצדדים. הטקסט נמצא מעליה ונשאר חד */
-.paper::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    filter: url(#scroll-torn-edges);
-    border-radius: 6px;
-    background:
-        /* כתמי שריפה קטנים ליד הקצוות */
-        radial-gradient(circle at 6% 22%, rgba(60, 28, 8, 0.45), transparent 7%),
-        radial-gradient(circle at 95% 64%, rgba(60, 28, 8, 0.4), transparent 6%),
-        radial-gradient(circle at 18% 96%, rgba(60, 28, 8, 0.5), transparent 8%),
-        radial-gradient(circle at 82% 3%, rgba(60, 28, 8, 0.4), transparent 7%),
-        /* אור חם במרכז ועומק בפינות */
-        radial-gradient(ellipse at 45% 40%, rgba(255, 248, 225, 0.55), transparent 60%),
-        radial-gradient(ellipse at 75% 80%, rgba(150, 100, 40, 0.2), transparent 50%),
-        /* מרקם גרעיני של קלף */
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .08  0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-        linear-gradient(to bottom, var(--parchment-mid), var(--parchment-light) 14%, var(--parchment-light) 86%, var(--parchment-mid));
-    /* חריכה: שוליים כמעט שחורים -> חום שרוף -> קלף. הפילטר קורע גם אותם */
-    box-shadow:
-        inset 0 0 0 2px rgba(28, 12, 3, 0.9),
-        inset 0 0 6px 4px rgba(45, 20, 5, 0.75),
-        inset 0 0 22px 10px var(--burn),
-        inset 0 0 55px 6px rgba(140, 85, 30, 0.35);
-}
+/* שכבת הקלף (::before) עם הקצוות הקרועים עברה ל-Parchment/ParchmentSurface.module.css */
 
 /* פריסה מלמעלה למטה, וגלילה חזרה בסגירה.
    ה-inset השלילי משאיר מקום לקרעים שבולטים מעבר לקצוות */

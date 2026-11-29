@@ -14,7 +14,16 @@ const parseJson = (value) => {
     try { return JSON.parse(value); } catch { return null; }
 };
 
-const TYPE_ICON = { scroll: '📜', image: '🗺️' };
+const TYPE_ICON = { scroll: '📜', image: '🖼️', map: '🗺️', audio: '🎵' };
+
+// תקציר מפה: כמה תחנות, וכמה מהן זזות / נעולות
+const mapSummary = (config) => {
+    const stations = config?.stations || [];
+    const count = (mode) => stations.filter(st => st.mode === mode).length;
+    const parts = [[count('movable'), 'זזות'], [count('locked'), 'נעולות'], [count('audio'), 'שמע']]
+        .filter(([n]) => n).map(([n, word]) => ` · ${n} ${word}`).join('');
+    return `מפה · ${stations.length} תחנות${parts}`;
+};
 
 // שורה ברשימה: לכל סוג תקציר משלו. במנעול המפתחת רואה גם את הקוד שקבעה.
 // stageLabel: באיזה שלב האלמנט מופיע ("כל השלבים" או "שלב 3")
@@ -41,6 +50,8 @@ const ElementRow = ({ element, stageLabel, onEdit, onDelete }) => {
                     </span>
                 )}
                 {element.element_type === 'scroll' && <span className={styles.meta}>מגילה</span>}
+                {element.element_type === 'map' && <span className={styles.meta}>{mapSummary(config)}</span>}
+                {element.element_type === 'audio' && <span className={styles.meta}>תיבת נגינה</span>}
                 {element.element_type === 'image' && <span className={styles.meta}>{element.asset_name || 'תמונה'}</span>}
                 <span className={`${styles.stageTag} ${element.question_id ? styles.stageTagOne : ''}`}>{stageLabel}</span>
             </span>
@@ -116,7 +127,7 @@ export default function RoomElementsManager({ roomId, questions = [] }) {
             <h3 id="elements-manager-title" className={styles.title}>אביזרים ומנעולים בחדר</h3>
 
             {elements.length === 0 ? (
-                <p className={styles.empty}>עוד אין אביזרים בחדר. אפשר להוסיף מגילה, תמונה או מנעול קודן.</p>
+                <p className={styles.empty}>עוד אין אביזרים בחדר. אפשר להוסיף מגילה, תמונה, מנעול קודן או מפה אינטראקטיבית.</p>
             ) : (
                 <ul className={styles.list}>
                     {elements.map(el => (

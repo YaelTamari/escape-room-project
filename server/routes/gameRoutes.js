@@ -29,6 +29,14 @@ router.post('/question/:questionId/relock', ...canPlay, questionId, gameControll
 router.post('/elements/:elementId/unlock', ...canPlay, elementId, elementPlayController.unlockElement);
 router.post('/elements/:elementId/open', ...canPlay, elementId, elementPlayController.openElement);
 
+// תחנות במפה (12ג+12ד): חפץ זז, חפץ נעול, ותוכן של תחנה שכבר נפתחה בסיבוב הזה
+const stationId = (req, res, next) => (/^[a-z0-9]{1,16}$/.test(req.params.stationId)
+    ? next()
+    : res.status(400).json({ success: false, message: 'מזהה תחנה לא תקין' }));
+router.post('/elements/:elementId/stations/:stationId/reveal', ...canPlay, elementId, stationId, elementPlayController.revealStation);
+router.post('/elements/:elementId/stations/:stationId/unlock', ...canPlay, elementId, stationId, elementPlayController.unlockStation);
+router.post('/elements/:elementId/stations/:stationId/open', ...canPlay, elementId, stationId, elementPlayController.openStation);
+
 // לובי
 router.get('/progress', ...canPlay, gameController.getProgress);
 router.get('/leaderboard', ...canPlay, gameController.getLeaderboard);
