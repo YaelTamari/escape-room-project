@@ -1,30 +1,35 @@
-/* Navbar.module.css - משודרג, קבוע למעלה ורספונסיבי */
+/* Navbar.module.css — קבוע למעלה. בדסקטופ שורה מלאה, במובייל שורה אחת (כ-56px) עם תפריט המבורגר */
 
 .navbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    direction: rtl;
+}
+
+.bar {
+    position: relative;
+    z-index: 2;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 20px;
     padding: 15px 40px;
-    background: linear-gradient(135deg, rgba(6, 12, 26, 0.92), rgba(15, 23, 42, 0.97)); 
+    background: linear-gradient(135deg, rgba(6, 12, 26, 0.92), rgba(15, 23, 42, 0.97));
     backdrop-filter: blur(15px);
     -webkit-backdrop-filter: blur(15px);
     border-bottom: 1px solid rgba(223, 183, 108, 0.3);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
-    
-    /* פקודות קיבוע לראש המסך */
-    position: fixed;    /* הופך את הבר לקבוע */
-    top: 0;             /* נצמד לקצה העליון */
-    left: 0;            /* מתחיל משמאל */
-    right: 0;           /* נמתח עד ימין */
-    width: 100%;        /* תופס את כל רוחב המסך */
     box-sizing: border-box;
-    z-index: 1000;      /* מבטיח שהוא תמיד יהיה מעל שאר האלמנטים בעמוד */
 }
 
 .logoContainer {
     flex: 1;
     display: flex;
     justify-content: flex-start;
+    min-width: 0;
 }
 
 .logo {
@@ -33,24 +38,29 @@
     font-size: 24px;
     margin: 0;
     letter-spacing: 1px;
+    white-space: nowrap;
 }
 
-/* הברכה המרכזית המשודרגת - גדולה, זהב ותאורה אחורית כחולה */
+/* הברכה במרכז: גדולה, זהב ותאורה אחורית כחולה */
 .userSection {
     flex: 2;
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 30px;
+    gap: 24px;
+    min-width: 0;
 }
 
 .greeting {
     font-family: 'Frank Ruhl Libre', serif;
-    font-size: 24px; 
-    color: #dfb76c; 
+    font-size: 24px;
+    color: #dfb76c;
     font-weight: 700;
-    text-shadow: 0 0 15px rgba(30, 58, 138, 0.8), 0 0 30px rgba(30, 58, 138, 0.6); 
+    text-shadow: 0 0 15px rgba(30, 58, 138, 0.8), 0 0 30px rgba(30, 58, 138, 0.6);
     letter-spacing: 0.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .username {
@@ -58,85 +68,188 @@
     text-shadow: 0 0 10px #dfb76c, 0 0 20px rgba(30, 58, 138, 0.8);
 }
 
+/* "הנקודות שלי": כרית קטיפה כחולה-לילה בתוך מסגרת זהב מוברש.
+   שתי שכבות רקע: הקטיפה ממלאת את padding-box, והזהב (עם קווי הברשה דקים) ממלא את border-box,
+   ולכן נראה רק בתוך הגבול השקוף. כך המסגרת שומרת על הפינות העגולות (border-image לא יודע לעגל). */
 .pointsBadge {
     font-size: 15px;
     font-weight: 700;
-    color: #dfb76c;
-    background: rgba(30, 58, 138, 0.3);
-    border: 1px solid rgba(223, 183, 108, 0.2);
+    color: #f7e2a8;
     padding: 6px 16px;
+    border: 2px solid transparent;
     border-radius: 30px;
-    box-shadow: inset 0 0 10px rgba(30, 58, 138, 0.5);
-}
-
-/* אזור כפתור ההתנתקות בצד שמאל */
-.logoutWrapper {
-    flex: 1;
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-}
-
-/* כפתור "חזרה לסטודיו" (למנהלים בלובי/משחק): זוהר זהב ולא אדום כמו התנתקות */
-.navButton.studioButton {
-    color: #dfb76c;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(120, 92, 170, 0.35), transparent 70%) padding-box,
+        radial-gradient(ellipse at 50% 120%, #0b1330, #1b2350 60%, #121a3d) padding-box,
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px) border-box,
+        linear-gradient(135deg, #7a5420, #f6dd9b 28%, #b8873a 52%, #fbe7b0 74%, #8a5f24) border-box;
+    box-shadow:
+        inset 0 1px 6px rgba(0, 0, 0, 0.7),
+        inset 0 -1px 0 rgba(255, 230, 170, 0.12),
+        0 2px 8px rgba(0, 0, 0, 0.45),
+        0 0 10px rgba(223, 183, 108, 0.18);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     white-space: nowrap;
 }
 
-.navButton.studioButton:hover {
-    background: rgba(223, 183, 108, 0.1);
-    color: #f5d48a;
-    border-color: #dfb76c;
-    box-shadow: 0 0 15px rgba(223, 183, 108, 0.3);
+/* אייקון הכוכבים ליד הנקודות */
+.pointsIcon { margin-inline-end: 6px; }
+
+.pointsBadge { display: inline-flex; align-items: center; gap: 4px; }
+
+.navButton { display: inline-flex; align-items: center; gap: 6px; }
+
+.quickActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
+
+/* בדסקטופ התפריט הוא שורת כפתורים רגילה */
+.menu {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.burger { display: none; }
+.scrim { display: none; }
 
 .navButton {
     background: rgba(0, 0, 0, 0.4);
-    color: #94a3b8;
+    color: #cbd5e1;
     border: 1px solid rgba(223, 183, 108, 0.3);
-    padding: 8px 18px;
+    padding: 8px 14px;
     border-radius: 8px;
+    font-family: inherit;
     font-size: 14px;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     transition: all 0.3s ease;
 }
 
-.navButton:hover {
+.navButton:hover,
+.navButton:focus-visible {
+    background: rgba(223, 183, 108, 0.1);
+    color: #f5d48a;
+    border-color: #dfb76c;
+    box-shadow: 0 0 15px rgba(223, 183, 108, 0.3);
+    outline: none;
+}
+
+.studioButton { color: #dfb76c; }
+
+/* התנתקות: אדום יין בריחוף */
+.logoutButton:hover,
+.logoutButton:focus-visible {
     background: rgba(239, 68, 68, 0.1);
     color: #f87171;
     border-color: #ef4444;
     box-shadow: 0 0 15px rgba(239, 68, 68, 0.25);
-    transform: translateY(-1px);
 }
 
-/* === התאמה רספונסיבית ל-Navbar בטלפונים === */
-@media (max-width: 768px) {
-    .navbar {
-        position: fixed; /* נשאר קבוע גם בטלפון */
+/* מסך בינוני: הכפתורים כבר לא נכנסים בשורה, אז עוברים להמבורגר */
+@media (max-width: 1100px) {
+    .bar { padding: 8px 14px; gap: 10px; }
+
+    .logo { font-size: 18px; }
+    .greeting { font-size: 17px; }
+    .pointsBadge { font-size: 13px; padding: 4px 10px; }
+
+    .burger {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border-radius: 10px;
+        border: 1px solid rgba(223, 183, 108, 0.45);
+        background: rgba(0, 0, 0, 0.4);
+        cursor: pointer;
+    }
+
+    .burger:focus-visible { outline: 2px solid #dfb76c; outline-offset: 2px; }
+
+    /* שלושה קווים בזהב, שהופכים ל-X כשהתפריט פתוח */
+    .burgerLines,
+    .burgerLines::before,
+    .burgerLines::after {
+        display: block;
+        width: 20px;
+        height: 2px;
+        border-radius: 2px;
+        background: #dfb76c;
+        transition: transform 0.25s ease, opacity 0.2s ease;
+    }
+
+    .burgerLines { position: relative; }
+
+    .burgerLines::before,
+    .burgerLines::after {
+        content: '';
+        position: absolute;
+        left: 0;
+    }
+
+    .burgerLines::before { top: -6px; }
+    .burgerLines::after { top: 6px; }
+
+    .burgerOpen { background: transparent; }
+    .burgerOpen::before { transform: translateY(6px) rotate(45deg); }
+    .burgerOpen::after { transform: translateY(-6px) rotate(-45deg); }
+
+    /* התפריט: לוח שיורד מתחת לפס, מעל העמוד */
+    .menu {
+        position: absolute;
+        top: 100%;
+        left: 10px;
+        width: min(260px, calc(100vw - 20px));
         flex-direction: column;
-        gap: 15px;
-        padding: 20px;
-        text-align: center;
+        align-items: stretch;
+        gap: 8px;
+        padding: 12px;
+        border-radius: 0 0 14px 14px;
+        border: 1px solid rgba(223, 183, 108, 0.35);
+        border-top: 0;
+        background: rgba(10, 15, 30, 0.97);
+        box-shadow: 0 16px 30px rgba(0, 0, 0, 0.7);
+        box-sizing: border-box;
+        transform-origin: top;
+        transform: scaleY(0.6);
+        opacity: 0;
+        visibility: hidden;
+        transition: transform 0.22s ease, opacity 0.2s ease, visibility 0.2s;
     }
 
-    .logoContainer, .logoutWrapper, .userSection {
-        flex: none;
-        width: 100%;
-        justify-content: center;
+    .menuOpen {
+        transform: none;
+        opacity: 1;
+        visibility: visible;
     }
 
-    .userSection {
-        flex-direction: column;
-        gap: 10px;
-    }
+    .navButton { text-align: start; padding: 10px 12px; }
 
-    .greeting {
-        font-size: 20px; 
+    .scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        background: rgba(2, 6, 23, 0.45);
     }
+}
 
-    .navButton {
-        width: 100%;
-        padding: 10px;
-    }
+/* טלפון: שורה אחת (~56px). הברכה מתקצרת, והתווית "הנקודות שלי" מוסתרת */
+@media (max-width: 600px) {
+    .bar { padding: 7px 10px; min-height: 56px; }
+    .logoContainer { flex: 0 0 auto; }
+    .logo { font-size: 15px; }
+    .userSection { gap: 8px; justify-content: center; }
+    .greeting { font-size: 14px; }
+    .pointsLabel { display: none; }
+    .pointsBadge { padding: 3px 8px; font-size: 12px; }
+}
+
+@media (max-width: 380px) {
+    .logo { display: none; }
 }

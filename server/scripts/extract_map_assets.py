@@ -6,6 +6,7 @@
    (מ-33.jpg חותכים 6% מלמטה כדי להסיר את ההגה והמגילה שבתחתית, וגם את מסגרת המשבצות הדקה בצדדים)
 2. אייקונים: 1.jpg ו-3.jpg (דפי איורים על רקע לבן)  ->  public/assets/map-icons/<name>.png עם רקע שקוף
 3. X אדום-חלודה נקי, מצויר כאן בקוד  ->  public/assets/map-icons/x.png
+5. אייקון הפנס (12ז): פנס.png  ->  public/assets/map-icons/flashlight.png (אותו ניקוי כמו המנעול, ברוחב 256)
 4. המנעול המעוטר לתקריב (ליטושי 12ג-12ה): מנעול.png  ->  public/assets/map-icons/lock-closeup.png
    (חיתוך לגבולות המנעול, וניקוי "הילה" בהירה בשולי השקיפות, כדי שייראה נקי על רקע כהה)
 
@@ -227,9 +228,12 @@ def export_lock_closeup(src='מנעול.png', name='lock-closeup', width=520):
 if __name__ == '__main__':
     os.makedirs(OUT_MAPS, exist_ok=True)
     os.makedirs(OUT_ICONS, exist_ok=True)
-    # --lock: רק המנעול לתקריב (בלי לייצר מחדש את המפות והאייקונים)
+    # --lock: רק המנעול לתקריב · --flashlight: רק אייקון הפנס (בלי לייצר מחדש את המפות והאייקונים)
     if '--lock' in sys.argv:
         print('lock closeup', export_lock_closeup())
+        sys.exit(0)
+    if '--flashlight' in sys.argv:
+        print('flashlight', export_lock_closeup('פנס.png', 'flashlight', 256))
         sys.exit(0)
     export_maps()
     for src, name, box in ICONS:
@@ -237,4 +241,5 @@ if __name__ == '__main__':
     draw_x()
     print('icon x')
     print('lock closeup', export_lock_closeup())
+    print('flashlight', export_lock_closeup('פנס.png', 'flashlight', 256))
     sys.exit(0)

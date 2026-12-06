@@ -13,7 +13,13 @@ import {
     maxScoreFor,
     computeScore,
     buildStageMap,
-    isAnswerCorrect
+    isAnswerCorrect,
+    HINT_PENALTY,
+    availableHints,
+    secondHintCost,
+    hintPenaltyFor,
+    nextHintLevel,
+    playerHonors
 } from '../services/gameRules.js';
 
 // =====================================================================
@@ -255,32 +261,45 @@ const startStage = async (req, res) => {
 // ---------------------------------------------------------------------
 // POST /game/question/:questionId/hint
 // ---------------------------------------------------------------------
+// body.level (12ו): הדרגה שהשחקן מבקש לחשוף. 1 = רמז ראשון, 2 = רמז הצלה מתקדם,
+// 0 = רק להחזיר את מה שכבר נחשף (למשל אחרי רענון). בלי level מתנהג כמו קודם (רמז 1).
+// בקשה חוזרת לדרגה שכבר נחשפה לא מורידה שוב נקודות. אי אפשר לדלג לרמז 2 לפני רמז 1.
 const requestHint = async (req, res) => {
     const questionId = Number(req.params.questionId);
+    const requested = req.body?.level === undefined ? 1 : Number(req.body.level);
+    if (![0, 1, 2].includes(requested)) {
+        return res.status(400).json({ success: false, message: 'דרגת רמז לא תקינה' });
+    }
 
     try {
         const ctx = await loadStageContext(req, questionId);
         if (ctx.error) return res.status(ctx.error.status).json(ctx.error.body);
 
-        const hasHint = !!ctx.question.hint_text;
+        const available = availableHints(ctx.question);
+        const cost = secondHintCost(ctx.question);
 
-        const attempt = await withTransaction(async (conn) => {
+        const result = await withTransaction(async (conn) => {
             await GameModel.lockUser(conn, req.user.id);
-            const live = await ensureLiveAttempt(conn, req, ctx, { hintLevel: hasHint ? 1 : 0 });
-
-            // רמז מוריד נקודה רק אם באמת יש רמז להציג
-            if (hasHint) {
-                await GameModel.raiseHintLevel(conn, live.id, 1);
+            const live = await ensureLiveAttempt(conn, req, ctx);
+            const { level, charged } = nextHintLevel({ currentLevel: live.hint_level, requested, available });
+            if (charged) {
+                await GameModel.raiseHintLevel(conn, live.id, level);
                 await GameModel.useHint(req.user.id, questionId, conn);   // העמודה הישנה hint_used
             }
-            return live;
+            return { attemptId: live.id, level, charged };
         });
 
+        const hints = [ctx.question.hint_text, ctx.question.second_hint_text].slice(0, result.level);
         res.json({
             success: true,
-            hint_text: ctx.question.hint_text,              // השדה הקיים
-            hintLevel: hasHint ? Math.max(1, attempt.hint_level) : attempt.hint_level,
-            attemptId: attempt.id
+            hint_text: result.level >= 1 ? ctx.question.hint_text : '',   // השדה הקיים
+            hints,                                                       // כל הרמזים שנחשפו עד עכשיו
+            hintLevel: result.level,
+            maxHintLevel: available,
+            charged: result.charged,
+            penalty: hintPenaltyFor(result.level, cost),                 // כמה הרמזים מורידים עד עכשיו
+            nextHintCost: result.level < available ? (result.level === 0 ? HINT_PENALTY : cost) : null,
+            attemptId: result.attemptId
         });
     } catch (err) {
         sendServerError(res, err);
@@ -329,6 +348,7 @@ const submitAnswer = async (req, res) => {
             const { score, maxScore, breakdown } = computeScore({
                 wrongAttempts: attempt.wrong_attempts,
                 hintLevel: attempt.hint_level,
+                secondHintCost: secondHintCost(ctx.question),
                 timeLimitSeconds: limit,
                 timeLeftSeconds: timeLeft
             });
@@ -420,7 +440,7 @@ const submitAnswer = async (req, res) => {
 const buildSuccessMessage = ({ score, maxScore, breakdown, previousBest, improved, delta, firstCompletion }) => {
     const details = [];
     if (breakdown.wrongPenalty) details.push(`טעויות: −${breakdown.wrongPenalty}`);
-    if (breakdown.hintPenalty) details.push(`רמז: −${breakdown.hintPenalty}`);
+    if (breakdown.hintPenalty) details.push(`רמזים: −${breakdown.hintPenalty}`);
     if (breakdown.timeBonus) details.push(`בונוס זמן: +${breakdown.timeBonus}`);
     const detailText = details.length ? ` (${details.join(', ')})` : '';
 
@@ -622,19 +642,35 @@ const getLeaderboard = async (req, res) => {
             developer ? null : User.getPlayerRank(req.user.id)
         ]);
 
+        // חדרים שהושלמו, כוכבים ותגים: שאילתה אחת לכל השחקנים בטבלה (וגם לשחקן המחובר)
+        const ids = [...new Set([...rows.map(r => r.id), ...(developer ? [] : [req.user.id])])];
+        const stats = await User.getRoomStatsForUsers(ids);
+        const honorsFor = (userId, completedStages) =>
+            playerHonors(stats.filter(s => s.user_id === userId), completedStages);
+
         // מקום בטבלה: בשוויון נקודות אותו מקום (1, 2, 2, 4...)
         const leaders = rows.map(row => ({
             rank: 1 + rows.filter(other => other.points > row.points).length,
             username: row.username,
             points: row.points,
             completedStages: Number(row.completed_stages),
+            ...honorsFor(row.id, Number(row.completed_stages)),
             isMe: row.id === req.user.id
         }));
+
+        let meEntry = null;
+        if (me) {
+            const myStages = stats.filter(s => s.user_id === req.user.id).reduce((sum, s) => sum + Number(s.completed), 0);
+            meEntry = {
+                rank: Number(me.player_rank), points: me.points, totalPlayers: Number(me.total_players),
+                completedStages: myStages, ...honorsFor(req.user.id, myStages)
+            };
+        }
 
         res.json({
             success: true,
             leaders,
-            me: me ? { rank: Number(me.player_rank), points: me.points, totalPlayers: Number(me.total_players) } : null,
+            me: meEntry,
             hiddenAsDeveloper: developer
         });
     } catch (err) {

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import AntiqueLock from '../AntiqueLock/AntiqueLock';
+import Icon from '../Icon/Icon';
 import GemStone from '../GemStone/GemStone';
 import StarRating from '../StarRating/StarRating';
 import { starsFor } from '../../utils/stars';
@@ -28,7 +29,9 @@ const LobbyRoomCard = ({ room, progress, imageUrl, onEnter, onLocked, underConst
     else if (locked) state = 'locked';
     else if (cracked) state = 'cracked';
 
+    // צבע אבן החן לפי מצב החדר
     const gemTone = { open: 'sapphire', cracked: 'gold', locked: 'garnet', building: 'garnet' }[state];
+
     const stars = cracked ? starsFor(progress.bestTotal, progress.maxTotal) : 0;
 
     const handleCardClick = () => {
@@ -50,9 +53,10 @@ const LobbyRoomCard = ({ room, progress, imageUrl, onEnter, onLocked, underConst
         return 'היכנס ←';
     })();
 
+    // שעון חול (אייקון שעון) או ללא הגבלת זמן (אייקון נר)
     const timerText = room.timer_enabled
-        ? `שעון חול · ${Math.round(room.timer_seconds / 60)} דק׳ לשלב`
-        : 'ללא הגבלת זמן';
+        ? <><Icon name="hourglass" size="xs" /> שעון חול · {Math.round(room.timer_seconds / 60)} דק׳ לשלב</>
+        : <><Icon name="candle" size="xs" /> ללא הגבלת זמן</>;
 
     return (
         <article
@@ -60,6 +64,7 @@ const LobbyRoomCard = ({ room, progress, imageUrl, onEnter, onLocked, underConst
             onClick={handleCardClick}
             aria-label={room.title}
         >
+            {/* אבן החן המלוטשת (SVG) בראש הכרטיס, בצבע לפי מצב החדר */}
             <GemStone tone={gemTone} className={styles.gem} />
 
             <div className={styles.inner}>

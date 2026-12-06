@@ -1,6 +1,5 @@
-import React, { createContext, useState, useEffect } from 'react';
-
-export const AuthContext = createContext();
+import React, { useState, useEffect } from 'react';
+import { AuthContext } from './auth';
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
@@ -35,6 +34,15 @@ const updatePoints = (pointsToAdd) => {
             localStorage.setItem('user', JSON.stringify(updatedUser));
         }
     };
+    // עדכון פרטי המשתמש אחרי עריכה ב"האזור שלי" (שם, אימייל, טלפון), בלי התחברות מחדש
+    const updateUser = (patch) => {
+        setUser(prev => {
+            const updated = { ...prev, ...patch };
+            localStorage.setItem('user', JSON.stringify(updated));
+            return updated;
+        });
+    };
+
     const logout = () => {
         setUser(null);
         localStorage.removeItem('user');
@@ -42,7 +50,7 @@ const updatePoints = (pointsToAdd) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, authenticate, logout, loading, updatePoints }}>
+        <AuthContext.Provider value={{ user, authenticate, logout, loading, updatePoints, updateUser }}>
             {children}
         </AuthContext.Provider>
     );

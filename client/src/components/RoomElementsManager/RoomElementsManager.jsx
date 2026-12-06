@@ -3,10 +3,11 @@ import { createPortal } from 'react-dom';
 import { getRoomElements, deleteRoomElement } from '../../api/roomElementApi';
 import ElementEditor from '../ElementEditor/ElementEditor';
 import Modal from '../Modal/Modal';
-import AntiqueLock from '../AntiqueLock/AntiqueLock';
+import { TYPE_ICON_NAMES } from '../Toolbox/toolIcons';
 import LockGlyph from '../CodeLock/LockGlyph';
 import { SYMBOL_SET_LABELS, VARIANT_LABELS, codeDirection, symbolLabel } from '../../utils/lockSymbols';
 import styles from './RoomElementsManager.module.css';
+import Icon from '../Icon/Icon';
 
 const parseJson = (value) => {
     if (!value) return null;
@@ -14,7 +15,7 @@ const parseJson = (value) => {
     try { return JSON.parse(value); } catch { return null; }
 };
 
-const TYPE_ICON = { scroll: '📜', image: '🖼️', map: '🗺️', audio: '🎵' };
+
 
 // תקציר מפה: כמה תחנות, וכמה מהן זזות / נעולות
 const mapSummary = (config) => {
@@ -35,7 +36,7 @@ const ElementRow = ({ element, stageLabel, onEdit, onDelete }) => {
     return (
         <li className={styles.item}>
             <span className={styles.icon} aria-hidden="true">
-                {isLock ? <AntiqueLock state="locked" size="sm" /> : TYPE_ICON[element.element_type] || '✦'}
+                <Icon name={TYPE_ICON_NAMES[element.element_type] || 'painting'} size="md" />
             </span>
             <span className={styles.info}>
                 <strong className={styles.name}>{element.button_label}</strong>
@@ -52,6 +53,11 @@ const ElementRow = ({ element, stageLabel, onEdit, onDelete }) => {
                 {element.element_type === 'scroll' && <span className={styles.meta}>מגילה</span>}
                 {element.element_type === 'map' && <span className={styles.meta}>{mapSummary(config)}</span>}
                 {element.element_type === 'audio' && <span className={styles.meta}>תיבת נגינה</span>}
+                {element.element_type === 'flashlight' && (
+                    <span className={styles.meta}>
+                        {config?.light === 'warm' ? 'פנס חם' : 'אור UV'} · {(config?.clues || []).length + (config?.props || []).filter(p => p.role !== 'decor').length} דברים לגלות · {(config?.props || []).length} חפצים
+                    </span>
+                )}
                 {element.element_type === 'image' && <span className={styles.meta}>{element.asset_name || 'תמונה'}</span>}
                 <span className={`${styles.stageTag} ${element.question_id ? styles.stageTagOne : ''}`}>{stageLabel}</span>
             </span>
@@ -106,7 +112,7 @@ export default function RoomElementsManager({ roomId, questions = [] }) {
     const handleSaved = async (isEdit) => {
         setEditor(null);
         await load();
-        setNotice({ title: 'נשמר ✨', message: isEdit ? 'השינויים באלמנט נשמרו.' : 'האלמנט נוסף לחדר.', type: 'success' });
+        setNotice({ title: 'נשמר ✦', message: isEdit ? 'השינויים באלמנט נשמרו.' : 'האלמנט נוסף לחדר.', type: 'success' });
     };
 
     const confirmDelete = async () => {
@@ -120,7 +126,7 @@ export default function RoomElementsManager({ roomId, questions = [] }) {
         }
     };
 
-    if (loading) return <div className={styles.loading}>טוען אלמנטים... ⏳</div>;
+    if (loading) return <div className={styles.loading}><Icon name="hourglass" /> טוען אלמנטים...</div>;
 
     return (
         <section className={styles.card} aria-labelledby="elements-manager-title">

@@ -1,6 +1,7 @@
 import React from 'react';
 import LockIcon from '../LockIcon/LockIcon';
 import styles from './StageTrack.module.css';
+import Icon from '../Icon/Icon';
 
 /**
  * שורת השלבים בחדר: מפתח לשלב שהושלם, מנעול פתוח לשלב שנפתח, ומנעול סגור לשלב נעול.
@@ -22,7 +23,7 @@ const StageTrack = ({ stages, currentIndex, openingIndex = -1, onSelect, disable
                     const canSelect = stage.unlocked && !isCurrent && !disabled;
 
                     let icon;
-                    if (stage.completed) icon = <span className={styles.key} aria-hidden="true">🗝️</span>;
+                    if (stage.completed) icon = <span className={styles.key} aria-hidden="true"><Icon name="stars" size="md" /></span>;
                     else if (isOpening) icon = <LockIcon state="opening" />;
                     else icon = <LockIcon state={stage.unlocked ? 'open' : 'locked'} />;
 

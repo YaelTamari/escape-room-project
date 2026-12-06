@@ -1,28 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react';
 import CodeLock from '../CodeLock/CodeLock';
 import LockGlyph from '../CodeLock/LockGlyph';
-import AntiqueLock from '../AntiqueLock/AntiqueLock';
 import MapEditor from '../MapEditor/MapEditor';
 import AudioPicker from '../AudioPicker/AudioPicker';
+import FlashlightEditor from '../Flashlight/FlashlightEditor';
+import { initialFlashlightDraft, validateFlashlightDraft, flashlightPayload } from '../Flashlight/flashlightDraft';
 import { initialMapDraft, validateMapDraft, mapDraftPayload } from '../MapEditor/mapDraft';
 import { createRoomElement, updateRoomElement } from '../../api/roomElementApi';
-import { getAssets } from '../../api/assetApi';
+import ImageGalleryPicker from '../ImageGalleryPicker/ImageGalleryPicker';
 import { SYMBOL_SET_LABELS, VARIANT_LABELS, initialCode, codeDirection } from '../../utils/lockSymbols';
 import audioEngine from '../../services/audioEngine';
 import styles from './ElementEditor.module.css';
+import Icon from '../Icon/Icon';
 
 const TYPES = [
-    { id: 'scroll', icon: '📜', title: 'מגילה', text: 'טקסט על קלף עתיק' },
-    { id: 'image', icon: '🗺️', title: 'תמונה', text: 'תמונה או מפה מהמאגר' },
-    { id: 'lock', icon: null, title: 'מנעול קודן', text: 'גלילים או חוגת מצפן, עם תוכן נסתר' },
-    { id: 'map', icon: '🗺️', title: 'מפה אינטראקטיבית', text: 'מסלול תחנות: חפצים זזים ונעולים' },
-    { id: 'audio', icon: '🎵', title: 'תיבת נגינה', text: 'הקלטה או קובץ שמע, עם גלי קול זהובים' }
+    { id: 'scroll', icon: 'scroll', title: 'מגילה', text: 'טקסט על קלף עתיק' },
+    { id: 'image', icon: 'painting', title: 'תמונה', text: 'תמונה מהמאגר או העלאה' },
+    { id: 'lock', icon: 'lock', title: 'מנעול קודן', text: 'גלילים או חוגת מצפן, עם תוכן נסתר' },
+    { id: 'map', icon: 'map', title: 'מפה אינטראקטיבית', text: 'מסלול תחנות: חפצים זזים ונעולים' },
+    { id: 'audio', icon: 'mic', title: 'תיבת נגינה', text: 'הקלטה או קובץ שמע, עם גלי קול זהובים' },
+    { id: 'flashlight', icon: 'lantern1', title: 'פנס', text: 'פנס חם או אור UV שחושף רמזים נסתרים בחושך' }
 ];
 
 const REVEAL_TYPES = [
-    { id: 'scroll', label: '📜 מגילת המשך סיפור' },
-    { id: 'text', label: '✍️ טקסט קצר (למשל קוד)' },
-    { id: 'image', label: '🖼️ תמונה' }
+    { id: 'scroll', label: 'מגילת המשך סיפור', icon: 'scroll' },
+    { id: 'text', label: 'טקסט קצר (למשל קוד)', icon: 'book' },
+    { id: 'image', label: 'תמונה', icon: 'painting' }
 ];
 
 const LENGTHS = [3, 4, 5, 6];
@@ -71,7 +74,6 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
     const [label, setLabel] = useState(initial.label);
     const [scrollText, setScrollText] = useState(initial.scrollText);
     const [assetId, setAssetId] = useState(initial.assetId);
-    const [assets, setAssets] = useState([]);
     const [stageId, setStageId] = useState(initial.stageId);    // '' = בכל השלבים
 
     // מנעול
@@ -86,6 +88,8 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
 
     // מפה אינטראקטיבית (12ג+12ד): כל המפה היא טיוטה אחת שהעורך שלה מנהל
     const [mapDraft, setMapDraft] = useState(() => initialMapDraft(element?.element_type === 'map' ? element : null));
+    // פנס (12ז): משטח, תאורה ורמזים נסתרים
+    const [flashDraft, setFlashDraft] = useState(() => initialFlashlightDraft(element?.element_type === 'flashlight' ? element : null));
 
     // תיבת נגינה (12ה): הקובץ שנבחר / הוקלט, ושם אופציונלי לנגן
     const [audio, setAudio] = useState(() => {
@@ -113,13 +117,6 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
         return () => window.removeEventListener('keydown', handleKey);
     }, []);
 
-    // תמונות מהמאגר: לאלמנט מסוג תמונה, ולתוכן שנחשף במנעול
-    useEffect(() => {
-        getAssets('popup', 1, 50)
-            .then(data => { if (data.success && data.assets) setAssets(data.assets); })
-            .catch(() => setAssets([]));
-    }, []);
-
     // שינוי סוג / סט / אורך מאפס את הקוד: קוד ישן כבר לא בהכרח חוקי
     const resetCode = (nextVariant, nextSet, nextLength) => {
         setCode(nextVariant === 'compass' ? [] : initialCode(nextSet, nextLength));
@@ -139,6 +136,7 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
         if (type === 'scroll') return { ...base, element_text: scrollText };
         if (type === 'image') return { ...base, asset_id: Number(assetId) || null };
         if (type === 'map') return { ...base, map: mapDraftPayload(mapDraft) };
+        if (type === 'flashlight') return { ...base, flashlight: flashlightPayload(flashDraft, label.trim()) };
         if (type === 'audio') return { ...base, audio: { asset_id: Number(audio.asset_id) || null, title: label.trim(), bed_asset_id: bed?.asset_id || null } };
         return {
             ...base,
@@ -161,6 +159,7 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
         if (type === 'scroll' && !scrollText.trim()) return 'יש לכתוב את תוכן המגילה';
         if (type === 'image' && !assetId) return 'יש לבחור תמונה מהמאגר';
         if (type === 'map') return validateMapDraft(mapDraft);
+        if (type === 'flashlight') return validateFlashlightDraft(flashDraft);
         if (type === 'audio' && !audio.asset_id) return 'יש להקליט, להעלות או לבחור קובץ שמע';
         if (type === 'lock') {
             if (code.length !== length) return `יש לקבוע את כל ${length} הסמלים של הקוד בחוגה`;
@@ -189,7 +188,7 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
 
     return (
         <div className={styles.overlay} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-            <form role="dialog" aria-modal="true" aria-labelledby="element-editor-title" className={`${styles.dialog} ${type === 'map' ? styles.dialogWide : ''}`} onSubmit={handleSave}>
+            <form role="dialog" aria-modal="true" aria-labelledby="element-editor-title" className={`${styles.dialog} ${type === 'map' || type === 'flashlight' ? styles.dialogWide : ''}`} onSubmit={handleSave}>
                 <button type="button" className={styles.close} onClick={onClose} aria-label="סגירה">×</button>
                 <div className={styles.inner}>
                     <h2 id="element-editor-title" className={styles.title}>
@@ -208,7 +207,7 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
                                 onClick={() => { setType(t.id); setError(''); }}
                             >
                                 <span className={styles.typeIcon}>
-                                    {t.icon || <AntiqueLock state="locked" size="sm" />}
+                                    <Icon name={t.icon} size="lg" />
                                 </span>
                                 <span className={styles.typeTitle}>{t.title}</span>
                                 <span className={styles.typeText}>{t.text}</span>
@@ -253,13 +252,11 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
                             )}
 
                             {type === 'image' && (
-                                <label className={styles.field}>
-                                    <span className={styles.label}>תמונה מהמאגר</span>
-                                    <select className={styles.input} value={assetId} onChange={e => setAssetId(e.target.value)}>
-                                        <option value="">בחרי תמונה</option>
-                                        {assets.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                                    </select>
-                                </label>
+                                <div className={styles.field}>
+                                    <span className={styles.label}>התמונה שתיפתח לשחקן</span>
+                                    <ImageGalleryPicker label="תמונה לאלמנט" value={assetId} sources={['popup']} uploadKind="popup"
+                                        onChange={(asset) => setAssetId(String(asset.id))} />
+                                </div>
                             )}
 
                             {type === 'lock' && (
@@ -303,7 +300,7 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
                                             {REVEAL_TYPES.map(r => (
                                                 <button key={r.id} type="button" aria-pressed={revealType === r.id}
                                                     className={`${styles.segment} ${revealType === r.id ? styles.segmentActive : ''}`}
-                                                    onClick={() => setRevealType(r.id)}>{r.label}</button>
+                                                    onClick={() => setRevealType(r.id)}><Icon name={r.icon} size="xs" /> {r.label}</button>
                                             ))}
                                         </div>
                                     </fieldset>
@@ -315,13 +312,11 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
                                     </label>
 
                                     {revealType === 'image' ? (
-                                        <label className={styles.field}>
+                                        <div className={styles.field}>
                                             <span className={styles.label}>התמונה שתיחשף</span>
-                                            <select className={styles.input} value={revealAssetId} onChange={e => setRevealAssetId(e.target.value)}>
-                                                <option value="">בחרי תמונה</option>
-                                                {assets.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                                            </select>
-                                        </label>
+                                            <ImageGalleryPicker label="התמונה שתיחשף בפתיחה" value={revealAssetId} sources={['popup']} uploadKind="popup"
+                                                onChange={(asset) => setRevealAssetId(String(asset.id))} />
+                                        </div>
                                     ) : (
                                         <label className={styles.field}>
                                             <span className={styles.label}>{revealType === 'scroll' ? 'תוכן המגילה שתיפתח' : 'הטקסט שיופיע'}</span>
@@ -357,7 +352,8 @@ const ElementEditor = ({ roomId, element = null, stages = [], onSaved, onClose }
                         )}
                     </div>
 
-                    {type === 'map' && <MapEditor value={mapDraft} onChange={setMapDraft} popupAssets={assets} />}
+                    {type === 'map' && <MapEditor value={mapDraft} onChange={setMapDraft} />}
+                    {type === 'flashlight' && <FlashlightEditor value={flashDraft} onChange={setFlashDraft} title={label.trim()} />}
                     {type === 'audio' && (
                         <fieldset className={styles.group}>
                             <legend className={styles.label}>מה יתנגן בתיבת הנגינה</legend>

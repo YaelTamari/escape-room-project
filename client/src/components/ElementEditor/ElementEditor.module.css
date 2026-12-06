@@ -96,10 +96,10 @@
 .typeCard:focus-visible { outline: 2px solid #f3d79a; outline-offset: 2px; }
 
 .typeIcon {
-    height: 34px;
+    height: 54px;                 /* אייקון מעוצב בגודל lg (2.6em × 20px ≈ 52px) */
     display: flex;
     align-items: center;
-    font-size: 26px;
+    font-size: 20px;
 }
 
 .typeTitle { color: #f3d79a; font-size: 17px; font-weight: 700; }

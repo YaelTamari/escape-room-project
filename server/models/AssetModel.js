@@ -2,9 +2,15 @@ import db from '../config/db.js';
 
 const PUBLIC_COLUMNS = 'id, type, name, file_url, uploaded_by, category';
 
-// category (מיגרציה 009) אופציונלי: למשל 'ambient' = רק מנגינות האווירה
-const categoryFilter = (category) => (category ? ' AND category = ?' : '');
-const categoryParams = (category) => (category ? [category] : []);
+// category (מיגרציה 009) אופציונלי: למשל 'ambient' = רק מנגינות האווירה.
+// 'music' מיוחד: מוזיקת רקע רגילה לחדר, כלומר בלי קטגוריה (NULL) או 'music' במפורש,
+// כך שמנגינות האווירה של ההקלטות ('ambient') וההקלטות עצמן ('recording') לא מופיעות ברשימה.
+const categoryFilter = (category) => {
+    if (!category) return '';
+    if (category === 'music') return " AND (category IS NULL OR category = 'music')";
+    return ' AND category = ?';
+};
+const categoryParams = (category) => (category && category !== 'music' ? [category] : []);
 
 export const countAssetsByType = async (type, category) => {
     const [result] = await db.query(`SELECT COUNT(*) as total FROM assets WHERE type = ?${categoryFilter(category)}`, [type, ...categoryParams(category)]);
@@ -25,10 +31,11 @@ export const findAssetById = async (id) => {
     return rows[0];
 };
 
-export const createAsset = async ({ type, name, fileUrl, uploadedBy }) => {
+// category אופציונלי (למשל 'recording' להקלטה שהועלתה), ברירת מחדל NULL
+export const createAsset = async ({ type, name, fileUrl, uploadedBy, category = null }) => {
     const [result] = await db.query(
-        'INSERT INTO assets (type, name, file_url, uploaded_by) VALUES (?, ?, ?, ?)',
-        [type, name, fileUrl, uploadedBy]
+        'INSERT INTO assets (type, name, file_url, uploaded_by, category) VALUES (?, ?, ?, ?, ?)',
+        [type, name, fileUrl, uploadedBy, category]
     );
     return result.insertId;
 };

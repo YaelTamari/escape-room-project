@@ -241,6 +241,9 @@ class AudioEngine {
             case 'wrong': this.synthThud(t); break;
             case 'scrollOpen': this.synthRustle(t); break;
             case 'objectSlide': this.synthObjectSlide(t); break;   // חפץ עץ / אבן שנגרר (ליטושי 12ג-12ה)
+            case 'flashlightOn': this.synthFlashlightOn(t); break; // מתג הפנס וזמזום הנורה (12ז)
+            case 'clueGlow': this.synthClueGlow(t); break;         // רמז נסתר נדלק באור (12ז)
+            case 'chestOpen': this.synthChestOpen(t); break;       // תיבת הכלים נפתחת: בריח, חריקת עץ ונקישת מכסה
             // המנעול העתיק (שלב 9, ובהמשך גם מנעולי שלב 12)
             case 'keyInsert': this.synthKeyInsert(t); break;
             case 'keyTurn': this.synthKeyTurn(t, 1); break;
@@ -496,6 +499,103 @@ class AudioEngine {
         thump.connect(tGain).connect(this.buses.sfx);
         thump.start(t + duration - 0.05);
         thump.stop(t + duration + 0.3);
+    }
+
+    /**
+     * הדלקת פנס (12ז): "קליק" של מתג (רעש קצר וגבוה + נקישה מתכתית),
+     * ואחריו זמזום חשמלי רך של נורה (60Hz עם הרמוניות) שדועך תוך שנייה.
+     */
+    synthFlashlightOn(t) {
+        const ctx = this.ctx;
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.getNoiseBuffer();
+        const band = ctx.createBiquadFilter();
+        band.type = 'highpass';
+        band.frequency.value = 2500;
+        const nGain = ctx.createGain();
+        this.envelope(nGain, t, 0.5, 0.001, 0.02);
+        noise.connect(band).connect(nGain).connect(this.buses.sfx);
+        noise.start(t, Math.random() * 0.5, 0.04);
+        this.synthMetalTick(t + 0.005, 1700, 0.22);
+
+        const hum = ctx.createOscillator();
+        hum.type = 'sawtooth';
+        hum.frequency.value = 120;
+        const humFilter = ctx.createBiquadFilter();
+        humFilter.type = 'lowpass';
+        humFilter.frequency.value = 700;
+        const hGain = ctx.createGain();
+        hGain.gain.setValueAtTime(0.0001, t + 0.03);
+        hGain.gain.exponentialRampToValueAtTime(0.05, t + 0.12);
+        hGain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+        hum.connect(humFilter).connect(hGain).connect(this.buses.sfx);
+        hum.start(t + 0.03);
+        hum.stop(t + 1.2);
+    }
+
+    /** רמז נדלק באור (12ז): נצנוץ עדין, שני צלילי פעמון גבוהים עם "שימר" (ויברטו קטן) */
+    synthClueGlow(t) {
+        const ctx = this.ctx;
+        [1567.98, 2349.32].forEach((freq, i) => {
+            const start = t + i * 0.06;
+            const osc = ctx.createOscillator();
+            const lfo = ctx.createOscillator();
+            const lfoGain = ctx.createGain();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            lfo.frequency.value = 9;
+            lfoGain.gain.value = freq * 0.006;
+            lfo.connect(lfoGain).connect(osc.frequency);
+            this.envelope(gain, start, 0.12, 0.01, 0.7);
+            osc.connect(gain).connect(this.buses.sfx);
+            osc.start(start);
+            lfo.start(start);
+            osc.stop(start + 0.8);
+            lfo.stop(start + 0.8);
+        });
+    }
+
+    /**
+     * פתיחת תיבת עץ (תיבת הכלים):
+     * 1. "קליק" של בריח מתכת.
+     * 2. חריקה של ציר עץ: גל משולש נמוך שהתדר שלו "מגמגם" (קפיצות קטנות), דרך מסנן צר — כמו עץ שמתחכך.
+     * 3. "טוק" עמום כשהמכסה נעצר פתוח.
+     */
+    synthChestOpen(t) {
+        const ctx = this.ctx;
+        this.synthMetalTick(t, 2100, 0.25);
+        this.synthKeyTurn(t + 0.04, 0.8);
+
+        const creak = ctx.createOscillator();
+        creak.type = 'triangle';
+        const start = t + 0.12;
+        const end = start + 0.55;
+        creak.frequency.setValueAtTime(190, start);
+        for (let x = start; x < end; x += 0.035) {
+            creak.frequency.setValueAtTime(150 + Math.random() * 120, x);   // "גמגום" של ציר
+        }
+        const band = ctx.createBiquadFilter();
+        band.type = 'bandpass';
+        band.frequency.value = 900;
+        band.Q.value = 6;
+        const cGain = ctx.createGain();
+        cGain.gain.setValueAtTime(0.0001, start);
+        cGain.gain.exponentialRampToValueAtTime(0.22, start + 0.08);
+        cGain.gain.exponentialRampToValueAtTime(0.0001, end);
+        creak.connect(band).connect(cGain).connect(this.buses.sfx);
+        creak.start(start);
+        creak.stop(end + 0.05);
+
+        const thump = ctx.createOscillator();
+        const tGain = ctx.createGain();
+        thump.type = 'sine';
+        thump.frequency.setValueAtTime(130, end - 0.02);
+        thump.frequency.exponentialRampToValueAtTime(60, end + 0.15);
+        this.envelope(tGain, end - 0.02, 0.4, 0.004, 0.18);
+        thump.connect(tGain).connect(this.buses.sfx);
+        thump.start(end - 0.02);
+        thump.stop(end + 0.3);
     }
 
     /** רשרוש קלף: כמה "חריקות" רעש קצרות דרך מסנן משתנה */

@@ -1,15 +1,18 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AuthContext } from '../../context/AuthContext';
+import { AuthContext } from '../../context/auth';
 import { getAllRooms } from '../../api/roomApi';
 import { getGameProgress, getLeaderboard } from '../../api/gameApi';
 
 import Navbar from '../../components/Navbar/Navbar';
 import LobbyRoomCard from '../../components/LobbyRoomCard/LobbyRoomCard';
 import LeaderboardModal from '../../components/Leaderboard/LeaderboardModal';
+import CertificateModal from '../../components/Certificate/CertificateModal';
+import { starsFor } from '../../utils/stars';
 import audioEngine from '../../services/audioEngine';
 import { assetUrl } from '../../config';
 import styles from './Lobby.module.css'; // ייבוא ה-CSS המופרד
+import Icon from '../../components/Icon/Icon';
 
 const DEFAULT_ROOM_IMAGE = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop';
 
@@ -27,6 +30,7 @@ const Lobby = () => {
     const [error, setError] = useState('');
     const [leaderboard, setLeaderboard] = useState(null);   // שלב 11: היכל התהילה
     const [showLeaderboard, setShowLeaderboard] = useState(false);
+    const [showCertificate, setShowCertificate] = useState(false);
 
     useEffect(() => {
         if (!token) navigate('/login');
@@ -83,44 +87,26 @@ const Lobby = () => {
         return total > 0 || isDeveloper;
     });
 
-    const downloadCertificate = () => {
-        if (!user) return; // הגנה למקרה שהנתונים עוד לא נטענו
+    // תעודת הניצחון: נבנית מהחדרים שהשחקן פיצח (מהשרת), ומוצגת רק אחרי חדר אחד לפחות
+    const completedRooms = rooms
+        .filter(room => progressById[room.id]?.roomCompleted)
+        .map(room => {
+            const p = progressById[room.id];
+            return { id: room.id, title: room.title, stars: starsFor(p.bestTotal, p.maxTotal) };
+        });
+    const totalStars = completedRooms.reduce((sum, r) => sum + r.stars, 0);
 
-        // 1. מכינים את הטקסט החגיגי בתוך הקובץ
-        const textContent = `
-👑 תעודת הצלחה רשמית - ממלכת האתגרים 👑
-=========================================
-
-כל הכבוד לגיבור/ה: ${user.username}
-
-הוכחת תושייה, חשיבה חדה ועמדת בגבורה באתגרים!
-סך הנקודות שצברת בממלכה: ${user.points} יהלומים 💎
-
-המשך כך, עתיד גדול עוד לפניך! 🚀
-=========================================
-    `;
-
-        // 2. הופכים את הטקסט לקובץ וירטואלי (Blob)
-        const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
-        const fileUrl = URL.createObjectURL(blob);
-
-        // 3. יצירת קישור זמני והורדה אוטומטית
-        const downloadLink = document.createElement('a');
-        downloadLink.href = fileUrl;
-        downloadLink.download = `תעודת_הצלחה_${user.username}.txt`;
-
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
-
-        // 4. ניקוי זיכרון הדפדפן
-        URL.revokeObjectURL(fileUrl);
-    };
+    // "המשך מאיפה שעצרת": חדר שהתחילו ועוד לא סיימו (ולא נעול). אם יש כמה - זה שהכי קרוב לסיום.
+    // לשרת אין חותמת "שוחק לאחרונה", ולכן אחוז ההתקדמות הוא הקריטריון.
+    const resumeRoom = isDeveloper ? null : rooms
+        .map(room => ({ room, p: progressById[room.id] }))
+        .filter(({ p }) => p && p.completedStages > 0 && !p.roomCompleted && !p.locked)
+        .sort((a, b) => b.p.completedStages / b.p.totalStages - a.p.completedStages / a.p.totalStages)[0] || null;
 
     if (loading) {
         return (
             <div className={styles.loading}>
-                טוען את נתוני החדרים מהשרת... ⏳
+                <Icon name="hourglass" /> טוען את נתוני החדרים מהשרת...
             </div>
         );
     }
@@ -142,12 +128,21 @@ const Lobby = () => {
                 <p className={styles.subtitle}>
                     פתור חידות מסובכות, אסוף יהלומים ופתח חדרים סודיים ברחבי המשחק.
                 </p>
+                {resumeRoom && (
+                    <button type="button" className={styles.resumeButton}
+                        onClick={() => enterRoom(resumeRoom.room.id, resumeRoom.p.currentStage)}>
+                        <Icon name="hourglass" />
+                        <span>המשך מאיפה שעצרת</span>
+                        <span className={styles.resumeDetail}>{resumeRoom.room.title} · שלב {resumeRoom.p.currentStage}</span>
+                    </button>
+                )}
+
                 {/* תעודת הצלחה רלוונטית לשחקנים בלבד. מנהלים מקבלים הסבר על מצב הבדיקה */}
                 {isDeveloper ? (
-                    <p className={styles.developerNotice}>🗝️ מצב בדיקת מנהלים: כל החדרים פתוחים עבורך</p>
-                ) : (
-                    <button onClick={downloadCertificate} className={styles.certificateButton}>
-                        📄 הורד תעודת הצלחה
+                    <p className={styles.developerNotice}><Icon name="castle" /> מצב בדיקת מנהלים: כל החדרים פתוחים עבורך</p>
+                ) : completedRooms.length > 0 && (
+                    <button type="button" onClick={() => setShowCertificate(true)} className={styles.certificateButton} aria-haspopup="dialog">
+                        <Icon name="scroll" /> הורד תעודת הצלחה
                     </button>
                 )}
 
@@ -159,7 +154,7 @@ const Lobby = () => {
                     disabled={!leaderboard}
                     aria-haspopup="dialog"
                 >
-                    🏆 היכל התהילה
+                    <Icon name="trophy" /> היכל התהילה
                 </button>
 
                 {error && <p className={styles.errorMessage}>{error}</p>}
@@ -187,8 +182,18 @@ const Lobby = () => {
                     leaders={leaderboard.leaders}
                     me={leaderboard.me}
                     meName={user?.username}
-                    meStages={Object.values(progressById).reduce((sum, p) => sum + (p.completedStages || 0), 0)}
                     hiddenAsDeveloper={leaderboard.hiddenAsDeveloper}
+                />
+            )}
+
+            {/* תעודת ניצחון להדפסה / שמירה כ-PDF */}
+            {showCertificate && (
+                <CertificateModal
+                    name={user?.full_name || user?.username}
+                    rooms={completedRooms}
+                    totalStars={totalStars}
+                    points={playerPoints}
+                    onClose={() => setShowCertificate(false)}
                 />
             )}
         </div>

@@ -7,6 +7,7 @@ import RoomCard from '../../components/RoomCard/RoomCard';
 import Modal from '../../components/Modal/Modal'; 
 import { useFetch } from '../../hooks/useFetch'; 
 import styles from './DeveloperDashboard.module.css'; 
+import Icon from '../../components/Icon/Icon';
 
 const DeveloperDashboard = () => {
     const navigate = useNavigate();
@@ -38,13 +39,13 @@ const DeveloperDashboard = () => {
             await deleteRoom(roomToDelete, token);
             setMyRooms(myRooms.filter(room => room.id !== roomToDelete));
             setRoomToDelete(null); // מכבה את מודאל האזהרה
-            setSuccessMessage('האתגר נמחק בהצלחה! 🗑️'); // מדליק את מודאל ההצלחה
-        } catch (err) {
+            setSuccessMessage('האתגר נמחק בהצלחה!'); // מדליק את מודאל ההצלחה
+        } catch {
             alert('שגיאה במחיקת האתגר.');
         }
     };
 
-    if (loading) return <div className={styles.loading}>טוען את נתוני הדאשבורד... ⏳</div>;
+    if (loading) return <div className={styles.loading}><Icon name="hourglass" /> טוען את נתוני הדאשבורד...</div>;
 
     return (
         <div className={styles.dashboardContainer}>
@@ -62,7 +63,7 @@ const DeveloperDashboard = () => {
                             onClick={handleCreateNewRoom}
                             className={styles.createButton}
                         >
-                            ➕ צור אתגר חדש
+                            <Icon name="sparkles" /> צור אתגר חדש
                         </button>
                         <div className={styles.secondaryActions}>
                             <button
@@ -70,7 +71,7 @@ const DeveloperDashboard = () => {
                                 onClick={() => navigate('/developer/users')}
                                 className={styles.secondaryButton}
                             >
-                                👥 ניהול משתמשים
+                                <Icon name="book" /> ניהול משתמשים
                             </button>
                             <button
                                 type="button"
@@ -78,7 +79,7 @@ const DeveloperDashboard = () => {
                                 className={styles.secondaryButton}
                                 title="כניסה לכל החדרים כמו שחקן, בלי נעילת נקודות"
                             >
-                                🗺️ לובי השחקנים
+                                <Icon name="castle" /> לובי השחקנים
                             </button>
                         </div>
                     </div>
@@ -90,7 +91,7 @@ const DeveloperDashboard = () => {
 
                 {myRooms.length === 0 ? (
                     <div className={styles.emptyState}>
-                        עדיין לא יצרת אתגרים. לחץ על "צור אתגר חדש" כדי להתחיל את הקסם! ✨
+                        עדיין לא יצרת אתגרים. לחץ על ״צור אתגר חדש״ כדי להתחיל את הקסם! <Icon name="sparkles" />
                     </div>
                 ) : (
                     <div className={styles.roomsGrid}>

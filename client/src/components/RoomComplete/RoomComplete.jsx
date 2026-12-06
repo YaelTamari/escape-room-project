@@ -1,9 +1,11 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState, useCallback } from 'react';
 import GemStone from '../GemStone/GemStone';
 import StarRating from '../StarRating/StarRating';
 import { starsFor, STAR_THRESHOLDS } from '../../utils/stars';
 import { useCssVariables } from '../../hooks/useCssVariables';
+import HallOfFameModal from '../Leaderboard/HallOfFameModal';
 import styles from './RoomComplete.module.css';
+import Icon from '../Icon/Icon';
 
 // שורת שלב: מספר, פס ניקוד (רוחב לפי משתנה CSS) והציון. "שיא חדש" אם השתפר בביקור הזה
 const StageRow = ({ stage }) => {
@@ -38,6 +40,8 @@ const RoomComplete = ({ roomTitle, stages, bestTotal, maxTotal, onLobby, onImpro
     const stars = starsFor(bestTotal, maxTotal);
     const percent = maxTotal ? Math.round((bestTotal / maxTotal) * 100) : 0;
     const nextStar = pointsToNextStar(bestTotal, maxTotal);
+    const [showHall, setShowHall] = useState(false);   // "🏆 היכל התהילה" מעל מסך הסיום
+    const closeHall = useCallback(() => setShowHall(false), []);
 
     useEffect(() => { primaryRef.current?.focus({ preventScroll: true }); }, []);
 
@@ -65,7 +69,10 @@ const RoomComplete = ({ roomTitle, stages, bestTotal, maxTotal, onLobby, onImpro
 
                     <div className={styles.actions}>
                         <button ref={primaryRef} type="button" onClick={onLobby} className={styles.primary}>
-                            חזרה ללובי
+                            <Icon name="castle" /> חזרה ללובי
+                        </button>
+                        <button type="button" onClick={() => setShowHall(true)} className={`${styles.secondary} ${styles.hallButton}`}>
+                            <Icon name="trophy" /> היכל התהילה
                         </button>
                         <button type="button" onClick={onImprove} className={styles.secondary}>
                             שפר שיאים
@@ -73,6 +80,7 @@ const RoomComplete = ({ roomTitle, stages, bestTotal, maxTotal, onLobby, onImpro
                     </div>
                 </div>
             </div>
+            {showHall && <HallOfFameModal onClose={closeHall} />}
         </div>
     );
 };

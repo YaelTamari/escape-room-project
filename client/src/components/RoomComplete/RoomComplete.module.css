@@ -217,6 +217,12 @@
     outline-offset: 3px;
 }
 
+/* "היכל התהילה": משני, עם ברק זהב חזק יותר */
+.hallButton {
+    border-color: #f3d79a;
+    box-shadow: 0 0 14px rgba(223, 183, 108, 0.25);
+}
+
 @keyframes fadeIn { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(24px) scale(0.95); } }
 @keyframes rowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

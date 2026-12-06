@@ -4,6 +4,7 @@ import GemStone from '../GemStone/GemStone';
 import { initialCode, SYMBOL_SET_LABELS, VARIANT_LABELS } from '../../utils/lockSymbols';
 import { assetUrl } from '../../config';
 import styles from './LockPuzzleDialog.module.css';
+import Icon from '../Icon/Icon';
 
 const OPEN_ANIMATION_MS = 1400;   // הזמן עד שהתוכן נחשף: אחרי שהקשת עלתה והאבק התפזר
 const CHECKING_MS = 1300;         // "המנגנון בודק": הגלגלות / החוגה מסתובבות, במקביל לבקשה לשרת
@@ -151,7 +152,7 @@ const LockPuzzleDialog = ({ title, config: rawConfig, hint = '', unlocked = fals
                             {VARIANT_LABELS[variant]} · {SYMBOL_SET_LABELS[symbolSet]} · {length} סמלים
                         </p>
                     )}
-                    {hint && status !== 'open' && <p className={styles.hint}>💡 {hint}</p>}
+                    {hint && status !== 'open' && <p className={styles.hint}><Icon name="hint" /> {hint}</p>}
 
                     <div className={styles.lockStage}>
                         <CodeLock
@@ -174,7 +175,7 @@ const LockPuzzleDialog = ({ title, config: rawConfig, hint = '', unlocked = fals
                                 {lockedFor > 0 ? `המנגנון נתקע מרוב ניסיונות. אפשר לנסות שוב בעוד ${lockedFor} שניות.` : message}
                             </p>
                             <button type="button" className={styles.tryButton} onClick={handleTry} disabled={busy}>
-                                {status === 'checking' ? 'המנגנון מסתובב...' : 'נסה לפתוח 🗝️'}
+                                {status === 'checking' ? 'המנגנון מסתובב...' : 'נסה לפתוח'}
                             </button>
                         </>
                     )}

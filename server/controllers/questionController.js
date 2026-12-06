@@ -16,7 +16,9 @@ const createQuestion = async (req, res) => {
         option_b,
         option_c,
         option_d,
-        time_limit_seconds
+        time_limit_seconds,
+        second_hint_text,
+        second_hint_cost
     } = req.body;
 
     if (!question_text || !correct_answer) {
@@ -37,7 +39,9 @@ const createQuestion = async (req, res) => {
             option_b || null,
             option_c || null,
             option_d || null,
-            time_limit_seconds ?? null
+            time_limit_seconds ?? null,
+            second_hint_text,
+            second_hint_cost
         );
         res.status(201).json({ success: true, message: 'השאלה נוצרה בהצלחה!', questionId });
     } catch (err) {
@@ -70,7 +74,9 @@ const updateQuestion = async (req, res) => {
         option_b,
         option_c,
         option_d,
-        time_limit_seconds
+        time_limit_seconds,
+        second_hint_text,
+        second_hint_cost
     } = req.body;
 
     if (!question_text || !correct_answer) {
@@ -91,7 +97,9 @@ const updateQuestion = async (req, res) => {
             option_b || null,
             option_c || null,
             option_d || null,
-            time_limit_seconds ?? null
+            time_limit_seconds ?? null,
+            second_hint_text,
+            second_hint_cost
         );
         res.json({ success: true, message: 'השאלה עודכנה בהצלחה!' });
     } catch (err) {

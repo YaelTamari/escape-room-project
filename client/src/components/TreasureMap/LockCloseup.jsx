@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { assetUrl } from '../../config';
 import styles from './LockCloseup.module.css';
+import Icon from '../Icon/Icon';
 
 const LOCK_IMAGE = assetUrl('/assets/map-icons/lock-closeup.png');
 const PRESS_MS = 420;   // הזמן של "לחיצה" על המנעול לפני שהקודן נפתח
@@ -46,7 +47,7 @@ const LockCloseup = ({ title, hint = '', playSfx, onOpenKeypad, onClose }) => {
             <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="lock-closeup-title" className={styles.dialog}>
                 <button type="button" className={styles.close} onClick={onClose} aria-label="חזרה למפה">×</button>
                 <h2 id="lock-closeup-title" className={styles.title}>{title}</h2>
-                {hint && <p className={styles.hint}>💡 {hint}</p>}
+                {hint && <p className={styles.hint}><Icon name="hint" /> {hint}</p>}
 
                 <button ref={buttonRef} type="button" className={`${styles.lockButton} ${pressed ? styles.pressed : ''}`}
                     onClick={press} aria-label="המנעול: לחצו להקשת הקוד">

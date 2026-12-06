@@ -79,7 +79,7 @@ const CreateRoom = () => {
                     title="פעולה הושלמה" 
                     titleColor="#10b981" 
                     message="ההגדרות נשמרו! אפשר להתקדם להוספת חידות." 
-                    confirmText="המשך לשלב הבא 🚀" 
+                    confirmText="המשך לשלב הבא" 
                     confirmType="success" 
                     onConfirm={() => navigate(successModal.nextRoute)} 
                 />

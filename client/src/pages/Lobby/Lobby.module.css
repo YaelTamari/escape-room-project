@@ -25,7 +25,7 @@
 }
 
 /* =====================================================================
-   רקע: כחול-שחור עמוק ונקי (כמו קודם), עם נצנוצים עדינים בלבד, כדי שהתמונות יבלטו.
+   רקע: יער בערפל, מתחת לשכבת כחול-לילה כהה (0.74), כדי שהכרטיסים יבלטו. מעליו נצנוצים עדינים.
    position: fixed, כך שהרקע לא זז בגלילה
    ===================================================================== */
 .nightSky {
@@ -33,7 +33,12 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: linear-gradient(180deg, #040a1c 0%, #020617 55%, #01030b 100%);
+    background-color: #020617;
+    background-image:
+        linear-gradient(rgba(8, 12, 24, 0.74), rgba(8, 12, 24, 0.74)),
+        var(--lobby-background, none);
+    background-size: cover;
+    background-position: center 30%;
 }
 
 /* נצנוצים: נקודות זעירות מ-radial-gradient שחוזרות על עצמן */
@@ -148,6 +153,49 @@
 
 .certificateButton:active {
     transform: translateY(-1px);
+}
+
+/* === "המשך מאיפה שעצרת": זהב מוברש (פסים דקים אלכסוניים מעל מעבר זהב) === */
+.resumeButton {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+    max-width: 100%;
+    margin: 22px 8px 0;
+    padding: 11px 26px;
+    border: 1px solid #f6dd9b;
+    border-radius: 50px;
+    background:
+        repeating-linear-gradient(100deg, rgba(255, 255, 255, 0.10) 0 1px, transparent 1px 4px),
+        linear-gradient(135deg, #8a5f24, #f6dd9b 35%, #c8954a 60%, #fbe7b0);
+    color: #2a1a05;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 18px;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.resumeButton:hover,
+.resumeButton:focus-visible {
+    transform: translateY(-3px);
+    outline: none;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 205, 110, 0.55);
+}
+
+.resumeDetail {
+    font-size: 14px;
+    font-weight: 400;
+    opacity: 0.85;
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .resumeButton { transition: none; }
 }
 
 /* === כפתור טעינת חדרים נוספים === */

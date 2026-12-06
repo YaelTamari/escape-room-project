@@ -7,7 +7,10 @@
 
 // ---- ניקוד לשלב (החלטה בתוכנית) ----
 export const BASE_SCORE = 7;          // ציון בסיס על פתרון נכון
-export const HINT_PENALTY = 1;        // לכל דרגת רמז (דרגה 2 תגיע בשלב 12)
+export const HINT_PENALTY = 1;        // רמז 1
+export const DEFAULT_SECOND_HINT_COST = 2;   // רמז 2 ("רמז הצלה מתקדם", 12ו). המפתחת יכולה לקבוע 1–5
+export const MIN_SECOND_HINT_COST = 1;
+export const MAX_SECOND_HINT_COST = 5;
 export const WRONG_PENALTY = 2;       // לכל תשובה שגויה באותו ניסיון
 export const MIN_SCORE = 1;           // פתרון נכון תמיד שווה לפחות נקודה
 export const MAX_TIME_BONUS = 3;      // בונוס זמן מקסימלי (רק בחדר עם שעון חול)
@@ -36,12 +39,76 @@ export const secondsLeft = (elapsedMs, timeLimitSeconds) => {
     return Math.max(0, Math.floor(timeLimitSeconds - elapsedMs / 1000));
 };
 
+// ---- רמזים מדורגים (12ו) ----
+// כמה רמזים יש לשאלה: 0, 1 (רק hint_text) או 2 (גם second_hint_text). רמז 2 בלי רמז 1 לא נחשב.
+export const availableHints = (question) => {
+    if (!String(question?.hint_text || '').trim()) return 0;
+    return String(question?.second_hint_text || '').trim() ? 2 : 1;
+};
+
+// העלות של רמז 2 לשאלה (ערך לא תקין חוזר לברירת המחדל)
+export const secondHintCost = (question) => {
+    const cost = Number(question?.second_hint_cost);
+    return Number.isInteger(cost) && cost >= MIN_SECOND_HINT_COST && cost <= MAX_SECOND_HINT_COST
+        ? cost : DEFAULT_SECOND_HINT_COST;
+};
+
+// הניכוי הכולל על רמזים לפי הדרגה שנחשפה: רמז 1 = 1, רמז 2 = עוד second_hint_cost
+export const hintPenaltyFor = (hintLevel, cost = DEFAULT_SECOND_HINT_COST) =>
+    (hintLevel >= 1 ? HINT_PENALTY : 0) + (hintLevel >= 2 ? cost : 0);
+
+/**
+ * לאיזו דרגה הבקשה מעלה את הניסיון. requested: הדרגה שהשחקן ביקש (ברירת מחדל 1, כמו הלקוח הישן).
+ * לא יורדים אף פעם, ולא עוברים את מה שקיים. charged = האם נחשף עכשיו רמז חדש (ויורדות נקודות).
+ */
+export const nextHintLevel = ({ currentLevel = 0, requested = 1, available = 0 }) => {
+    const wanted = Math.min(Math.max(0, Math.floor(Number(requested) || 0)), available);
+    // אי אפשר לדלג: רמז 2 נחשף רק אחרי רמז 1
+    const target = Math.min(wanted, currentLevel + 1);
+    const level = Math.max(currentLevel, target);
+    return { level, charged: level > currentLevel };
+};
+
+// ---- היכל התהילה ----
+// כוכבים לחדר: אותם ספים כמו בלקוח (client/src/utils/stars.js)
+export const starsFor = (bestTotal, maxTotal) => {
+    if (!maxTotal || bestTotal <= 0) return 0;
+    const ratio = bestTotal / maxTotal;
+    return ratio >= 0.9 ? 3 : ratio >= 0.7 ? 2 : 1;
+};
+
+/**
+ * הישגים של שחקן מתוך הסטטיסטיקה שלו (תגים דינמיים, בלי טבלה נוספת).
+ * rooms: [{ best_total, completed, stage_count, timer_enabled }] · completedStages: סה"כ שלבים שהושלמו
+ */
+export const playerHonors = (rooms, completedStages = 0) => {
+    let completedRooms = 0;
+    let totalStars = 0;
+    let perfectRooms = 0;
+    for (const r of rooms) {
+        const stageCount = Number(r.stage_count);
+        if (!stageCount || Number(r.completed) < stageCount) continue;      // רק חדרים שהושלמו כולם
+        completedRooms += 1;
+        const stars = starsFor(Number(r.best_total), stageCount * (r.timer_enabled ? BASE_SCORE + MAX_TIME_BONUS : BASE_SCORE));
+        totalStars += stars;
+        if (stars === 3) perfectRooms += 1;
+    }
+    const badges = [];
+    if (completedStages >= 1) badges.push({ id: 'first', icon: '🗝️', label: 'פריצה ראשונה' });
+    if (completedRooms >= 1) badges.push({ id: 'room', icon: '🚪', label: 'פורץ/ת חדרים' });
+    if (completedRooms >= 3) badges.push({ id: 'rooms3', icon: '🏰', label: 'אדון/ת המבוכים' });
+    if (perfectRooms >= 1) badges.push({ id: 'perfect', icon: '🌟', label: 'פיצוח מושלם' });
+    if (totalStars >= 9) badges.push({ id: 'stars9', icon: '✨', label: 'אספן/ית כוכבים' });
+    if (completedStages >= 15) badges.push({ id: 'veteran', icon: '🧭', label: 'חוקר/ת ותיק/ה' });
+    return { completedRooms, totalStars, badges };
+};
+
 // הציון המקסימלי האפשרי לשלב: 10 עם שעון, 7 בלי
 export const maxScoreFor = (timeLimitSeconds) => BASE_SCORE + (timeLimitSeconds ? MAX_TIME_BONUS : 0);
 
 // חישוב הציון. מחזיר גם פירוק, כדי שהלקוח יוכל להציג "בסיס + בונוס" (שלב 9).
-export const computeScore = ({ wrongAttempts = 0, hintLevel = 0, timeLimitSeconds = null, timeLeftSeconds = null }) => {
-    const hintPenalty = hintLevel * HINT_PENALTY;
+export const computeScore = ({ wrongAttempts = 0, hintLevel = 0, secondHintCost: cost = DEFAULT_SECOND_HINT_COST, timeLimitSeconds = null, timeLeftSeconds = null }) => {
+    const hintPenalty = hintPenaltyFor(hintLevel, cost);
     const wrongPenalty = wrongAttempts * WRONG_PENALTY;
     const base = Math.max(MIN_SCORE, BASE_SCORE - hintPenalty - wrongPenalty);
 

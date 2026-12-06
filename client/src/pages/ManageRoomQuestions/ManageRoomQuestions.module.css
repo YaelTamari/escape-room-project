@@ -35,6 +35,10 @@
 .sidebarTitle { color: #dfb76c; border-bottom: 1px solid rgba(223, 183, 108, 0.3); padding-bottom: 10px; margin-top: 0; }
 
 .questionItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     padding: 15px;
     border-radius: 12px;
     cursor: pointer;
@@ -47,17 +51,67 @@
 .questionItem:hover { background: rgba(30, 58, 138, 0.2); }
 .selectedQuestionItem { border-color: #dfb76c; background: rgba(30, 58, 138, 0.3); }
 
-.deleteButton { background: none; border: none; cursor: pointer; font-size: 18px; }
-
-.createButton {
-    width: 100%;
-    padding: 12px;
-    background: linear-gradient(135deg, #1e3a8a, #0f172a);
-    color: #dfb76c;
-    border: 1px solid #dfb76c;
-    border-radius: 50px;
-    font-weight: bold;
+/* מחיקת שלב: אייקון פח בזהב, שהופך לאדום יין בריחוף */
+.deleteButton {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: none;
     cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.trashIcon {
+    width: 18px;
+    height: 22px;
+    object-fit: contain;
+    transition: filter 0.2s ease;
+}
+
+.deleteButton:hover,
+.deleteButton:focus-visible {
+    background: rgba(127, 29, 29, 0.35);
+    border-color: rgba(185, 28, 28, 0.7);
+    outline: none;
+}
+
+/* בריחוף: הזהב הופך לאדום יין */
+.deleteButton:hover .trashIcon,
+.deleteButton:focus-visible .trashIcon {
+    filter: sepia(1) saturate(6) hue-rotate(-40deg) brightness(0.85);
+}
+
+/* כפתור זהב מוברש: גרדיאנט מתכתי עם קווי "הברשה" דקים (הסגנון של כל כפתורי השמירה באתר) */
+.createButton,
+.submitButton,
+.finishButton {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #f3d99a;
+    border-radius: 50px;
+    background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 5px),
+        linear-gradient(180deg, #fae4a8 0%, #dfb76c 45%, #b8862f 100%);
+    color: #2a1a05;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.createButton:hover:not(:disabled),
+.submitButton:hover:not(:disabled),
+.finishButton:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 16px rgba(255, 205, 110, 0.45);
 }
 
 /* === עמודה 2: טפסים === */
@@ -78,32 +132,54 @@
 
 .textareaField { min-height: 100px; }
 
-.submitButton {
-    width: 100%;
-    padding: 15px;
+.submitButton { flex: 2; width: auto; }
+
+/* שמירה כשאין שינויים: זהב דהוי ולא אפור */
+.submitButton:disabled { opacity: 0.45; filter: grayscale(0.4); cursor: not-allowed; box-shadow: none; }
+
+.formActions {
+    display: flex;
+    gap: 12px;
     margin-top: 25px;
-    background: linear-gradient(135deg, #dfb76c, #b48e3d);
-    border: none;
+}
+
+.previewButton {
+    flex: 1;
+    padding: 13px;
     border-radius: 50px;
-    color: #020617;
-    font-weight: bold;
+    border: 1px solid rgba(223, 183, 108, 0.6);
+    background: rgba(15, 23, 42, 0.7);
+    color: #f3d99a;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
     cursor: pointer;
 }
 
-.submitButton:disabled { background: #475569; cursor: not-allowed; }
+.previewButton:hover:not(:disabled),
+.previewButton:focus-visible { background: rgba(223, 183, 108, 0.12); border-color: #f3d99a; outline: none; }
+.previewButton:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* אייקון הנורה בשדות הרמז */
+.hintLabel { display: flex; align-items: center; gap: 6px; }
+
+.hintIcon {
+    width: 18px;
+    height: 21px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 3px rgba(255, 214, 120, 0.6));
+}
+
+.hintIconStrong { filter: drop-shadow(0 0 5px rgba(251, 146, 60, 0.8)); }
+
+@media (max-width: 600px) {
+    .formActions { flex-direction: column; }
+}
 
 /* === עמודה 3: סיום וניהול === */
 .rightColumn { flex: 1.3; display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
 .finishCardTitle { color: #dfb76c; text-align: center; }
-.finishButton {
-    width: 100%;
-    padding: 15px;
-    background: linear-gradient(135deg, #1e3a8a, #1e40af);
-    color: white;
-    border: 1px solid #3b82f6;
-    border-radius: 50px;
-    cursor: pointer;
-}
+
 
 .loadingState { text-align: center; color: #dfb76c; font-size: 24px; margin-top: 100px; }
 
@@ -189,12 +265,14 @@
     }
 }
 /* === זמן מיוחד לשלב (מוצג רק בחדר עם שעון חול) === */
+/* תת-כרטיס נקי (בלי מסגרת מקווקוות): רקע כהה ומסגרת זהב דקה */
 .stageTimer {
-    margin-top: 6px;
-    padding: 4px 14px 14px;
+    margin-top: 12px;
+    padding: 4px 16px 16px;
     border-radius: 14px;
-    background: rgba(223, 183, 108, 0.05);
-    border: 1px dashed rgba(223, 183, 108, 0.35);
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(223, 183, 108, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .stageTimerHint {
@@ -224,3 +302,41 @@
     background: rgba(223, 183, 108, 0.12);
     outline: none;
 }
+
+/* === רמז שני (12ו) === */
+.secondHint {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 12px 0;
+    padding: 4px 16px 16px;
+    border: 1px solid rgba(223, 183, 108, 0.22);
+    border-inline-start: 3px solid rgba(251, 146, 60, 0.7);   /* פס ענבר: "רמז הצלה" */
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.65);
+}
+
+.secondHintText {
+    min-height: 64px;
+    resize: vertical;
+}
+
+.secondHintText:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.secondHintCost {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.costSelect {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(223, 183, 108, 0.4);
+    background: #0f172a;
+    color: #f3d79a;
+    font-family: inherit;
+}
+
+.costSelect:disabled { opacity: 0.5; }

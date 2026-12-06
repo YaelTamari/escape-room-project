@@ -9,14 +9,16 @@ import Modal from '../../components/Modal/Modal';
 import ScrollPopup from '../../components/ScrollPopup/ScrollPopup';
 import LockPuzzleDialog from '../../components/LockPuzzle/LockPuzzleDialog';
 import TreasureMap from '../../components/TreasureMap/TreasureMap';
+import FlashlightPopup from '../../components/Flashlight/FlashlightPopup';
+import Toolbox from '../../components/Toolbox/Toolbox';
+import { UI_ICONS } from '../../components/Toolbox/toolIcons';
 import SoundPlayer from '../../components/SoundPlayer/SoundPlayer';
-import AntiqueLock from '../../components/AntiqueLock/AntiqueLock';
 import StageTimer from '../../components/StageTimer/StageTimer';
 import StageTrack from '../../components/StageTrack/StageTrack';
 import StageResult from '../../components/StageResult/StageResult';
 import RoomComplete from '../../components/RoomComplete/RoomComplete';
 import { starsFor } from '../../utils/stars';
-import { AuthContext } from '../../context/AuthContext';
+import { AuthContext } from '../../context/auth';
 import { assetUrl } from '../../config';
 import audioEngine from '../../services/audioEngine';
 import { useSound } from '../../hooks/useSound';
@@ -24,6 +26,7 @@ import { useCountdown } from '../../hooks/useCountdown';
 import { useStageAudio } from '../../hooks/useStageAudio';
 import { useCssVariables, cssUrl } from '../../hooks/useCssVariables';
 import styles from './PlayRoom.module.css';
+import Icon from '../../components/Icon/Icon';
 
 // פסקול ברירת מחדל לחדר עם שעון חול שלא נבחרה לו מוזיקה (החלטה בשלב 7)
 const DEFAULT_TENSION_TRACK = '/assets/audio/מתח1.mp3';
@@ -58,7 +61,8 @@ const PlayRoom = () => {
     const [modalConfig, setModalConfig] = useState(null);
     const [openScroll, setOpenScroll] = useState(null);
     const [openLock, setOpenLock] = useState(null);      // שלב 12: מנעול קודן פתוח בחלון
-    const [openMapId, setOpenMapId] = useState(null);    // 12ג+12ד: מפה אינטראקטיבית פתוחה
+    const [openMapId, setOpenMapId] = useState(null);
+    const [openFlashlight, setOpenFlashlight] = useState(null);   // 12ז: חלון הפנס    // 12ג+12ד: מפה אינטראקטיבית פתוחה
     const [openSound, setOpenSound] = useState(null);    // 12ה: תיבת נגינה שמתנגנת { key, title, url }
 
     // --- השלב הנוכחי ---
@@ -186,11 +190,12 @@ const PlayRoom = () => {
                 startedAtMs: Date.parse(a.startedAt),
                 timeLimit: a.timeLimit,
                 clockOffsetMs,
-                hintLevel: a.hintLevel
+                hintLevel: a.hintLevel,
+                attemptId: a.attemptId
             });
             setStageStatus('playing');
 
-            if (res.resumed) setNotice('ממשיכים מאיפה שעצרת. השעון לא התאפס ⏳');
+            if (res.resumed) setNotice('ממשיכים מאיפה שעצרת. השעון לא התאפס.');
             else if (res.previousTimedOut) setNotice('הניסיון הקודם בשלב הזה פג. התחלנו ניסיון חדש.');
 
             // הפסקול: מתחיל עם השלב (אחרי הצלחה או כישלון הוא דועך, ומתחיל שוב כאן)
@@ -283,7 +288,7 @@ const PlayRoom = () => {
             ? ' שעון החול נעצר, וכשתחזרו הוא ימשיך בדיוק מאותה שנייה.'
             : '';
         showModal(
-            'נסיגה למחנה 🏕️',
+            <><Icon name="castle" /> נסיגה למחנה</>,
             `בטוח שברצונך לצאת? ההתקדמות שלך נשמרה ביומן.${pauseNote}`,
             'primary',
             () => navigate('/lobby'),
@@ -309,21 +314,55 @@ const PlayRoom = () => {
         goToStage(stageIndex);
     };
 
+    // --- רמזים מדורגים (12ו) ---
+    // hint_count מגיע מהשרת בלי הרמזים עצמם. הדרגה שנחשפה שמורה בניסיון (attempt.hintLevel).
+    // הרמזים שכבר נחשפו נשמרים כאן לפי הניסיון, כך ש"הצג רמזים" לא פונה שוב לשרת.
+    const [revealedHints, setRevealedHints] = useState({ attemptId: null, list: [] });
+    const hintCount = currentQ?.hint_count ?? 1;          // שרת ישן בלי hint_count: מתנהג כמו קודם
+    const hintCost = currentQ?.second_hint_cost ?? 2;
+    const hintLevel = attempt?.hintLevel || 0;
+    const nextHint = hintLevel < hintCount ? hintLevel + 1 : 0;   // 0 = אין עוד רמזים לחשוף
+    const hintButtonLabel = hintCount === 0 ? 'רמז'
+        : nextHint === 1 ? 'רמז 1 (−1)'
+        : nextHint === 2 ? `רמז 2 (−${hintCost})`
+        : hintLevel > 1 ? 'הצג רמזים שנחשפו' : 'הצג את הרמז שנחשף';
+
+    const showHints = (list, { justRevealed, penalty }) => {
+        const message = list.length === 0
+            ? <p className={styles.hintText}>לשלב הזה אין רמז. סמכו על האינסטינקט שלכם.</p>
+            : (
+                <div className={styles.hintList}>
+                    {list.map((text, i) => (
+                        <div key={i} className={`${styles.hintCard} ${i === 1 ? styles.hintCardAdvanced : ''} ${justRevealed === i + 1 ? styles.hintCardNew : ''}`}>
+                            <span className={styles.hintLabel}><Icon name="hint" size="xs" /> {i === 0 ? 'רמז 1' : 'רמז 2 · רמז הצלה'}</span>
+                            <p className={styles.hintText}>{text}</p>
+                        </div>
+                    ))}
+                    {penalty > 0 && (
+                        <p className={styles.hintNote}>
+                            {penalty === 1 ? 'הרמז הוריד נקודה אחת' : `הרמזים הורידו ${penalty} נקודות`} מהציון של השלב
+                        </p>
+                    )}
+                </div>
+            );
+        showModal(list.length > 1 ? 'לחישות מהאפלה' : 'לחישה מהאפלה', message, 'primary');
+    };
+
     const handleGetHint = async () => {
         if (!currentQ) return;
-        const firstTime = !attempt?.hintLevel;
+        const cached = revealedHints.attemptId && revealedHints.attemptId === attempt?.attemptId ? revealedHints.list : [];
+        // אין רמז חדש לחשוף, והרמזים כבר אצלנו: מציגים בלי לפנות לשרת
+        if (!nextHint && cached.length >= hintLevel && hintCount > 0) {
+            showHints(cached, { penalty: null });
+            return;
+        }
         try {
-            const res = await requestHint(currentQ.id);
+            const res = await requestHint(currentQ.id, nextHint || 0);
             if (!res.success) return;
+            const list = res.hints || (res.hint_text ? [res.hint_text] : []);
             setAttempt(prev => (prev ? { ...prev, hintLevel: res.hintLevel } : prev));
-            const hint = res.hint_text || 'לשלב הזה אין רמז. סמכו על האינסטינקט שלכם.';
-            const message = (
-                <>
-                    <p className={styles.hintText}>{hint}</p>
-                    {res.hint_text && firstTime && <p className={styles.hintNote}>הרמז הוריד נקודה אחת מהציון של השלב</p>}
-                </>
-            );
-            showModal('לחישה מהאפלה 💡', message, 'primary');
+            setRevealedHints({ attemptId: res.attemptId ?? attempt?.attemptId, list });
+            showHints(list, { justRevealed: res.charged ? res.hintLevel : 0, penalty: res.charged ? res.penalty : null });
         } catch {
             showModal('שגיאה', 'לא הצלחנו למשוך רמז כרגע.', 'danger');
         }
@@ -426,6 +465,10 @@ const PlayRoom = () => {
             setOpenMapId(element.id);
             return;
         }
+        if (element.element_type === 'flashlight') {
+            setOpenFlashlight(element);
+            return;
+        }
         if (element.element_type === 'audio') {
             const cfg = typeof element.config === 'string' ? JSON.parse(element.config) : element.config || {};
             setOpenSound({ key: `${element.id}-${Date.now()}`, title: cfg.title || element.button_label, url: cfg.url, bedUrl: cfg.bed_url });
@@ -449,7 +492,7 @@ const PlayRoom = () => {
                     )}
                 </div>
             );
-            showModal(element.button_label + ' 🗺️', imageHtml, 'primary');
+            showModal(element.button_label, imageHtml, 'primary');
         }
     };
 
@@ -460,7 +503,7 @@ const PlayRoom = () => {
         setShowIntro(false);
     };
 
-    if (loading) return <div className={styles.loading}>מדליק את הלפידים ופותח את שערי החדר... ⏳</div>;
+    if (loading) return <div className={styles.loading}><Icon name="candle" /> מדליק את הלפידים ופותח את שערי החדר...</div>;
 
     // החדר לא נטען (נעול לפי ניקוד, אין בו שאלות, או שגיאת שרת): מסך מסודר במקום עמוד לבן
     if (loadError || !gameData) {
@@ -469,10 +512,10 @@ const PlayRoom = () => {
                 <Navbar />
                 <div className={styles.introScreen}>
                     <div className={styles.introBox} role="alert">
-                        <h1 className={styles.introTitle}>השער עדיין נעול 🔒</h1>
+                        <h1 className={styles.introTitle}>השער עדיין נעול <Icon name="lock" /></h1>
                         <p className={styles.introDesc}>{loadError || 'החדר עדיין לא מוכן למשחק.'}</p>
                         <button type="button" onClick={() => navigate('/lobby')} className={styles.startBtn}>
-                            חזרה לכל החדרים
+                            <Icon name="castle" /> חזרה לכל החדרים
                         </button>
                     </div>
                 </div>
@@ -483,7 +526,7 @@ const PlayRoom = () => {
     const room = gameData.room;
     const pauseButton = (
         <button type="button" onClick={handlePauseAndExit} className={styles.pauseButton}>
-            <span aria-hidden="true">⏸</span> השהה וחזור
+            <Icon name="castle" size="xs" /> השהה וחזור
         </button>
     );
     const inputClasses = [styles.inputField, isShaking ? styles.answerWrong : ''].filter(Boolean).join(' ');
@@ -502,42 +545,19 @@ const PlayRoom = () => {
                         </p>
                         <p className={styles.introMeta}>
                             {room.timer_enabled
-                                ? `⏳ שעון חול לכל שלב · ${questions.length} שלבים`
-                                : `🕯️ ללא הגבלת זמן · ${questions.length} שלבים`}
+                                ? <><Icon name="hourglass" /> שעון חול לכל שלב · {questions.length} שלבים</>
+                                : <><Icon name="candle" /> ללא הגבלת זמן · {questions.length} שלבים</>}
                         </p>
                         <button type="button" onClick={handleEnterRoom} className={styles.startBtn}>
-                            היכנס אל הלא נודע 🗝️
+                            היכנס אל הלא נודע <Icon name="lantern1" />
                         </button>
                     </div>
                 </div>
             ) : (
                 <>
                     <div className={styles.gameLayout}>
-                        {stageElements.length > 0 && (
-                            <div className={styles.sidebarFloating}>
-                                {stageElements.map(el => (
-                                    <div
-                                        key={el.id}
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={() => handleElementClick(el)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleElementClick(el); }
-                                        }}
-                                        className={styles.elementCircle}
-                                    >
-                                        {el.element_type === 'lock' ? (
-                                            <span className={styles.elementLockIcon}>
-                                                <AntiqueLock state={el.unlocked ? 'open' : 'locked'} size="sm" />
-                                            </span>
-                                        ) : (
-                                            <span>{{ scroll: '📜', map: '🗺️', audio: '🎵' }[el.element_type] || '🖼️'}</span>
-                                        )}
-                                        {el.button_label}
-                                    </div>
-                                ))}
-                            </div>
-                        )}
+                        {/* תיבת הכלים: הכלים של השלב צפים מתיבת אוצר (בצד, ובמובייל בפס העליון) */}
+                        <Toolbox key={stageIndex} elements={stageElements} onUse={handleElementClick} playSfx={playSfx} />
 
                         {/* החידה המרכזית */}
                         <div key={stageIndex} className={styles.mainCard}>
@@ -550,10 +570,15 @@ const PlayRoom = () => {
                                     </div>
                                 </div>
 
-                                {!room.timer_enabled && (
-                                    <div className={styles.untimed}>🕯️ ללא הגבלת זמן</div>
-                                )}
                             </div>
+
+                            {/* חדר בלי שעון: "ללא הגבלת זמן" ו"השהה וחזור" בפס אחד מסודר בתוך הכרטיס */}
+                            {!room.timer_enabled && (
+                                <div className={styles.cardTopBar}>
+                                    <span className={styles.untimed}><Icon name="candle" /> ללא הגבלת זמן</span>
+                                    {pauseButton}
+                                </div>
+                            )}
 
                             <StageTrack
                                 stages={questions}
@@ -577,11 +602,13 @@ const PlayRoom = () => {
                                     {/* רסיס העלילה */}
                                     {currentQ?.story_text && (
                                         <div className={styles.loreBox}>
-                                            <h3 className={styles.loreTitle}> הצעד הבא לפתרון האתגר</h3>
+                                            <h3 className={styles.loreTitle}><Icon name="scroll" size="md" /> הצעד הבא לפתרון האתגר</h3>
                                             <p className={styles.storyText}>{currentQ.story_text}</p>
                                         </div>
                                     )}
 
+                                    {/* החידה: אזור נפרד מהסיפור, עם קו מפריד מעוטר */}
+                                    <div className={styles.riddleDivider} aria-hidden="true"><span>✦ החידה ✦</span></div>
                                     <h2 className={styles.questionText}>{currentQ?.question_text}</h2>
 
                                     <form onSubmit={handleAnswerSubmit} className={styles.form}>
@@ -607,8 +634,9 @@ const PlayRoom = () => {
                                             <button type="submit" className={styles.submitButton} disabled={stageStatus !== 'playing' || submitting}>
                                                 {submitting ? 'בודק...' : 'בדוק תשובה'}
                                             </button>
-                                            <button type="button" onClick={handleGetHint} className={styles.hintButton} disabled={stageStatus !== 'playing'}>
-                                                {attempt?.hintLevel ? 'הצג רמז שוב' : 'רמז (−1)'}
+                                            <button type="button" onClick={handleGetHint} className={`${styles.hintButton} ${nextHint === 2 ? styles.hintButtonAdvanced : ''}`} disabled={stageStatus !== 'playing'}>
+                                                <img src={UI_ICONS.hint} alt="" aria-hidden="true" className={styles.hintIcon} />
+                                                {hintButtonLabel}
                                             </button>
                                         </div>
                                     </form>
@@ -630,9 +658,7 @@ const PlayRoom = () => {
                             >
                                 {pauseButton}
                             </StageTimer>
-                        ) : (
-                            <aside className={styles.pauseDock} aria-label="יציאה מהחדר">{pauseButton}</aside>
-                        )}
+                        ) : null}
                     </div>
                 </>
             )}
@@ -682,6 +708,10 @@ const PlayRoom = () => {
                     onCancel={modalConfig.onCancel} cancelText={modalConfig.cancelText}
                     showCancel={modalConfig.showCancel}
                 />
+            )}
+
+            {openFlashlight && (
+                <FlashlightPopup key={openFlashlight.id} element={openFlashlight} playSfx={playSfx} onClose={() => setOpenFlashlight(null)} />
             )}
 
             {openMapId && gameData.elements.some(el => el.id === openMapId) && (

@@ -3,6 +3,7 @@ import Hourglass from './Hourglass';
 import { useCountdown, TENSE_RATIO } from '../../hooks/useCountdown';
 import audioEngine from '../../services/audioEngine';
 import styles from './HourglassDemo.module.css';
+import Icon from '../Icon/Icon';
 
 const DEMO_SECONDS = 15; // הדגמה מואצת: כל השלבים (רגיל, מתח, שניות אחרונות) תוך 15 שניות
 
@@ -45,7 +46,7 @@ const HourglassDemo = ({ stageMinutes }) => {
         <div className={styles.demo}>
             <Hourglass remainingSeconds={remainingSeconds} totalSeconds={DEMO_SECONDS} finalSeconds={0} size="md" showTime={false} />
             <div className={styles.text}>
-                <p className={styles.title}>⏳ כך ייראה השעון לשחקן</p>
+                <p className={styles.title}><Icon name="hourglass" /> כך ייראה השעון לשחקן</p>
                 <p className={styles.caption}>
                     בכל שלב יהיו לשחקן <b>{minutes} {minutes === 1 ? 'דקה' : 'דקות'}</b>.
                     כשנשארים 15% מהזמן החול מאדים, השעון פועם, ומתחיל תקתוק שמואץ עד הסוף.
@@ -57,7 +58,7 @@ const HourglassDemo = ({ stageMinutes }) => {
                     className={`${styles.soundButton} ${withSound ? styles.soundOn : ''}`}
                     aria-pressed={withSound}
                 >
-                    {withSound ? '🔊 השתק הדגמה' : '🔈 השמע את התקתוק'}
+                    {withSound ? <><Icon name="sound-off" size="xs" /> השתק הדגמה</> : <><Icon name="sound-on" size="xs" /> השמע את התקתוק</>}
                 </button>
             </div>
         </div>

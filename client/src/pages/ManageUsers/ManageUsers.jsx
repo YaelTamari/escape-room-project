@@ -4,6 +4,7 @@ import { getAllUsers, updateUserRole } from '../../api/userApi';
 import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
 import styles from './ManageUsers.module.css';
+import Icon from '../../components/Icon/Icon';
 
 const ROLE_DEVELOPER = 'developer';
 const ROLE_PLAYER = 'player';
@@ -83,7 +84,7 @@ const ManageUsers = () => {
             setResultModal({
                 glowUserId: user.id, // הזוהר יופעל אחרי סגירת החלונית, כדי שיראו אותו
 
-                title: newRole === ROLE_DEVELOPER ? 'מפתח המנהלים הוענק 🗝️' : 'ההרשאה עודכנה 🧭',
+                title: newRole === ROLE_DEVELOPER ? 'מפתח המנהלים הוענק' : 'ההרשאה עודכנה',
                 message: res.requiresRelogin
                     ? `${res.message}. כדי שהשינוי ייכנס לתוקף באתר, ${user.username} צריך/ה להתנתק ולהתחבר מחדש.`
                     : res.message,
@@ -101,7 +102,7 @@ const ManageUsers = () => {
         }
     };
 
-    if (loading) return <div className={styles.loading}>פותח את ספר המשתמשים... ⏳</div>;
+    if (loading) return <div className={styles.loading}><Icon name="book" /> פותח את ספר המשתמשים...</div>;
 
     return (
         <div className={styles.pageContainer}>
@@ -125,20 +126,20 @@ const ManageUsers = () => {
                         type="search"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="🔍 חיפוש לפי שם משתמש..."
+                        placeholder="חיפוש לפי שם משתמש..."
                         className={styles.searchInput}
                         aria-label="חיפוש משתמש"
                     />
                     <div className={styles.counters}>
-                        <span className={`${styles.counter} ${styles.counterDeveloper}`}>🗝️ {developerCount} מנהלים</span>
-                        <span className={`${styles.counter} ${styles.counterPlayer}`}>🧭 {playerCount} שחקנים</span>
+                        <span className={`${styles.counter} ${styles.counterDeveloper}`}><Icon name="wand" size="xs" /> {developerCount} מנהלים</span>
+                        <span className={`${styles.counter} ${styles.counterPlayer}`}><Icon name="castle" size="xs" /> {playerCount} שחקנים</span>
                     </div>
                 </div>
 
                 {loadError && <p className={styles.errorMessage}>{loadError}</p>}
 
                 {!loadError && filteredUsers.length === 0 && (
-                    <div className={styles.emptyState}>לא נמצאו משתמשים התואמים לחיפוש ✨</div>
+                    <div className={styles.emptyState}>לא נמצאו משתמשים התואמים לחיפוש</div>
                 )}
 
                 <ul className={styles.usersGrid}>
@@ -166,9 +167,9 @@ const ManageUsers = () => {
                                         {isMe && <span className={styles.meTag}>(את/ה)</span>}
                                     </h3>
                                     <span className={`${styles.roleBadge} ${isDeveloper ? styles.badgeDeveloper : styles.badgePlayer}`}>
-                                        {isDeveloper ? '🗝️ מנהל/ת' : '🧭 שחקן/ית'}
+                                        {isDeveloper ? <><Icon name="wand" size="xs" /> מנהל/ת</> : <><Icon name="castle" size="xs" /> שחקן/ית</>}
                                     </span>
-                                    <span className={styles.points}>🔮 {user.points ?? 0} נקודות</span>
+                                    <span className={styles.points}><Icon name="stars" size="xs" /> {user.points ?? 0} נקודות</span>
                                 </div>
 
                                 <button

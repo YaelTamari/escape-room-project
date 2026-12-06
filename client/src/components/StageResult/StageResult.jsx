@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react';
 import AntiqueLock from '../AntiqueLock/AntiqueLock';
 import styles from './StageResult.module.css';
+import Icon from '../Icon/Icon';
 
 /**
  * חלונית סוף שלב. לא מגילה, אלא חלון כהה-זהב בעיצוב המשחק.
@@ -24,7 +25,7 @@ const StageResult = ({ variant, result, successMessage, previousBest = 0, hasNex
         return (
             <div className={styles.overlay}>
                 <div role="alertdialog" aria-modal="true" aria-labelledby={titleId} className={`${styles.box} ${styles.failure}`}>
-                    <div className={styles.sandIcon} aria-hidden="true">⌛</div>
+                    <div className={styles.sandIcon} aria-hidden="true"><Icon name="hourglass" size="xl" /></div>
                     <h2 id={titleId} className={styles.title}>החול אזל</h2>
                     <p className={styles.text}>הניסיון נכשל, ולא נוספו נקודות על השלב הזה.</p>
                     {previousBest > 0 && (
@@ -32,10 +33,10 @@ const StageResult = ({ variant, result, successMessage, previousBest = 0, hasNex
                     )}
                     <div className={styles.actions}>
                         <button ref={primaryRef} type="button" onClick={onRetry} className={styles.primary}>
-                            נסה שוב ⏳
+                            <Icon name="hourglass" /> נסה שוב
                         </button>
                         <button type="button" onClick={onExit} className={styles.secondary}>
-                            חזרה לכל החדרים
+                            <Icon name="castle" /> חזרה לכל החדרים
                         </button>
                     </div>
                 </div>
@@ -84,25 +85,25 @@ const StageResult = ({ variant, result, successMessage, previousBest = 0, hasNex
                 </dl>
 
                 <p className={`${styles.record} ${improved ? styles.recordUp : ''}`} aria-live="polite">
-                    {improved && !firstCompletion && <span aria-hidden="true">🏅 </span>}
+                    {improved && !firstCompletion && <Icon name="trophy" />}
                     {recordLine}
                 </p>
 
                 <div className={styles.actions}>
                     {hasNext ? (
                         <button ref={primaryRef} type="button" onClick={onNext} className={styles.primary}>
-                            לשלב הבא 🗝️
+                            לשלב הבא
                         </button>
                     ) : (
                         <button ref={primaryRef} type="button" onClick={onFinish} className={styles.primary}>
-                            🏆 סיום החדר
+                            <Icon name="trophy" /> סיום החדר
                         </button>
                     )}
                     <button type="button" onClick={onRetry} className={styles.secondary}>
                         שחק שוב לשיפור שיא
                     </button>
                     <button type="button" onClick={onExit} className={styles.ghost}>
-                        חזרה לכל החדרים
+                        <Icon name="castle" /> חזרה לכל החדרים
                     </button>
                 </div>
             </div>

@@ -113,67 +113,21 @@
     justify-content: center; /* ממרכז את התוכן הכללי בעמוד */
 }
 
-/* בר הכלים המרחף (החלפנו את התיבה בעיגולים מרחפים) */
-.sidebarFloating {
-    flex: 0 0 100px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 25px;
-    padding-top: 20px;
-}
-
-.elementCircle {
-    width: 75px;
-    height: 75px;
-    border-radius: 50%;
-    /* צורת עיגול מושלמת */
-    background: rgba(15, 23, 42, 0.7);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(223, 183, 108, 0.4);
-    color: #dfb76c;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(255, 255, 255, 0.05);
-    transition: all 0.3s ease;
-    text-align: center;
-    font-size: 11px;
-    font-weight: bold;
-}
-
-.elementCircle span {
-    font-size: 26px;
-    /* האימוג'י גדול יותר */
-    margin-bottom: 4px;
-}
-
-.elementCircle:hover {
-    transform: scale(1.1);
-    border-color: #dfb76c;
-    box-shadow: 0 1px 25px rgba(244, 215, 215, 0.7), 0 0 20px rgba(223, 183, 108, 0.4);
-}
-
-/* ניווט במקלדת: טבעת זהב סביב האלמנט שבפוקוס */
-.elementCircle:focus-visible {
-    outline: 2px solid #dfb76c;
-    outline-offset: 4px;
-    border-color: #dfb76c;
-}
-
 /* החידה (תיבה ראשית עם תאורה אחורית) */
 .mainCard {
     flex: 0 0 60%; /* תופס בדיוק 60% מהעמוד, לא יותר ולא פחות */
-    background: rgba(10, 15, 25, 0.55); /* הגברת שקיפות כדי שיראו יותר את רקע החדר */
+    background: rgba(10, 15, 25, 0.62); /* שקוף מעט, כדי שיראו את רקע החדר */
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    padding: 50px;
+    padding: 46px 50px;
     border-radius: 24px;
-    border: 1px solid rgba(223, 183, 108, 0.2);
-    /* התאורה האחורית והזוהרת עליה דיברת! */
-    box-shadow: 0 0 80px rgba(15, 23, 42, 0.8), inset 0 0 30px rgba(0, 0, 0, 0.8);
+    /* מסגרת זהב כפולה (כמו כרטיסי החדרים): קו פנימי, רווח כהה, וקו חיצוני */
+    border: 1px solid rgba(223, 183, 108, 0.7);
+    box-shadow:
+        0 0 0 5px rgba(10, 15, 25, 0.85),
+        0 0 0 6px rgba(223, 183, 108, 0.45),
+        0 0 60px rgba(15, 23, 42, 0.85),
+        inset 0 0 30px rgba(0, 0, 0, 0.8);
     animation: fadeIn 1.0s ease-out; /* מפעיל את האנימציה בכל פעם שהשאלה מתחלפת בזכות ה-key ב-JSX */
 }
 
@@ -219,32 +173,52 @@
 }
 
 .storyText {
-    color: #e2e8f0;
+    color: #e8e0cc;
     margin: 0;
-    font-size: 18px;
-    line-height: 1.7;
-    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 20px;
+    line-height: 1.75;
+    font-family: 'Bona Nova', 'Frank Ruhl Libre', serif;   /* פונט ספרותי-עתיק */
     text-align: center; /* ממקם את הטקסט של הסיפור באמצע */
 }
 
 /* השאלה עצמה */
 .questionText {
-    color: #ffffff;
-    font-size: 26px;
+    color: #fff7e6;
+    font-size: 29px;
     text-align: center;
-    margin-bottom: 40px;
+    margin: 0 0 32px;
     line-height: 1.5;
     text-shadow: 0 4px 10px rgba(0, 0, 0, 0.8);
-    font-family: 'Frank Ruhl Libre', serif;
+    font-family: 'Bona Nova', 'Frank Ruhl Libre', serif;
+}
+
+/* קו מפריד מעוטר בין הסיפור לחידה */
+.riddleDivider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 4px 0 18px;
+    color: #dfb76c;
+    font-family: 'Bona Nova', 'Frank Ruhl Libre', serif;
+    font-size: 15px;
+    letter-spacing: 0.15em;
+}
+
+.riddleDivider::before,
+.riddleDivider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(223, 183, 108, 0.7), transparent);
 }
 
 /* שדה הקלט - כהה ואלגנטי */
 .inputField {
     padding: 20px 25px;
     border-radius: 15px;
-    /* עגול ואלגנטי */
+    /* עגול ואלגנטי, עם מסגרת זהב */
     background: rgba(0, 0, 0, 0.6);
-    border: 1px solid rgba(223, 183, 108, 0.3);
+    border: 1.5px solid rgba(223, 183, 108, 0.6);
     color: #dfb76c;
     font-size: 18px;
     text-align: center;
@@ -260,9 +234,10 @@
 
 .inputField:focus {
     outline: none;
-    border-color: #dfb76c;
+    border-color: #f3d99a;
     background: rgba(0, 0, 0, 0.8);
-    box-shadow: inset 0 5px 15px rgba(0, 0, 0, 0.8), 0 0 20px rgba(223, 183, 108, 0.15);
+    /* זוהר רך סביב השדה */
+    box-shadow: inset 0 5px 15px rgba(0, 0, 0, 0.8), 0 0 0 3px rgba(223, 183, 108, 0.18), 0 0 24px rgba(223, 183, 108, 0.35);
 }
 
 /* שורת הכפתורים: כחול-כהה-שקוף עם זהב */
@@ -278,9 +253,12 @@
 .submitButton {
     flex: 3; /* תופס שטח גדול יותר מהרמז */
     padding: 16px;
-    background: linear-gradient(135deg, rgba(2, 6, 23, 0.8), rgba(30, 58, 138, 0.5));
-    color: #dfb76c;
-    border: 1px solid rgba(223, 183, 108, 0.5);
+    /* זהב מוברש: גרדיאנט מתכתי עם קווי "הברשה" דקים */
+    background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 5px),
+        linear-gradient(180deg, #fae4a8 0%, #dfb76c 45%, #b8862f 100%);
+    color: #2a1a05;
+    border: 1px solid #f3d99a;
     border-radius: 50px;
     font-size: 18px;
     font-weight: bold;
@@ -294,10 +272,15 @@
 /* כפתור הרמז - שומר על העיצוב המקורי אך קטן יותר משמעותית בגודלו הכללי */
 .hintButton {
     flex: 1.5; /* קטן יותר באופן ניכר מכפתור ה-submit */
-    padding: 16px;
-    background: linear-gradient(135deg, rgba(2, 6, 23, 0.8), rgba(30, 58, 138, 0.5));
-    color: #dfb76c;
-    border: 1px solid rgba(223, 183, 108, 0.5);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 16px;
+    /* ברונזה: חום-נחושת כהה עם ברק */
+    background: linear-gradient(180deg, #8a5a2b 0%, #5e3a1a 55%, #3d2410 100%);
+    color: #f6d8a8;
+    border: 1px solid rgba(214, 160, 96, 0.8);
     border-radius: 50px;
     font-size: 18px;
     font-weight: bold;
@@ -308,18 +291,39 @@
     letter-spacing: 1px;
 }
 
-.submitButton:hover {
-    background: linear-gradient(135deg, rgba(30, 58, 138, 0.7), rgba(2, 6, 23, 0.9));
-    border-color: #dfb76c;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8), 0 0 15px rgba(223, 183, 108, 0.3);
+.submitButton:hover:not(:disabled) {
+    filter: brightness(1.08);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8), 0 0 22px rgba(255, 205, 110, 0.55);
     transform: translateY(-2px);
 }
 
-.hintButton:hover {
-    background: linear-gradient(135deg, rgba(30, 58, 138, 0.7), rgba(2, 6, 23, 0.9));
-    border-color: #dfb76c;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8), 0 0 15px rgba(223, 183, 108, 0.3);
+.hintButton:hover:not(:disabled) {
+    background: linear-gradient(180deg, #a06a34 0%, #6e4520 55%, #472a12 100%);
+    border-color: #f0c48a;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8), 0 0 15px rgba(214, 160, 96, 0.45);
     transform: translateY(-2px);
+}
+
+/* אייקון הנורה ברמז: זוהר זהב עדין */
+.hintIcon {
+    width: 22px;
+    height: 26px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 4px rgba(255, 214, 120, 0.7));
+}
+
+/* חדר בלי שעון: פס עליון בתוך הכרטיס */
+.cardTopBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: -6px 0 18px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(223, 183, 108, 0.25);
+    background: rgba(0, 0, 0, 0.35);
 }
 
 @keyframes fadeIn {
@@ -338,7 +342,7 @@
 
 /* =====================================================================
    "השהה וחזור" (ליטוש 12): כפתור שנדבק לעמודת שעון החול (StageTimer), ובמובייל לפס העליון.
-   בחדר בלי שעון: עמודה דביקה משלו (pauseDock) עם אותם כללי sticky כמו השעון.
+   בחדר בלי שעון: בפס העליון שבתוך הכרטיס (cardTopBar).
    ===================================================================== */
 .pauseButton {
     display: inline-flex;
@@ -365,15 +369,6 @@
     outline: none;
 }
 
-.pauseDock {
-    position: sticky;
-    top: calc(var(--navbar-height, 90px) + 24px);
-    align-self: flex-start;
-    flex: 0 0 150px;
-    display: flex;
-    justify-content: center;
-    z-index: 5;
-}
 
 
 .imagePopupWrapper {
@@ -432,9 +427,7 @@
 
 .untimed {
     flex: 0 0 auto;
-    padding: 8px 14px;
-    border-radius: 30px;
-    border: 1px solid rgba(223, 183, 108, 0.25);
+    padding: 4px 8px;
     color: #cbd5e1;
     font-family: 'Frank Ruhl Libre', serif;
     font-size: 14px;
@@ -519,6 +512,56 @@
     color: #94a3b8;
 }
 
+/* === רמזים מדורגים (12ו): כרטיס לכל רמז, ורמז ההצלה מודגש === */
+.hintList {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: start;
+}
+
+.hintCard {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(223, 183, 108, 0.35);
+    background: rgba(223, 183, 108, 0.06);
+}
+
+/* רמז 2: גוון ענבר-אדמדם, כמו "חבל הצלה" */
+.hintCardAdvanced {
+    border-color: rgba(251, 146, 60, 0.55);
+    background: rgba(251, 146, 60, 0.08);
+}
+
+/* הרמז שנחשף עכשיו: נכנס עם הבהוב זהב קצר */
+.hintCardNew { animation: hintReveal 0.7s ease-out both; }
+
+@keyframes hintReveal {
+    0% { opacity: 0; transform: translateY(6px); box-shadow: 0 0 0 rgba(255, 214, 120, 0); }
+    50% { opacity: 1; box-shadow: 0 0 18px rgba(255, 214, 120, 0.45); }
+    100% { transform: none; box-shadow: 0 0 0 rgba(255, 214, 120, 0); }
+}
+
+.hintLabel {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f3d79a;
+}
+
+.hintCardAdvanced .hintLabel { color: #fdba74; }
+
+/* כפתור "רמז 2": מסגרת ענבר, כדי שיהיה ברור שהוא יקר יותר */
+.hintButtonAdvanced {
+    border-color: rgba(251, 146, 60, 0.75) !important;
+    color: #fdba74 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hintCardNew { animation: none; }
+}
+
 /* === התאמה רספונסיבית לעמוד משחק במובייל === */
 @media (max-width: 1024px) {
     .mainCard {
@@ -536,13 +579,6 @@
     /* תיקון הגלישה האופקית: הכפתור, הפריסה והכרטיס תופסים 100% כולל ה-padding (box-sizing),
        והאלמנטים הצפים עוברים לשורה אופקית מעל הכרטיס במקום עמודה בצד */
     /* במובייל: בחדר עם שעון הכפתור בסוף הפס העליון (StageTimer). בחדר בלי שעון: פס דביק משלו */
-    .pauseDock {
-        top: var(--navbar-height, 90px);
-        flex: none;
-        width: 100%;
-        order: -1;
-        z-index: 20;
-    }
 
     .pauseButton {
         padding: 6px 12px;
@@ -557,19 +593,6 @@
         padding: 0 12px;
     }
 
-    .sidebarFloating {
-        flex: none;
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 14px;
-        padding-top: 0;
-    }
-
-    .elementCircle {
-        width: 64px;
-        height: 64px;
-    }
 
     .mainCard {
         padding: 22px 16px;
@@ -633,9 +656,9 @@
     }
 }
 
-/* שלב 12: אייקון מנעול קודן בעיגולי האלמנטים (מנעול זהב קטן, נפתח אחרי פתרון) */
-.elementLockIcon {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 4px;
+
+/* תיבת הכלים "חונה" בצד ימין בתחתית המסך (fixed). בדסקטופ שומרים לה נתיב, כדי שהכרטיס לא יעבור מתחתיה */
+@media (min-width: 769px) {
+    /* 190 = רוחב התיבה (170px) + מרווח, כדי שהכרטיס לא יעבור מתחת לתיבה גם ב-1024px */
+    .gameLayout { padding-inline-start: 190px; }
 }

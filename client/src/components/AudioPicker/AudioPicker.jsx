@@ -3,6 +3,7 @@ import { getAssets, uploadAudio } from '../../api/assetApi';
 import { assetUrl } from '../../config';
 import { useCssVariables } from '../../hooks/useCssVariables';
 import styles from './AudioPicker.module.css';
+import Icon from '../Icon/Icon';
 
 const MAX_SECONDS = 60;
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -156,15 +157,15 @@ const AudioPicker = ({ value, onChange, bed = null, onBedChange }) => {
         <div className={styles.picker}>
             {value?.asset_id && (
                 <div className={styles.current}>
-                    <span className={styles.currentLabel}>🎵 נבחר: {value.name || 'קובץ שמע'}</span>
+                    <span className={styles.currentLabel}><Icon name="mic" /> נבחר: {value.name || 'קובץ שמע'}</span>
                     <audio className={styles.audio} controls preload="none" src={assetUrl(value.url)} />
                 </div>
             )}
 
             <div className={styles.tabs} role="tablist" aria-label="מקור השמע">
-                {[['record', '🎙️ הקלטה'], ['upload', '📁 העלאת קובץ'], ['library', '📚 מהמאגר']].map(([id, label]) => (
+                {[['record', 'הקלטה', 'mic'], ['upload', 'העלאת קובץ', 'scroll'], ['library', 'מהמאגר', 'book']].map(([id, label, icon]) => (
                     <button key={id} type="button" role="tab" aria-selected={tab === id}
-                        className={`${styles.tab} ${tab === id ? styles.tabActive : ''}`} onClick={() => setTab(id)}>{label}</button>
+                        className={`${styles.tab} ${tab === id ? styles.tabActive : ''}`} onClick={() => setTab(id)}><Icon name={icon} size="xs" /> {label}</button>
                 ))}
             </div>
 
@@ -215,7 +216,7 @@ const AudioPicker = ({ value, onChange, bed = null, onBedChange }) => {
                     {library.map(a => (
                         <button key={a.id} type="button" aria-pressed={value?.asset_id === a.id}
                             className={`${styles.libItem} ${value?.asset_id === a.id ? styles.libActive : ''}`} onClick={() => select(a)}>
-                            🎵 {a.name}
+                            <Icon name="mic" size="xs" /> {a.name}
                         </button>
                     ))}
                 </div>
@@ -226,7 +227,7 @@ const AudioPicker = ({ value, onChange, bed = null, onBedChange }) => {
             {/* מנגינת רקע להקלטה: מתנגנת בשקט (0.22) מתחת להקלטה, במקום פסקול החדר */}
             {onBedChange && (
                 <fieldset className={styles.bedBox}>
-                    <legend className={styles.bedLegend}>🎼 מנגינת רקע להקלטה</legend>
+                    <legend className={styles.bedLegend}><Icon name="mic" size="xs" /> מנגינת רקע להקלטה</legend>
                     <div className={styles.bedList} role="radiogroup" aria-label="מנגינת רקע להקלטה">
                         <button type="button" role="radio" aria-checked={!bed?.asset_id}
                             className={`${styles.bedItem} ${!bed?.asset_id ? styles.bedActive : ''}`}

@@ -1,6 +1,8 @@
 /* ManageUsers.module.css — עמוד ניהול משתמשים, באותו קו כהה-זהב של הסטודיו */
 
 .loading {
+    /* גם מסך הטעינה על רקע היער */
+    composes: forest from '../../styles/ForestBackground.module.css';
     text-align: center;
     margin-top: 45vh;
     font-size: 26px;
@@ -10,8 +12,9 @@
 }
 
 .pageContainer {
+    /* רקע היער בערפל, כמו בלובי */
+    composes: forest from '../../styles/ForestBackground.module.css';
     padding-top: 90px;
-    background-color: #020617;
     min-height: 100vh;
     color: #f8fafc;
     direction: rtl;

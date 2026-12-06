@@ -1,13 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import Leaderboard from './Leaderboard';
 import styles from './LeaderboardModal.module.css';
+import Icon from '../Icon/Icon';
 
 /**
  * "היכל התהילה" כחלון קופץ במרכז המסך, עם רקע כהה ומטושטש מאחור.
  * נסגר בכפתור ×, בכפתור "חזרה ללובי", ב-Esc, או בלחיצה על הרקע.
- * כל שאר ה-props עוברים כמו שהם ל-Leaderboard.
+ * backLabel: הטקסט של כפתור הסגירה בתחתית · כל שאר ה-props עוברים כמו שהם ל-Leaderboard.
  */
-const LeaderboardModal = ({ onClose, ...leaderboardProps }) => {
+const LeaderboardModal = ({ onClose, backLabel = 'חזרה ללובי', ...leaderboardProps }) => {
     const closeRef = useRef(null);
     const previouslyFocused = useRef(null);
 
@@ -51,7 +52,7 @@ const LeaderboardModal = ({ onClose, ...leaderboardProps }) => {
                     scrollable
                     actions={
                         <button type="button" className={styles.back} onClick={onClose}>
-                            חזרה ללובי
+                            <Icon name="castle" /> {backLabel}
                         </button>
                     }
                 />
