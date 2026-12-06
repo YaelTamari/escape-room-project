@@ -1,0 +1,29 @@
+/* LoadingScreen.module.css — מסך טעינה משותף: שקוף (רואים דרכו את יער הבסיס מ-backdrop.css),
+   טקסט זהב במרכז שנושם לאט. שימוש: composes: screen from '../../styles/LoadingScreen.module.css'; */
+
+.screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 24px;
+    box-sizing: border-box;
+    background: transparent;
+    color: #dfb76c;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: clamp(18px, 4vw, 24px);
+    text-align: center;
+    text-shadow: 0 0 15px rgba(223, 183, 108, 0.8);
+    animation: breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes breathe {
+    0%, 100% { opacity: 0.75; }
+    50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .screen { animation: none; }
+}

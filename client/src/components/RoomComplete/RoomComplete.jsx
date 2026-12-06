@@ -6,6 +6,7 @@ import { useCssVariables } from '../../hooks/useCssVariables';
 import HallOfFameModal from '../Leaderboard/HallOfFameModal';
 import styles from './RoomComplete.module.css';
 import Icon from '../Icon/Icon';
+import ShareAchievement from '../ShareAchievement/ShareAchievement';
 
 // שורת שלב: מספר, פס ניקוד (רוחב לפי משתנה CSS) והציון. "שיא חדש" אם השתפר בביקור הזה
 const StageRow = ({ stage }) => {
@@ -77,6 +78,8 @@ const RoomComplete = ({ roomTitle, stages, bestTotal, maxTotal, onLobby, onImpro
                         <button type="button" onClick={onImprove} className={styles.secondary}>
                             שפר שיאים
                         </button>
+                        <ShareAchievement
+                            message={`פיצחתי את החדר "${roomTitle}" ב-EscapeMaster עם ${stars} מתוך 3 כוכבים (${bestTotal}/${maxTotal} נקודות)! 🏆`} />
                     </div>
                 </div>
             </div>

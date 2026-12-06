@@ -1,0 +1,41 @@
+/* backdrop.css — רקע הבסיס של האתר (נטען ב-index.html, לפני JS ולפני השרת).
+   כך גם בטעינה הראשונה וגם במעבר בין עמודים לא מופיע מסך לבן לרגע:
+   כחול-לילה #070b14, ומעליו היער בערפל עם שכבת כחול כהה (כמו בלובי).
+   השכבה ב-::before קבועה (position: fixed) ולא background-attachment: fixed, שלא נתמך ב-iOS Safari. */
+
+html {
+    background-color: #070b14;
+    color-scheme: dark;
+}
+
+html,
+body,
+#root {
+    min-height: 100%;
+}
+
+body {
+    margin: 0;
+    background-color: transparent;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: #070b14;
+    background-image:
+        linear-gradient(rgba(7, 11, 20, 0.76), rgba(7, 11, 20, 0.76)),
+        url('/backdrop/forest.jpg');
+    background-size: cover;
+    background-position: center 30%;
+    background-repeat: no-repeat;
+}
+
+/* בהדפסה (תעודת הניצחון) - בלי הרקע */
+@media print {
+    html { background: #fff; }
+    body::before { display: none; }
+}

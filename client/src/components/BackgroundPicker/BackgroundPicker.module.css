@@ -30,6 +30,7 @@
 .portalPanel {
     display: flex;
     flex-direction: column;
+    min-width: 0;
 }
 
 .gamePreview {
@@ -405,22 +406,16 @@
 
 /* === מובייל: הכל בעמודה, והגלריה נגללת לרוחב === */
 @media (max-width: 768px) {
+    /* minmax(0, 1fr) ולא 1fr: עמודת 1fr לא מתכווצת מתחת לתוכן הכי רחב שלה, ושם חדר ארוך
+       (שורה אחת עם "...") היה מרחיב אותה מעבר למסך */
     .topRow {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
+    /* גם בטאבלט ובטלפון: רשת של משבצות שוות (4:3), בלי גלילה הצידה */
     .gallery {
-        display: flex;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        padding-bottom: 6px;
-    }
-
-    .tile,
-    .uploadTile,
-    .moreTile {
-        flex: 0 0 120px;
-        scroll-snap-align: start;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 8px;
     }
 }
 
