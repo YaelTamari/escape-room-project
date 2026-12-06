@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import Icon from '../Icon/Icon';
+import ShareAchievement from '../ShareAchievement/ShareAchievement';
 import styles from './CertificateModal.module.css';
 
 /**
@@ -88,6 +89,8 @@ const CertificateModal = ({ name, rooms, totalStars, points, onClose }) => {
                     <button type="button" className={styles.backButton} onClick={onClose}>
                         <Icon name="castle" /> חזרה ללובי
                     </button>
+                    <ShareAchievement className={styles.share}
+                        message={`קיבלתי תעודת ניצחון ב-EscapeMaster: ${rooms.length === 1 ? 'חדר אחד פוצח' : `${rooms.length} חדרים פוצחו`}, ${totalStars} כוכבים ו-${points} נקודות! 🏆`} />
                 </div>
             </div>
         </div>

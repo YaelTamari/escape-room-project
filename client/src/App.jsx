@@ -10,6 +10,7 @@ import EditRoom from './pages/EditRoom/EditRoom';
 import PlayRoom from './pages/PlayRoom/PlayRoom';
 import ManageUsers from './pages/ManageUsers/ManageUsers';
 import Info from './pages/Info/Info';
+import NotFound from './pages/NotFound/NotFound';
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'; 
 
 import './assets/fonts/fonts.css';
@@ -38,7 +39,10 @@ function App() {
         <Route path="/manage-room/:roomId" element={<ManageRoomQuestions />} />
         <Route path="/developer/users" element={<ManageUsers />} />
       </Route>
-      
+
+      {/* 4. כל כתובת אחרת: "השער לא נמצא" (404) */}
+      <Route path="*" element={<NotFound />} />
+
     </Routes>
   );
 }

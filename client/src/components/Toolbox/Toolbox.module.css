@@ -57,9 +57,13 @@
 
 .chest:focus-visible { outline: 2px solid #dfb76c; outline-offset: 2px; }
 
-/* התיבה הפתוחה גבוהה יותר (360×338 מול 356×250). שוליים שליליים למעלה מקזזים את ההפרש,
-   כך שהגובה שהיא תופסת בפריסה זהה לתיבה הסגורה והמכסה הפתוח פשוט בולט כלפי מעלה. */
-.chestImageOpen { margin-top: calc(var(--chest-w) * (330 / 356 - 338 / 360)); }
+/* התיבה הפתוחה (420×295) באותו יחס כמו הסגורה (356×250), ולכן באותו רוחב היא גם באותו גובה
+   והפריסה לא קופצת. אם תוחלף בעתיד לתמונה ביחס אחר: object-fit שומר על גובה הסגורה. */
+.chestImageOpen {
+    aspect-ratio: 356 / 250;
+    object-fit: contain;
+    object-position: center bottom;
+}
 
 /* פתיחה: התיבה "קופצת" קלות, כאילו המכסה נפתח */
 .open .chestImage { animation: lidPop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
@@ -78,8 +82,12 @@
     width: 220px;
     height: 150px;
     translate: -50% 0;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at 50% 80%, rgba(255, 214, 130, 0.55), rgba(255, 190, 80, 0.12) 50%, transparent 72%);
+    /* כמה שכבות רדיאליות שדועכות עד שקיפות מלאה (100%) לפני קצה האלמנט, ובלי border-radius:
+       כך אין קו חיתוך, והזוהר נבלע ברקע */
+    background:
+        radial-gradient(ellipse 34% 30% at 50% 62%, rgba(255, 222, 150, 0.42), transparent 100%),
+        radial-gradient(ellipse 50% 46% at 50% 56%, rgba(255, 190, 80, 0.16), transparent 100%);
+    filter: blur(4px);
     opacity: 0;
     transition: opacity 0.4s ease;
     pointer-events: none;
@@ -93,13 +101,16 @@
     position: absolute;
     left: 50%;
     top: 42%;
-    width: 210px;
-    height: 160px;
+    width: 300px;
+    height: 220px;
     translate: -50% -50%;
-    border-radius: 50%;
-    /* הילה חזקה יותר: גרעין זהב בהיר, טבעת ענבר ודעיכה רכה */
-    background: radial-gradient(ellipse, rgba(255, 222, 150, 0.6), rgba(255, 196, 90, 0.3) 38%, rgba(255, 180, 70, 0.1) 60%, transparent 74%);
-    filter: blur(2px);
+    /* הילה רחבה ורכה מאוד: שלוש שכבות רדיאליות (גרעין זהב, ענבר, ודעיכה רחבה), כל אחת דועכת עד
+       שקיפות מלאה בקצה האליפסה שלה. בלי border-radius ובלי עצירת צבע חדה, ולכן אין "עיגול" עם קצה */
+    background:
+        radial-gradient(ellipse 30% 28% at 50% 50%, rgba(255, 226, 160, 0.55), transparent 100%),
+        radial-gradient(ellipse 45% 42% at 50% 50%, rgba(255, 196, 90, 0.26), transparent 100%),
+        radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255, 180, 70, 0.10), transparent 100%);
+    filter: blur(6px);
     animation: auraBreathe 3.6s ease-in-out infinite;
     pointer-events: none;
 }
@@ -201,8 +212,15 @@
     filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
 }
 
+/* שם הכלי: עד 2 שורות (ארוך יותר נחתך עם "..."), וגובה קבוע של 2 שורות כדי שכל הכרטיסים יהיו שווים */
 .cardLabel {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
     max-width: 100%;
+    min-height: calc(2 * 1.2em);
     font-size: 12.5px;
     font-weight: 700;
     line-height: 1.2;
@@ -267,11 +285,19 @@
         width: 100%;
         flex-direction: column-reverse;
         align-items: stretch;
-        padding: 6px 4px;
+        padding: 6px 8px;
         border-radius: 14px;
-        background: rgba(10, 15, 30, 0.85);
+        /* כחול-לילה עמוק עם ברק עליון, ומסגרת זהב כפולה כמו בפס השעון */
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 40%),
+            linear-gradient(160deg, rgba(15, 23, 42, 0.94), rgba(2, 6, 23, 0.94));
+        border: 1px solid rgba(200, 149, 74, 0.8);
+        box-shadow:
+            inset 0 0 0 2px rgba(2, 6, 23, 0.95),
+            inset 0 0 0 3px rgba(246, 221, 155, 0.3),
+            0 6px 18px rgba(0, 0, 0, 0.55);
         backdrop-filter: blur(8px);
-        border: 1px solid rgba(223, 183, 108, 0.3);
+        -webkit-backdrop-filter: blur(8px);
         box-sizing: border-box;
         order: -2;
     }
@@ -291,23 +317,27 @@
 
     .chestImage { --chest-w: 84px; }
     /* בשורה (מובייל): גובה קבוע כמו הסגורה, והפתוחה מוקטנת לתוכו */
-    .chestImageOpen { margin-top: 0; height: calc(var(--chest-w) * 250 / 356); object-fit: contain; }
-
-    .chest::before { width: 130px; height: 90px; }
+    .chest::before { width: 220px; height: 110px; }
 
     .badge { top: -4px; left: 2px; min-width: 20px; height: 20px; font-size: 11px; }
 
-    .glow { top: -14px; width: 150px; height: 90px; }
+    .glow { top: -30px; width: 240px; height: 130px; }
 
+    /* רשת עם עמודות ברוחב קבוע ו-grid-auto-rows: 1fr: כל הכרטיסים ברוחב ובגובה זהים בדיוק,
+       גם כשלכלי אחד יש שם של שתי שורות ולאחר של מילה אחת */
     .tools {
-        flex-direction: row;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 92px);
+        grid-auto-rows: 1fr;
         justify-content: center;
         gap: 8px;
         margin: 8px 0 4px;
         max-height: none;
         overflow: visible;
     }
+
+    .tools .toolItem { display: flex; }
+    .tools .card { width: 100%; height: 100%; min-height: 84px; box-sizing: border-box; }
 
     .tools .card { animation-name: floatDown; }
 
@@ -316,7 +346,7 @@
         to { opacity: 1; transform: none; }
     }
 
-    .card { width: 88px; min-height: 80px; }
+    .card { width: 92px; min-height: 84px; }
     .cardIcon { width: 40px; height: 34px; }
 
     .cardSmall { width: auto; min-height: 0; flex-direction: row; padding: 6px 10px; }

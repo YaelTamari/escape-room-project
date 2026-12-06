@@ -206,6 +206,9 @@
     gap: 12px;
 }
 
+/* "שתף הישג" בשורת הכפתורים: ברוחב הטבעי שלו, ושורת האפשרויות נפתחת מתחתיו */
+.share { flex: 0 1 auto; }
+
 .printButton,
 .backButton {
     display: inline-flex;

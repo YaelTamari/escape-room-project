@@ -18,7 +18,15 @@ const app = express();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-app.use(cors());
+// CORS: בפיתוח פתוח לכל מקור. באוויר: רק הכתובות שב-CLIENT_ORIGIN (מופרדות בפסיק), כדי שאתר זר
+// לא יוכל לשלוח בקשות API מהדפדפן של המשתמשים שלנו
+const allowedOrigins = (process.env.CLIENT_ORIGIN || '').split(',').map(o => o.trim().replace(/\/+$/, '')).filter(Boolean);
+app.use(cors(allowedOrigins.length ? { origin: allowedOrigins } : undefined));
+
+// מאחורי שרת proxy (Nginx, Render, Railway...): בלי זה כל המשתמשים נראים עם אותה כתובת IP,
+// והגבלת הניסיונות בהתחברות הייתה חוסמת את כולם יחד
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
+app.disable('x-powered-by');
 app.use(express.json());
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 app.use('/api/rooms', roomElementRoutes);

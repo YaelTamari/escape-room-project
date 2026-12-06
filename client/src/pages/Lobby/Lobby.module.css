@@ -1,15 +1,7 @@
 /* Lobby.module.css */
 
 .loading {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-    background-color: #020617;
-    color: #dfb76c;
-    font-size: 24px;
-    font-family: 'Frank Ruhl Libre', serif;
-    text-shadow: 0 0 15px rgba(223, 183, 108, 0.8);
+    composes: screen from '../../styles/LoadingScreen.module.css';   /* שקוף: רואים את יער הבסיס */
 }
 
 .lobbyContainer {

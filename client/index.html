@@ -1,10 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="he">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite + React</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>EscapeMaster — חדרי בריחה מקוונים</title>
+    <meta name="description" content="חדרי בריחה מקוונים בעברית: פתרו חידות, גלו רמזים בפנס, פתחו מנעולים ואספו כוכבים." />
+
+    <!-- רקע הבסיס (כחול-לילה + יער בערפל), לפני ה-JS: בלי הבזק לבן בטעינה -->
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#070b14" />
+    <link rel="stylesheet" href="/backdrop.css" />
+
+    <!-- אייקונים והתקנה למסך הבית (PWA) -->
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="EscapeMaster" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="application-name" content="EscapeMaster" />
+
+    <!-- תצוגה מקדימה בשיתוף (וואטסאפ, פייסבוק, טלגרם). __SITE_URL__ מוחלף בבנייה מ-VITE_SITE_URL (vite.config.js) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="EscapeMaster" />
+    <meta property="og:locale" content="he_IL" />
+    <meta property="og:title" content="EscapeMaster — חדרי בריחה מקוונים" />
+    <meta property="og:description" content="פתרו חידות, גלו רמזים בפנס ופתחו את השער. מי יגיע ראשון להיכל התהילה?" />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="תיבת אוצר ביער בערפל, והכיתוב EscapeMaster" />
+    <meta name="twitter:card" content="summary_large_image" />
 
     <!-- כל הפונטים נטענים כאן, פעם אחת, במקום @import בכל קובץ CSS -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,6 +41,7 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>כדי לשחק ב-EscapeMaster יש להפעיל JavaScript בדפדפן.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
