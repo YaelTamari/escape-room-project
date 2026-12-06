@@ -1,5 +1,6 @@
 import React from 'react';
 import styles from './Modal.module.css';
+import Icon from '../Icon/Icon';
 
 const Modal = ({
     title,
@@ -41,7 +42,7 @@ const Modal = ({
 
                 <div className={styles.buttonGroup}>
                     <button onClick={onConfirm} className={`${styles.btn} ${confirmClass}`}>
-                        {isScroll ? "סגור מגילה 📜" : confirmText}
+                        {isScroll ? <>סגור מגילה <Icon name="scroll" size="xs" /></> : confirmText}
                     </button>
 
                     {extraActions.map(action => (

@@ -2,7 +2,7 @@
 
 **תאריך:** 2026-11-23
 **Branch:** `feature/escape-room-upgrade`
-**סטטוס:** בביצוע (12א+12ב ✔ ב-commit. 12ג+12ד+12ה, סבב התיקונים ו-7 הליטושים מומשו ונבדקו, וממתינים לבדיקה שלך. אחריה commit מאוחד, ומיד 12ו)
+**סטטוס:** בביצוע (12ג–12ה ✔ `0971bb6`. 12ו+12ז, הסבב המאוחד ושלושה סבבי ליטושים — האחרון: ידיות ושכבות בפנס, הפרדת גלריות, רספונסיביות, תיבה פתוחה ו"המשך מאיפה שעצרת" — מומשו ונבדקו, וממתינים לבדיקה הסופית שלך ול-commit אחד)
 **תיעוד:** הסברים לימודיים ב-`docs/LEARNING_GUIDE.md` · דוח מפורט לכל שלב ב-`docs/PROGRESS_REPORT.md` · דיווח קצר ושאלות אלייך ב-`docs/STATUS_AND_QUESTIONS.md` · מושגים ורעיונות ב-`docs/CONCEPTS_AND_IDEAS.md`
 
 
@@ -321,6 +321,40 @@
   7. **מצב `checking`** של 1.3 שניות בקודן: גלגלות שנעצרות על הקוד שהוזן, וסיבוב כיול לחוגה.
 - **הפירוט:** ב-PROGRESS_REPORT. **השאלות:** ב-STATUS_AND_QUESTIONS.
 
+**12ו+12ז (בוצע 2026-11-29):**
+- **12ו:** מיגרציה 010 (`second_hint_text`, `second_hint_cost`). `POST /hint` עם `level`, בלי דילוג ובלי ניכוי כפול. כפתור דינמי.
+- **12ז:** מיגרציה 011 (`flashlight`). `FlashlightEditor` ו-`FlashlightPopup` עם אלומה ב-mask.
+- **הערה:** ההישגים המלאים (טבלאות והודעה קופצת) שתוכננו ל-12ו לא מומשו. בסבב המאוחד יש תגים דינמיים בהיכל התהילה (ראו שאלה 5 ב-STATUS).
+
+**סבב מאוחד (התבקש ובוצע 2026-11-30):**
+1. **תיבת כלים:** `Toolbox` ו-9 אייקונים (`build_ui_icons.py`). רמקול, פח ונורה מעוצבים.
+2. **שרת:** `middleware/errorHandler.js` (4xx בלי stack). ESLint: 0.
+3. **PlayRoom:** מסגרת כפולה, Bona Nova, כפתורי זהב וברונזה, `cardTopBar`. Navbar של 56px עם המבורגר.
+4. **ניהול:** כפתורי זהב, תת-כרטיסים, תצוגה מקדימה. RoomForm בשתי עמודות.
+5. **אימות:** **מיגרציה 012** (`full_name`, `email` UNIQUE, `phone`). `authRules`, `/auth/me`, `/auth/me/password`. Login / Register / ProfileModal.
+6. **היכל התהילה:** פודיום, `completedRooms`, `totalStars`, `badges`. "🏆 היכל התהילה" במסך הסיום. עמוד `/info`.
+
+**סבב ליטושים לפני ה-commit (התבקש ובוצע 2026-11-30):**
+0. קובצי המקור עברו ל-`design-sources/` (`ui-icons/`, `props/`, `backgrounds/`, `unused/`), עם `SOURCES.md`. `פנס.png` (סימן מים) הוחלף בפנס תלוי.
+1. **אייקונים:** קומפוננטת `Icon` ו-20 אייקונים בכל האתר. גביעים וכתר בפודיום, נצנוצים לתגים, יהלום על הכרטיסים, ותיבת כלים של 112px עם הילה.
+2. **גלריה:** `ImageGalleryPicker` עם העלאה בגרירה (`kind=popup` חדש בשרת), ב-4 מקומות.
+3. **פנס:** `props`, עד 8 חפצים, כל אחד "תפאורה בלבד" או "חפץ עם רמז".
+4. **לובי והגבלות:** רקע יער בערפל. הרשמה: 20 בשעה. התחברות וסיסמה: 10 ב-15 דקות.
+
+**סבב ליטושים אחרון לפני ה-commit (התבקש ובוצע 2026-12-02):**
+0. **אייקונים:** `clean_icon_alpha.py` ניקה הילות בקצוות של 23 אייקונים (מקורות ב-`design-sources/ui-icons/originals/`).
+1. **ממשק:** תיבת כלים 145px עם הילה חזקה ומסגרת אחת של 1px. `InkAndQuill` ל"קוד חרוט". `lantern1` לפנס. זכוכית מגדלת לתצוגה מקדימה ולמדריך. כותרת המדריך מיושרת. `GemStone` חזר לכרטיסים. גלולת נקודות בזהב מוברש. טירה / שרביט, `crown2` ומקרא בהיכל התהילה.
+2. **רקעים ומוזיקה:** `ForestBackground.module.css` עם `composes` ב-7 עמודים (לא בניהול השאלות). `category=music` בשרת. הקלטות חדשות: `category='recording'`.
+3. **פנס:** `role` = `decor` / `stamp` / `movable` (`clue` ישן = `stamp`). חפץ זז מחליק הצידה בלחיצה וחושף פריט. בלי חלוניות.
+4. **תעודה:** `CertificateModal` עם `window.print()` ו-`@media print`, רק אחרי חדר אחד לפחות.
+
+**סבב ליטושים 4 (התבקש ובוצע 2026-12-04):**
+1. **פנס:** מינימום 3% לחפצים ולסימונים. בחירה בלחיצה עם מסגרת ו-4 ידיות לשינוי גודל יחסי. גרירת הטבעות ופריטים מוסתרים על הבמה. שכבות: תפאורה 1, הטבעה 2, פריט מוסתר 3, חפץ זז 4. החלקה ישרה שנמדדת מול גבולות הבמה (ב-`cqi`), והפריט מופיע בהדרגה. צבע דיו לטקסט: 5 צבעים + בחירה חופשית (`#rrggbb` בלבד בשרת).
+2. **גלריות:** רקעי חדרים = `image`, חלונות / מפה / פנס = `popup`. אלמנט ישן עם `image` מוצג כ"נוכחית" ועדיין מתקבל.
+3. **רספונסיביות:** בלי גלישה אופקית ב-375–1280px. הנתיב של תיבת הכלים ב-PlayRoom הורחב ל-190px (חפיפה ב-1024px).
+4. **ליטושים:** `chest-open.png` (`clean_icon_alpha.py --from`) כשתיבת הכלים פתוחה. "המשך מאיפה שעצרת" בלובי. מיגרציה 013: הקלטות ישנות ל-`recording`. מיגרציה 014: נכס 37 עבר ל-`magicalCity.webp`. רקע ההתחברות חזר לעיר הקסומה. טירה ויהלום נשארו.
+5. **החלטות שנסגרו:** commit אחד לכל מה שמאז `0971bb6`. השאלות 3, 4 ו-5 מהסבב הקודם נענו.
+
 **השאלות שנשאלו לפני המימוש (לתיעוד):**
 1. **חפץ זז:** תצוגת סצנה ("חקור את החדר") עם רקע החדר ביחס קבוע? (המלצה: כן, זו הדרך היחידה למיקום מדויק בכל מסך.)
 2. **הגבלת ניסיונות במנעול:** 10 בדקה, ואחר כך נעילה ל-60 שניות. בסדר?
@@ -341,12 +375,12 @@
 - `AuthContext` (`user, authenticate, logout, updatePoints`) ו-localStorage (`user`, `token`). `ProtectedRoute` עם `allowedRoles`. `Modal` עם כל ה-props, כולל `confirmType='scroll'`. `RoomForm` המשותף ל-Create ול-Edit. `Navbar`, `RoomCard`, `RoomElementsManager`.
 - העיצוב: `#0f172a/#020617`, זהב `#dfb76c`, Frank Ruhl Libre בממשק, RTL.
 ### חיבורים
-- `POST /api/auth/register|login` ⇒ `{success,token,user{id,username,role,points}}`
+- `POST /api/auth/register|login` ⇒ `{success,token,user{id,username,role,points}}` (+ חדש: `full_name, email, phone`). ההרשמה דורשת עכשיו את כל השדות. התחברות: `username` הישן או `identifier` (שם משתמש או אימייל). חדש: `GET/PUT /api/auth/me`, `PUT /api/auth/me/password`
 - `/api/rooms`: `GET /`, `GET /my-rooms`, `POST /create`, `PUT /update/:id`, `DELETE /delete/:id`, `GET /:id`
 - `/api/rooms/:roomId/questions` (GET/POST), `PUT /questions/update/:id`, `DELETE /questions/delete/:id`
 - `/api/rooms/:roomId/elements` (GET/POST), `PUT /elements/:id` (חדש, ליטושי 12), `DELETE /elements/:id`
 - `/api/game/room/:roomId/enter|finish`, `/api/game/question/:id/hint|submit`. חדשים ב-12: `/question/:id/pause|relock`, `/elements/:id/unlock|open`, `/elements/:id/stations/:stationId/reveal|unlock|open`. **השדות הקיימים בתשובות נשארים, ורק מוסיפים חדשים.**
-- `GET /api/assets?type&page&limit` ⇒ `{assets,hasMore}` (סוגים: image, audio, popup, וחדש map). חדש: `POST /api/assets/upload-audio`, `kind=map` ב-`/upload`, ו-`category` אופציונלי (למשל `ambient`). לכל נכס נוסף השדה `category`.
+- `GET /api/assets?type&page&limit` ⇒ `{assets,hasMore}` (סוגים: image, audio, popup, וחדש map). חדש: `POST /api/assets/upload-audio`, `kind=map|popup` ב-`/upload`, ו-`category` אופציונלי (למשל `ambient`). לכל נכס נוסף השדה `category`.
 - **סדר ה-mount ב-`server.js`** (`roomElementRoutes` לפני `roomRoutes`) לא משתנה.
 - ראוטים בלקוח: `/login /register /lobby /play/:roomId /developer /developer/create-room /developer/edit-room/:roomId /manage-room/:roomId`.
 - DB: רק `ADD COLUMN` או טבלאות חדשות, עם ברירות מחדל. לא מוחקים ולא משנים שמות.
@@ -375,7 +409,7 @@
 שלב אחד בכל פעם, בדיקה, ו-commit נפרד על ה-branch רק באישור. **סבב נוכחי: שלב 0 + שלב 1, ועצירה לאישור ול-commit.**
 
 ## יומן ביצוע
-- [x] 0 הכנה · [x] 1 הרשמה · [x] 2 אבטחה · [x] 3 ניקוי · [x] 3א ניהול משתמשים · [x] 4 העלאה · [x] 5 מגילות · [x] 6 DB · [x] 7 שעון חול · [x] 8 מנוע · [x] 9 PlayRoom · [x] 10 לובי · [x] 11 סיום ומובילים · [~] 12 אלמנטים (12א+12ב ✔ · 12ג+12ד+12ה + ליטושים מומשו, ממתינים לבדיקה ול-commit מאוחד · 12ו–12ז ⏳)
+- [x] 0 הכנה · [x] 1 הרשמה · [x] 2 אבטחה · [x] 3 ניקוי · [x] 3א ניהול משתמשים · [x] 4 העלאה · [x] 5 מגילות · [x] 6 DB · [x] 7 שעון חול · [x] 8 מנוע · [x] 9 PlayRoom · [x] 10 לובי · [x] 11 סיום ומובילים · [~] 12 אלמנטים (12א+12ב ✔ · 12ג–12ה + ליטושים ✔ `0971bb6` · 12ו+12ז + סבב מאוחד + 3 סבבי ליטושים מומשו ונבדקו, ממתינים לבדיקה הסופית ול-commit אחד)
 
 ## אימות
 - בכל שלב: הרצת השרת (`npm run dev`) והלקוח (`npm run dev`), ובדיקה בדפדפן המובנה של הזרימה הרלוונטית. `npm run lint` בלקוח. בדיקות API עם curl לשלבים 2 ו-8.

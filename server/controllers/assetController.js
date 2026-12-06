@@ -14,6 +14,7 @@ const PUBLIC_ROOT = path.join(__dirname, '..', 'public');
 const UPLOAD_TARGETS = {
     image: '/assets/images/uploads',
     map: '/assets/maps/uploads',
+    popup: '/assets/popup/uploads',      // תמונות שנפתחות בחלון (אלמנט "תמונה", תוכן שנחשף במנעול)
     audio: '/assets/audio/uploads'
 };
 
@@ -66,7 +67,7 @@ const chooseName = (req, fallback) => {
 };
 
 // כתיבה לדיסק ורישום ב-DB. אם הרישום נכשל, הקובץ נמחק כדי לא להשאיר קבצים יתומים
-const saveUpload = async (req, res, { type, ext, name, message }) => {
+const saveUpload = async (req, res, { type, ext, name, message, category = null }) => {
     const publicDir = UPLOAD_TARGETS[type];
     const dir = path.join(PUBLIC_ROOT, ...publicDir.split('/').filter(Boolean));
     const fileName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
@@ -81,8 +82,8 @@ const saveUpload = async (req, res, { type, ext, name, message }) => {
     }
 
     try {
-        const id = await createAsset({ type, name, fileUrl, uploadedBy: req.user.id });
-        res.status(201).json({ success: true, message, asset: { id, type, name, file_url: fileUrl, uploaded_by: req.user.id } });
+        const id = await createAsset({ type, name, fileUrl, uploadedBy: req.user.id, category });
+        res.status(201).json({ success: true, message, asset: { id, type, name, file_url: fileUrl, uploaded_by: req.user.id, category } });
     } catch (err) {
         await fs.unlink(filePath).catch(() => {});
         sendServerError(res, err, 'שמירת הקובץ נכשלה');
@@ -100,13 +101,15 @@ export const uploadBackgroundImage = async (req, res) => {
         return res.status(400).json({ success: false, message: 'הקובץ אינו תמונה תקינה מסוג JPG, PNG או WEBP' });
     }
 
-    // kind=map: מפה למפה האינטראקטיבית (נשמרת בנפרד מרקעי החדרים)
-    const type = req.body?.kind === 'map' ? 'map' : 'image';
+    // kind=map: מפה למפה האינטראקטיבית · kind=popup: תמונה שנפתחת בחלון (אלמנט תמונה / מה שנחשף במנעול)
+    // כל ערך אחר: רקע חדר (image), כמו קודם
+    const KINDS = { map: { label: 'מפה', message: 'המפה הועלתה' }, popup: { label: 'תמונה', message: 'התמונה הועלתה' } };
+    const type = KINDS[req.body?.kind] ? req.body.kind : 'image';
     await saveUpload(req, res, {
         type,
         ext: typeInfo.ext,
-        name: chooseName(req, type === 'map' ? 'מפה' : 'תמונת רקע'),
-        message: type === 'map' ? 'המפה הועלתה' : 'התמונה הועלתה'
+        name: chooseName(req, KINDS[type]?.label || 'תמונת רקע'),
+        message: KINDS[type]?.message || 'התמונה הועלתה'
     });
 };
 
@@ -115,6 +118,6 @@ export const uploadAudio = async (req, res) => {
     if (!req.file) return res.status(400).json({ success: false, message: 'לא נבחר קובץ שמע' });
     const ext = detectAudio(req.file.buffer);
     if (!ext) return res.status(400).json({ success: false, message: 'הקובץ אינו קובץ שמע תקין (MP3, WAV, OGG או M4A)' });
-    await saveUpload(req, res, { type: 'audio', ext, name: chooseName(req, 'הקלטה'), message: 'השמע הועלה' });
+    await saveUpload(req, res, { type: 'audio', ext, name: chooseName(req, 'הקלטה'), message: 'השמע הועלה', category: 'recording' });
 };
 

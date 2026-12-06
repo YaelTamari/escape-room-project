@@ -1,6 +1,7 @@
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import authController from '../controllers/authController.js';
+import authMiddleware from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -15,7 +16,21 @@ const authLimiter = rateLimit({
     message: { success: false, message: 'יותר מדי ניסיונות. נסו שוב בעוד כרבע שעה.' }
 });
 
-router.post('/register', authLimiter, authController.register);
+// הרשמה: מגבלה נפרדת ורחבה יותר (20 בשעה, כולל הרשמות מוצלחות), כי טעויות בטופס הן חלק רגיל מהדרך
+const registerLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 20,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { success: false, message: 'יותר מדי הרשמות מהכתובת הזו. נסו שוב בעוד שעה.' }
+});
+
+router.post('/register', registerLimiter, authController.register);
 router.post('/login', authLimiter, authController.login);
+
+// "האזור שלי": פרופיל ועדכון פרטים / סיסמה (משתמש מחובר בלבד). החלפת סיסמה מוגבלת כמו התחברות
+router.get('/me', authMiddleware.verifyToken, authController.getProfile);
+router.put('/me', authMiddleware.verifyToken, authController.updateProfile);
+router.put('/me/password', authMiddleware.verifyToken, authLimiter, authController.changePassword);
 
 export default router;

@@ -22,7 +22,7 @@ export const useFetch = (apiFunction, param = null) => {
                 } else {
                     setError('שגיאה בקבלת הנתונים מהשרת.');
                 }
-            } catch (err) {
+            } catch {
                 setError('שגיאה בתקשורת עם השרת.'); 
             } finally {
                 setLoading(false); 

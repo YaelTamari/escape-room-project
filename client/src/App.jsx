@@ -9,6 +9,7 @@ import ManageRoomQuestions from './pages/ManageRoomQuestions/ManageRoomQuestions
 import EditRoom from './pages/EditRoom/EditRoom';
 import PlayRoom from './pages/PlayRoom/PlayRoom';
 import ManageUsers from './pages/ManageUsers/ManageUsers';
+import Info from './pages/Info/Info';
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'; 
 
 import './assets/fonts/fonts.css';
@@ -26,6 +27,7 @@ function App() {
       <Route element={<ProtectedRoute allowedRoles={['player', 'developer']} />}>
         <Route path="/lobby" element={<Lobby />} />
         <Route path="/play/:roomId" element={<PlayRoom />} />
+        <Route path="/info" element={<Info />} />
       </Route>
 
       {/* 3. אזור המפתחים בלבד (שומר אחד עוטף את הכל!) */}

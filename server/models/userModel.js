@@ -15,12 +15,34 @@ const User = {
         return rows[0];
     },
 
-    create: async (username, password, role) => {
+    // התחברות עם אימייל (מיגרציה 012). האימייל נשמר תמיד באותיות קטנות
+    findByEmail: async (email) => {
+        const [rows] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
+        return rows[0];
+    },
+
+    // האם האימייל כבר שייך למשתמש אחר (exceptId = המשתמש עצמו, בעדכון פרופיל)
+    emailTaken: async (email, exceptId = 0) => {
+        const [rows] = await db.query('SELECT id FROM users WHERE email = ? AND id <> ?', [email, exceptId]);
+        return rows.length > 0;
+    },
+
+    // הפרופיל המלא, בלי הסיסמה
+    findProfileById: async (userId) => {
+        const [rows] = await db.query('SELECT id, username, role, points, full_name, email, phone FROM users WHERE id = ?', [userId]);
+        return rows[0];
+    },
+
+    create: async (username, password, role, { fullName = null, email = null, phone = null } = {}) => {
         const [result] = await db.query(
-            'INSERT INTO users (username, password, role) VALUES (?, ?, ?)',
-            [username, password, role]
+            'INSERT INTO users (username, password, role, full_name, email, phone) VALUES (?, ?, ?, ?, ?, ?)',
+            [username, password, role, fullName, email, phone]
         );
         return result.insertId;
+    },
+
+    updateProfile: async (userId, { fullName, email, phone }) => {
+        await db.query('UPDATE users SET full_name = ?, email = ?, phone = ? WHERE id = ?', [fullName, email, phone, userId]);
     },
 
     updatePassword: async (userId, passwordHash) => {
@@ -48,6 +70,26 @@ const User = {
              ORDER BY u.points DESC, completed_stages DESC, u.username ASC
              LIMIT ?`,
             [ROLES.PLAYER, limit]
+        );
+        return rows;
+    },
+
+    // היכל התהילה: לכל שחקן ולכל חדר שבו שיחק — סכום השיאים, כמה שלבים הושלמו, כמה שלבים יש בחדר,
+    // והאם לחדר יש שעון חול (המקסימום לשלב: 10 עם שעון, 7 בלי). מזה מחושבים חדרים שהושלמו וכוכבים
+    getRoomStatsForUsers: async (userIds) => {
+        if (!userIds.length) return [];
+        const [rows] = await db.query(
+            `SELECT s.user_id, q.room_id,
+                    SUM(s.best_score) AS best_total,
+                    SUM(s.completed_at IS NOT NULL) AS completed,
+                    (SELECT COUNT(*) FROM questions qq WHERE qq.room_id = q.room_id) AS stage_count,
+                    r.timer_enabled
+             FROM player_question_status s
+             JOIN questions q ON q.id = s.question_id
+             JOIN rooms r ON r.id = q.room_id
+             WHERE s.user_id IN (?)
+             GROUP BY s.user_id, q.room_id, r.timer_enabled`,
+            [userIds]
         );
         return rows;
     },

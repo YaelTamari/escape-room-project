@@ -12,8 +12,9 @@ export const finishPlayerRoom = async (roomId) => {
     return await apiClient(`/game/room/${roomId}/finish`, 'POST');
 };
 
-export const requestHint = async (questionId) => {
-    return await apiClient(`/game/question/${questionId}/hint`, 'POST');
+// level (12ו): 1 = רמז ראשון, 2 = רמז הצלה מתקדם, 0 = רק הרמזים שכבר נחשפו (בלי ניכוי)
+export const requestHint = async (questionId, level = 1) => {
+    return await apiClient(`/game/question/${questionId}/hint`, 'POST', { level });
 };
 
 // ---- שלב 8: מנוע המשחק בשרת (ה-UI יתחבר בשלבים 9–11) ----

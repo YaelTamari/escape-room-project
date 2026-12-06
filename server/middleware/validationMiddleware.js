@@ -32,6 +32,25 @@ const validateQuestionInput = (req, res, next) => {
         return res.status(400).json({ success: false, message: "חובה לספק תשובה נכונה לשאלה" });
     }
 
+    // רמז שני (12ו): אופציונלי, ורק אם יש רמז ראשון. העלות בין 1 ל-5 (ברירת מחדל 2)
+    const hint1 = String(req.body.hint_text || '').trim();
+    const hint2 = String(req.body.second_hint_text || '').trim();
+    if (hint2 && !hint1) {
+        return res.status(400).json({ success: false, message: "רמז שני אפשרי רק כשיש גם רמז ראשון" });
+    }
+    if (hint2.length > 1000) {
+        return res.status(400).json({ success: false, message: "הרמז השני ארוך מדי (עד 1000 תווים)" });
+    }
+    req.body.second_hint_text = hint2 || null;
+    const cost = req.body.second_hint_cost;
+    if (cost === undefined || cost === null || cost === '') {
+        req.body.second_hint_cost = 2;
+    } else if (!Number.isInteger(Number(cost)) || Number(cost) < 1 || Number(cost) > 5) {
+        return res.status(400).json({ success: false, message: "עלות הרמז השני צריכה להיות בין 1 ל-5 נקודות" });
+    } else {
+        req.body.second_hint_cost = Number(cost);
+    }
+
     // זמן מיוחד לשלב: אופציונלי. ריק = לפי ברירת המחדל של החדר
     if (time_limit_seconds === undefined || time_limit_seconds === null || time_limit_seconds === '') {
         req.body.time_limit_seconds = null;

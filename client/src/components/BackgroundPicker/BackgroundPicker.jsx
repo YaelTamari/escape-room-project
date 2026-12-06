@@ -1,10 +1,11 @@
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { getAssetById, getAssets, uploadBackgroundImage } from '../../api/assetApi';
-import { AuthContext } from '../../context/AuthContext';
+import { AuthContext } from '../../context/auth';
 import { assetUrl } from '../../config';
 import { cssUrl, useCssVariables } from '../../hooks/useCssVariables';
 import { ACCEPTED_IMAGE_TYPES, prepareImageForUpload } from '../../utils/imageCompression';
 import styles from './BackgroundPicker.module.css';
+import Icon from '../Icon/Icon';
 
 const PAGE_SIZE = 11; // 11 תמונות + משבצת ההעלאה = שורות מלאות של 6 / 4 / 3
 
@@ -171,7 +172,7 @@ const BackgroundPicker = ({ value, onChange, roomTitle }) => {
                         onDragLeave={handleDragLeave}
                         onDrop={handleDrop}
                     >
-                        <span className={styles.portalIcon} aria-hidden="true">{isDragging ? '✨' : '🏛️'}</span>
+                        <span className={styles.portalIcon} aria-hidden="true"><Icon name={isDragging ? 'sparkles' : 'castle'} size="lg" /></span>
                         <span className={styles.portalTitle}>
                             {isDragging ? 'שחררו כדי לפתוח את השער' : 'גררו תמונה אל השער'}
                         </span>
@@ -200,7 +201,7 @@ const BackgroundPicker = ({ value, onChange, roomTitle }) => {
                         </div>
                     )}
 
-                    {error && <p className={styles.errorMessage} role="alert">⚠️ {error}</p>}
+                    {error && <p className={styles.errorMessage} role="alert">{error}</p>}
                 </div>
             </div>
 
@@ -243,7 +244,7 @@ const BackgroundPicker = ({ value, onChange, roomTitle }) => {
                             onKeyDown={(e) => { if (!isBroken) handleGalleryKeyDown(e, img.id); }}
                         >
                             {isBroken ? (
-                                <span className={styles.brokenText}>🚫 קובץ חסר</span>
+                                <span className={styles.brokenText}>קובץ חסר</span>
                             ) : (
                                 <img
                                     src={assetUrl(img.file_url)}
@@ -253,7 +254,7 @@ const BackgroundPicker = ({ value, onChange, roomTitle }) => {
                                     onError={() => setBrokenAssetIds(prev => (prev.includes(img.id) ? prev : [...prev, img.id]))}
                                 />
                             )}
-                            {isSelected && <span className={styles.selectedKey} aria-hidden="true">🗝️</span>}
+                            {isSelected && <span className={styles.selectedKey} aria-hidden="true"><Icon name="sparkles" /></span>}
                             <div className={styles.tileTags}>
                                 {isNew && <span className={`${styles.tag} ${styles.tagNew}`}>חדש</span>}
                                 {isMine && <span className={`${styles.tag} ${styles.tagMine}`}>שלי</span>}

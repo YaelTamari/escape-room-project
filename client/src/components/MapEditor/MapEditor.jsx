@@ -5,6 +5,7 @@ import AntiqueLock from '../AntiqueLock/AntiqueLock';
 import MapCanvas, { MapPin } from '../TreasureMap/MapCanvas';
 import MapArt from '../TreasureMap/MapArt';
 import AudioPicker from '../AudioPicker/AudioPicker';
+import ImageGalleryPicker from '../ImageGalleryPicker/ImageGalleryPicker';
 import { ART_KEYS, ART_LABELS, PRESET_LABELS, presetUrl, normalizePreset } from '../TreasureMap/mapLabels';
 import { pathSegments, clampPercent, insertBend } from '../TreasureMap/mapPath';
 import { newStation, clamp } from './mapDraft';
@@ -15,17 +16,18 @@ import { assetUrl } from '../../config';
 import audioEngine from '../../services/audioEngine';
 import form from '../ElementEditor/ElementEditor.module.css';
 import styles from './MapEditor.module.css';
+import Icon from '../Icon/Icon';
 
 const MAX_STATIONS = 12;
 const LENGTHS = [3, 4, 5, 6];
 const MODES = [
-    { id: 'marker', label: '📍 סימון קבוע' },
-    { id: 'movable', label: '🫳 חפץ זז' },
-    { id: 'locked', label: '🔒 נעול בקוד' }
+    { id: 'marker', label: 'סימון קבוע', icon: 'map' },
+    { id: 'movable', label: 'חפץ זז', icon: 'chest' },
+    { id: 'locked', label: 'נעול בקוד', icon: 'lock' }
 ];
 // "שמע" הוסר מהעורך (ליטושי 12ג-12ה): שמע נשאר רק כתיבת נגינה בצד החדר.
 // תחנת שמע ממפה ישנה עדיין מוצגת ונשמרת, ואפשר להחליף לה התנהגות
-const LEGACY_AUDIO_MODE = { id: 'audio', label: '🎵 שמע (ישן)' };
+const LEGACY_AUDIO_MODE = { id: 'audio', label: 'שמע (ישן)', icon: 'mic' };
 const MODE_LABELS = Object.fromEntries([...MODES, LEGACY_AUDIO_MODE].map(m => [m.id, m.label]));
 const MAX_BENDS = 8;
 const DIRECTIONS = [
@@ -35,14 +37,14 @@ const DIRECTIONS = [
     { id: 'down', label: 'למטה ↓' }
 ];
 const UNDER_TYPES = [
-    { id: 'scroll', label: '📜 מגילה' },
-    { id: 'code', label: '🪨 קוד חרוט' },
-    { id: 'x', label: '❌ סימון X' }
+    { id: 'scroll', label: 'מגילה', icon: 'scroll' },
+    { id: 'code', label: 'קוד חרוט', icon: 'InkAndQuill' },
+    { id: 'x', label: 'סימון X', icon: 'map' }
 ];
 const REVEAL_TYPES = [
-    { id: 'scroll', label: '📜 מגילה' },
-    { id: 'text', label: '✍️ טקסט' },
-    { id: 'image', label: '🖼️ תמונה' }
+    { id: 'scroll', label: 'מגילה', icon: 'scroll' },
+    { id: 'text', label: 'טקסט', icon: 'book' },
+    { id: 'image', label: 'תמונה', icon: 'painting' }
 ];
 
 const Segmented = ({ options, value, onChange, narrow = false }) => (
@@ -50,16 +52,16 @@ const Segmented = ({ options, value, onChange, narrow = false }) => (
         {options.map(o => (
             <button key={o.id} type="button" aria-pressed={value === o.id}
                 className={`${form.segment} ${narrow ? form.segmentNarrow : ''} ${value === o.id ? form.segmentActive : ''}`}
-                onClick={() => onChange(o.id)}>{o.label}</button>
+                onClick={() => onChange(o.id)}>{o.icon && <Icon name={o.icon} size="xs" />} {o.label}</button>
         ))}
     </div>
 );
 
 /**
  * עורך המפה האינטראקטיבית: רקע, איורים שמניחים ומזיזים בגרירה, סדר המסלול, והגדרות לכל תחנה.
- * value: הטיוטה (initialMapDraft) · onChange(draft) · popupAssets: תמונות לתוכן שנחשף בחפץ נעול
+ * value: הטיוטה (initialMapDraft) · onChange(draft)
  */
-const MapEditor = ({ value: draft, onChange, popupAssets = [] }) => {
+const MapEditor = ({ value: draft, onChange }) => {
     const [selectedId, setSelectedId] = useState(draft.stations[0]?.id || '');
     const [images, setImages] = useState([]);
     const [uploading, setUploading] = useState(false);
@@ -425,11 +427,8 @@ const MapEditor = ({ value: draft, onChange, popupAssets = [] }) => {
                                 <input className={form.input} value={selected.reveal.title} maxLength={80} placeholder="כותרת (אופציונלי)"
                                     onChange={(e) => updateStation(selected.id, { reveal: { ...selected.reveal, title: e.target.value } })} />
                                 {selected.reveal.type === 'image' ? (
-                                    <select className={form.input} value={selected.reveal.asset_id}
-                                        onChange={(e) => updateStation(selected.id, { reveal: { ...selected.reveal, asset_id: e.target.value } })}>
-                                        <option value="">בחרי תמונה</option>
-                                        {popupAssets.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                                    </select>
+                                    <ImageGalleryPicker label="התמונה שתיחשף בפתיחה" value={selected.reveal.asset_id} sources={['popup']} uploadKind="popup"
+                                        onChange={(asset) => updateStation(selected.id, { reveal: { ...selected.reveal, asset_id: asset.id } })} />
                                 ) : (
                                     <textarea className={form.textarea} value={selected.reveal.text}
                                         placeholder={selected.reveal.type === 'scroll' ? 'המשך הסיפור...' : 'למשל: הקוד לדלת הוא 4-1-7'}

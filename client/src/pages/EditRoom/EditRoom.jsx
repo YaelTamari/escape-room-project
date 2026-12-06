@@ -5,6 +5,7 @@ import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
 import RoomForm from '../../components/RoomForm/RoomForm';
 import styles from './EditRoom.module.css'; // ייבוא ה-CSS המודולרי החדש
+import Icon from '../../components/Icon/Icon';
 
 const EditRoom = () => {
     const { roomId } = useParams();
@@ -41,7 +42,7 @@ const EditRoom = () => {
                         bg_audio_id: data.room.bg_audio_id || '' // מושכים את האודיו מהשרת!
                     });
                 }
-            } catch (err) {
+            } catch {
                 setError('שגיאה בטעינת נתוני החדר.');
             } finally {
                 setPageLoading(false);
@@ -82,7 +83,7 @@ const EditRoom = () => {
         }
     };
 
-    if (pageLoading) return <div className={styles.loadingState}>טוען נתונים... ⏳</div>;
+    if (pageLoading) return <div className={styles.loadingState}><Icon name="hourglass" /> טוען נתונים...</div>;
 
     return (
         <div className={styles.pageContainer}>

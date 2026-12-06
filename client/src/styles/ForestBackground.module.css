@@ -1,0 +1,27 @@
+/* ForestBackground.module.css — רקע משותף: יער בערפל מתחת לשכבת כחול-לילה כהה, כמו בלובי.
+   שימוש: בקובץ ה-CSS של העמוד, בתוך המכל הראשי:  composes: forest from '../../styles/ForestBackground.module.css';
+   (composes מוסיף את המחלקה הזו לאלמנט, כך שכל הכללים כאן, כולל ::before, חלים עליו.)
+
+   למה ::before קבוע ולא background-attachment: fixed?
+   ב-iOS Safari רקע fixed לא נתמך (הוא נגלל או מתנפח), ולכן שכבה נפרדת ב-position: fixed
+   עובדת בכל הדפדפנים, והרקע לא זז בגלילה. */
+
+.forest {
+    position: relative;
+    isolation: isolate;              /* ה-z-index: -1 של השכבה נשאר בתוך העמוד, ולא נעלם מאחורי body */
+    background-color: #020617;
+}
+
+.forest::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: #020617;
+    background-image:
+        linear-gradient(rgba(8, 12, 24, 0.74), rgba(8, 12, 24, 0.74)),
+        var(--lobby-background, none);
+    background-size: cover;
+    background-position: center 30%;
+}

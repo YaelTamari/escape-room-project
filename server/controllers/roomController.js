@@ -10,8 +10,7 @@ const getAllRooms = async (req, res) => {
             rooms: rooms
         });
     } catch (error) {
-        console.error("שגיאה בשליפת חדרים:", error);
-        res.status(500).json({ success: false, message: 'שגיאה בשליפת החדרים מהשרת' });
+        sendServerError(res, error, 'שגיאה בשליפת החדרים מהשרת');
     }
 };
 const createRoom = async (req, res) => {

@@ -2,6 +2,7 @@ import React from 'react';
 import GemStone from '../GemStone/GemStone';
 import styles from './RoomCard.module.css';
 import { assetUrl } from '../../config';
+import Icon from '../Icon/Icon';
 
 /**
  * כרטיס חדר בדשבורד המפתחים ("היצירות שלי").
@@ -9,9 +10,10 @@ import { assetUrl } from '../../config';
  * הכפתורים (ניהול חידות / עריכה / מחיקה) נשארו כמו שהיו.
  */
 const RoomCard = ({ room, onManage, onEdit, onDelete }) => {
+    // שעון חול (אייקון שעון) או ללא הגבלת זמן (אייקון נר)
     const timerText = room.timer_enabled
-        ? `שעון חול · ${Math.round(room.timer_seconds / 60)} דק׳ לשלב`
-        : 'ללא הגבלת זמן';
+        ? <><Icon name="hourglass" size="xs" /> שעון חול · {Math.round(room.timer_seconds / 60)} דק׳ לשלב</>
+        : <><Icon name="candle" size="xs" /> ללא הגבלת זמן</>;
 
     return (
         <article className={styles.card}>
@@ -50,13 +52,13 @@ const RoomCard = ({ room, onManage, onEdit, onDelete }) => {
 
                 <div className={styles.buttonGroup}>
                     <button type="button" onClick={() => onManage(room.id)} className={`${styles.button} ${styles.manageBtn}`}>
-                        🧩 ניהול חידות
+                        <Icon name="hint" size="xs" /> ניהול חידות
                     </button>
                     <button type="button" onClick={() => onEdit(room.id)} className={`${styles.button} ${styles.editBtn}`}>
-                        ✏️ עריכה
+                        <Icon name="book" size="xs" /> עריכה
                     </button>
                     <button type="button" onClick={() => onDelete(room.id)} className={`${styles.button} ${styles.deleteBtn}`}>
-                        🗑️ מחיקה
+                        <Icon name="trash" size="xs" /> מחיקה
                     </button>
                 </div>
             </div>

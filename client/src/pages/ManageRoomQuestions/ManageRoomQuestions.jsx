@@ -6,13 +6,16 @@ import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
 import { useFetch } from '../../hooks/useFetch';
 import RoomElementsManager from '../../components/RoomElementsManager/RoomElementsManager';
+import { UI_ICONS } from '../../components/Toolbox/toolIcons';
 import styles from './ManageRoomQuestions.module.css'; // ייבוא ה-CSS המופרד
+import Icon from '../../components/Icon/Icon';
 
 const EMPTY_FORM = {
     story_text: '', question_text: '', question_type: 'text',
     correct_answer: '', hint_text: '', success_message: '',
     option_a: '', option_b: '', option_c: '', option_d: '',
-    time_limit_minutes: ''
+    time_limit_minutes: '',
+    second_hint_text: '', second_hint_cost: 2      // רמז הצלה מתקדם (12ו)
 };
 
 // מה שנשלח לשרת: הזמן בשניות (ריק = ברירת המחדל של החדר), וסדר השלב
@@ -95,7 +98,8 @@ const ManageRoomQuestions = () => {
                 story_text: target.story_text || '', question_text: target.question_text || '', question_type: target.question_type || 'text',
                 correct_answer: target.correct_answer || '', hint_text: target.hint_text || '', success_message: target.success_message || '',
                 option_a: target.option_a || '', option_b: target.option_b || '', option_c: target.option_c || '', option_d: target.option_d || '',
-                time_limit_minutes: target.time_limit_seconds ? target.time_limit_seconds / 60 : ''
+                time_limit_minutes: target.time_limit_seconds ? target.time_limit_seconds / 60 : '',
+                second_hint_text: target.second_hint_text || '', second_hint_cost: target.second_hint_cost || 2
             });
         }
         setIsDirty(false);
@@ -141,7 +145,7 @@ const ManageRoomQuestions = () => {
         e.preventDefault();
         const isNew = !selectedQuestionId;
         if (await saveQuestion()) {
-            setSuccessMessage(isNew ? 'השלב החדש נוסף לחדר בהצלחה! 🚀' : 'השלב עודכן בהצלחה! ✨');
+            setSuccessMessage(isNew ? 'השלב החדש נוסף לחדר בהצלחה!' : 'השלב עודכן בהצלחה!');
         }
     };
 
@@ -161,7 +165,7 @@ const ManageRoomQuestions = () => {
                 setIsDirty(false);
             }
             setQuestionToDelete(null);
-            setSuccessMessage('השלב נמחק בהצלחה! 🗑️');
+            setSuccessMessage('השלב נמחק בהצלחה!');
         } catch {
             setQuestionToDelete(null);
             setErrorMessage('שגיאה במחיקה.');
@@ -216,7 +220,7 @@ const ManageRoomQuestions = () => {
         setSuccessMessage('החדר נשמר בהצלחה! ');
     };
 
-    if (loading) return <div className={styles.loadingState}>טוען את נתוני החדר... ⏳</div>;
+    if (loading) return <div className={styles.loadingState}><Icon name="hourglass" /> טוען את נתוני החדר...</div>;
     if (error) return <div className={styles.errorState}>{error}</div>;
 
     return (
@@ -253,15 +257,16 @@ const ManageRoomQuestions = () => {
                                         onClick={(e) => handleDeleteClick(q.id, e)}
                                         className={styles.deleteButton}
                                         title="מחק שלב"
+                                        aria-label={`מחיקת שלב ${index + 1}`}
                                     >
-                                        🗑️
+                                        <img src={UI_ICONS.trash} alt="" aria-hidden="true" className={styles.trashIcon} />
                                     </button>
                                 </div>
                             );
                         })}
                     </div>
                     <button type="button" onClick={handleAddNewClick} className={styles.createButton}>
-                        ➕ יצירת שלב חדש
+                        <Icon name="sparkles" /> יצירת שלב חדש
                     </button>
                 </div>
 
@@ -269,7 +274,7 @@ const ManageRoomQuestions = () => {
                 <div className={styles.formColumn}>
                     <div className={styles.formHeader}>
                         <h2 className={styles.formTitle}>
-                            {selectedQuestionId ? '✏️ עריכת שלב קיים' : '✨ הוספת שלב חדש'}
+                            {selectedQuestionId ? <><Icon name="book" /> עריכת שלב קיים</> : <><Icon name="sparkles" /> הוספת שלב חדש</>}
                         </h2>
                         {isDirty && <span className={styles.dirtyWarning}>* קיימים שינויים שלא נשמרו</span>}
                     </div>
@@ -301,7 +306,9 @@ const ManageRoomQuestions = () => {
 
                         <div className={styles.rowFields}>
                             <div className={styles.fieldWrapper}>
-                                <label className={styles.fieldWrapperLabel}>רמז (אופציונלי):</label>
+                                <label className={`${styles.fieldWrapperLabel} ${styles.hintLabel}`}>
+                                    <img src={UI_ICONS.hint} alt="" aria-hidden="true" className={styles.hintIcon} /> רמז (אופציונלי):
+                                </label>
                                 <input type="text" name="hint_text" value={formData.hint_text} onChange={handleInputChange} placeholder="רמז לשחקנים..." className={styles.inputField} />
                             </div>
                             <div className={styles.fieldWrapper}>
@@ -310,10 +317,35 @@ const ManageRoomQuestions = () => {
                             </div>
                         </div>
 
+                        {/* רמז שני (12ו): נחשף רק אחרי הרמז הראשון, ועולה יותר נקודות */}
+                        <div className={styles.secondHint}>
+                            <label className={`${styles.label} ${styles.hintLabel}`} htmlFor="second_hint_text">
+                                <img src={UI_ICONS.hint} alt="" aria-hidden="true" className={`${styles.hintIcon} ${styles.hintIconStrong}`} /> רמז שני (רמז הצלה מתקדם, אופציונלי):
+                            </label>
+                            <textarea
+                                id="second_hint_text"
+                                name="second_hint_text"
+                                value={formData.second_hint_text}
+                                onChange={handleInputChange}
+                                disabled={!formData.hint_text.trim()}
+                                placeholder={formData.hint_text.trim() ? 'רמז ישיר יותר, לשחקנים שנתקעו גם אחרי הרמז הראשון...' : 'קודם צריך רמז ראשון'}
+                                className={`${styles.inputField} ${styles.secondHintText}`}
+                                maxLength={1000}
+                            />
+                            <div className={styles.secondHintCost}>
+                                <label htmlFor="second_hint_cost" className={styles.fieldWrapperLabel}>עלות רמז 2:</label>
+                                <select id="second_hint_cost" name="second_hint_cost" value={formData.second_hint_cost}
+                                    onChange={handleInputChange} className={styles.costSelect} disabled={!formData.second_hint_text.trim()}>
+                                    {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>−{n} {n === 1 ? 'נקודה' : 'נקודות'}</option>)}
+                                </select>
+                                <span className={styles.stageTimerHint}>רמז 1 תמיד מוריד נקודה אחת.</span>
+                            </div>
+                        </div>
+
                         {/* זמן מיוחד לשלב: מוצג רק כשלחדר יש שעון חול */}
                         {roomTimer.enabled && (
                             <div className={styles.stageTimer}>
-                                <label className={styles.label} htmlFor="time_limit_minutes">⏳ זמן לשלב הזה (בדקות, אופציונלי):</label>
+                                <label className={styles.label} htmlFor="time_limit_minutes"><Icon name="hourglass" /> זמן לשלב הזה (בדקות, אופציונלי):</label>
                                 <input
                                     id="time_limit_minutes"
                                     type="number"
@@ -332,9 +364,20 @@ const ManageRoomQuestions = () => {
                             </div>
                         )}
 
-                        <button type="submit" disabled={!isDirty} className={styles.submitButton}>
-                            {selectedQuestionId ? '💾 שמור עדכונים לשלב זה' : '➕ שמור שלב חדש'}
-                        </button>
+                        <div className={styles.formActions}>
+                            <button type="submit" disabled={!isDirty} className={styles.submitButton}>
+                                {selectedQuestionId ? 'שמור עדכונים לשלב זה' : 'שמור שלב חדש'}
+                            </button>
+                            {/* תצוגה מקדימה כשחקן: החדר נפתח בלשונית חדשה, בשלב שבעריכה (מנהלות רואות את כל השלבים פתוחים) */}
+                            <button type="button" className={styles.previewButton} disabled={questions.length === 0}
+                                onClick={() => {
+                                    const index = questions.findIndex(q => q.id === selectedQuestionId);
+                                    window.open(`/play/${roomId}${index >= 0 ? `?stage=${index + 1}` : ''}`, '_blank', 'noopener');
+                                }}
+                                title={isDirty ? 'התצוגה מציגה את מה שכבר נשמר' : undefined}>
+                                <Icon name="magnifyingGlass" /> תצוגה מקדימה
+                            </button>
+                        </div>
                     </form>
                 </div>
 
@@ -364,7 +407,7 @@ const ManageRoomQuestions = () => {
 
             {/* מודאלים נקיים */}
             {pendingSwitch && (
-                <Modal title="⚠️ שינויים לא שמורים" titleColor="#d97706" message="האם לעזוב ללא שמירה?" confirmText="כן" confirmType="danger" onConfirm={() => executeSwitch(pendingSwitch)} showCancel cancelText="ביטול" onCancel={() => setPendingSwitch(null)} />
+                <Modal title="שינויים לא שמורים" titleColor="#d97706" message="האם לעזוב ללא שמירה?" confirmText="כן" confirmType="danger" onConfirm={() => executeSwitch(pendingSwitch)} showCancel cancelText="ביטול" onCancel={() => setPendingSwitch(null)} />
             )}
             {questionToDelete && (
                 <Modal title="מחיקת שלב" message="בטוח שברצונך למחוק?" confirmText="כן, מחק!" confirmType="danger" onConfirm={executeDelete} showCancel cancelText="ביטול" onCancel={() => setQuestionToDelete(null)} />
@@ -372,7 +415,7 @@ const ManageRoomQuestions = () => {
             {/* שלוש אפשרויות: לשמור את השלב ולהמשיך, לצאת בלי לשמור, או לחזור לטופס */}
             {unsavedIntent && (
                 <Modal
-                    title="⚠️ יש שינויים שלא נשמרו"
+                    title="יש שינויים שלא נשמרו"
                     message="בשלב שבטופס יש שינויים שעוד לא נשמרו. מה לעשות איתם?"
                     confirmText={unsavedIntent === 'dashboard' ? 'שמור וחזור לדשבורד' : 'שמור וסיים'}
                     confirmType="success"

@@ -2,10 +2,12 @@ import { sendServerError } from '../utils/httpErrors.js';
 import RoomElement from '../models/roomElementModel.js';
 import { validateLockInput } from '../services/lockRules.js';
 import { validateMapInput, validateAudioInput } from '../services/mapRules.js';
+import { validateFlashlightInput } from '../services/flashlightRules.js';
 
 // סוגים שאפשר ליצור היום. 'map' (12ג+12ד) כולל גם את החפצים הזזים והנעולים, כתחנות במפה.
 // 'audio' (12ה) = תיבת נגינה בצד החדר. 'movable' שב-enum לא בשימוש ישיר (חפץ זז הוא תחנה במפה)
-const CREATABLE_TYPES = ['scroll', 'image', 'lock', 'map', 'audio'];
+// 'flashlight' (12ז) = פנס / אור UV על תמונה, מפה או מגילה, עם רמזים נסתרים
+const CREATABLE_TYPES = ['scroll', 'image', 'lock', 'map', 'audio', 'flashlight'];
 
 // כתובת של קובץ מהמאגר, רק אם הוא מהסוג הנכון (שמע לתחנת שמע, מפה או תמונה לרקע)
 const assetUrlOfType = async (assetId, types) => {
@@ -82,6 +84,22 @@ const buildElementData = async (body, roomId) => {
             if (!bed || bed.type !== 'audio' || bed.category !== 'ambient') return { error: 'מנגינת הרקע שנבחרה לא נמצאה' };
             data.config.bed_url = bed.file_url;
         }
+        data.secret_content = null;
+    }
+
+    // פנס (12ז): משטח, תאורה ורמזים נסתרים. לתמונה מהמאגר שומרים גם את הכתובת
+    if (element_type === 'flashlight') {
+        const light = validateFlashlightInput(body.flashlight);
+        if (light.error) return { error: light.error };
+        if (light.surfaceAssetId) {
+            // popup: תמונות האלמנטים (מהסבב הזה). image ו-map נשארים לתאימות עם פנסים שכבר נשמרו
+            const url = await assetUrlOfType(light.surfaceAssetId, ['popup', 'image', 'map']);
+            if (!url) return { error: 'תמונת המשטח לא נמצאה' };
+            light.config.surface.url = url;
+        }
+        data.asset_id = null;
+        data.element_text = null;
+        data.config = light.config;
         data.secret_content = null;
     }
     return { data };
