@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
+import { dbConnectionOptions } from '../config/dbOptions.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '..', '.env'), quiet: true });
@@ -14,10 +15,7 @@ const MIGRATIONS_DIR = path.join(__dirname, '..', 'migrations');
 
 async function migrate() {
     const connection = await mysql.createConnection({
-        host: process.env.DB_HOST,
-        user: process.env.DB_USER,
-        password: process.env.DB_PASSWORD,
-        database: process.env.DB_NAME,
+        ...dbConnectionOptions(), // כולל פורט ו-SSL לענן
         charset: 'utf8mb4',
         multipleStatements: true
     });

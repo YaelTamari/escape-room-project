@@ -17,3 +17,9 @@ public/assets/images/uploads/*
 public/assets/maps/uploads/
 public/assets/audio/uploads/
 public/assets/popup/uploads/
+
+# יומני העברת קבצים לענן (scripts/migrateUploadsToCloud.js)
+migration-logs/
+
+# ייצוא ה-DB להעברה לענן (scripts/dbTransfer.js): יש בו משתמשים וסיסמאות מוצפנות
+db-export/

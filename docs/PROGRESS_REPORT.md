@@ -39,7 +39,75 @@
 | ליטושים 4 | פנס: ידיות, שכבות, החלקה תחומה וצבעי דיו. הפרדת גלריות, רספונסיביות 375–1280, תיבה פתוחה, "המשך מאיפה שעצרת", הקלטות ישנות | ✅ | `42db095` |
 | השקה | רקע יער בטעינה, עמוד 404, שעון חול מלא בפס המובייל, תיבת כלים ורשתות אחידות, PWA, Open Graph, "שתף הישג", CORS ו-proxy | ✅ | `53fb0e8` |
 | לפני ענן | כפתורי התעודה אחידים, ספרות שעון ב-Heebo, שעון דביק בגלילה במובייל, תיבת הכלים 24px מהקצה, ניקוי הריפו, ובדיקה מקצועית (חלונות, מפתחות, code splitting) | ✅ | `c8722f8` |
+| ענן | מפתח זהב לשלב פתוח, העלאות ל-Cloudinary, העברת 8 קבצים קיימים, ייצוא / ייבוא DB, SSL ל-DB בענן, מדריך פריסה | ✅ | (commit זה) |
 
+
+---
+
+## סבב ענן: מפתח זהב וקבצים שלא נמחקים ✅
+
+**מצב:** מומש ונבדק. מדריך הפריסה: [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md). ההסברים בפרק 44 ב-[`LEARNING_GUIDE.md`](LEARNING_GUIDE.md).
+
+### 1. מפתח זהב בשורת השלבים
+- [`StageTrack.jsx`](../client/src/components/StageTrack/StageTrack.jsx): שלב פתוח שלא הושלם מציג את `map-icons/key.png` (26px, מוטה ב-20°, עם הילה. חזקה יותר בשלב הנוכחי).
+- שלב נעול נשאר עם מנעול סגור, ושלב שנפתח הרגע עדיין מקבל את אנימציית המנעול.
+- **נבדק בדפדפן** (חדר 14): מפתח בשלב 1 והתמונה נטענה, ומנעולים בשלבים 2–5.
+
+### 2. אחסון קבצים בענן
+- **חדש:** [`server/services/fileStorage.js`](../server/services/fileStorage.js), עם `storeUpload(buffer, { type, ext })` שמחזיר `{ fileUrl, remove }`.
+  - **עם `CLOUDINARY_URL`** (או שלושה משתנים נפרדים): `upload_stream` לתיקייה `escape-room/<type>`. שמע נשמר כ-`resource_type: video`.
+  - **בלי:** כתיבה לתיקיית uploads, בדיוק כמו קודם.
+- [`assetController.js`](../server/controllers/assetController.js): `saveUpload` משתמש בשירות. אם הרישום ב-DB נכשל, הקובץ נמחק (מהענן או מהדיסק).
+- [`config.js`](../client/src/config.js): `assetUrl` מחזיר כמו שהן כתובות `https://`, `//`, `blob:` ו-`data:`.
+- **אורך העמודה:** `assets.file_url` הוא `varchar(255)`. כתובת Cloudinary היא בערך 110 תווים, כך שמספיק.
+
+### 3. העברת הקבצים הקיימים
+- **סריקה:** ב-DB 45 נכסים, ולכולם יש קובץ בדיסק. 37 ב-Git, ו-**8 בתיקיות uploads**:
+  - #43, #62, #63, #64: רקעים.
+  - #49, #50, #58: הקלטות WebM.
+  - #65: תמונת popup.
+- **הנתיבים מופיעים גם ב-`room_elements.config`** (JSON) של 5 אלמנטים:
+  - 55: מפה עם תחנת שמע.
+  - 56, 72: תיבות נגינה.
+  - 93, 95: פנסים.
+- [`migrateUploadsToCloud.js`](../server/scripts/migrateUploadsToCloud.js) (`npm run migrate:uploads`):
+  - **ברירת המחדל: הרצה יבשה.** הביצוע עם `--apply`.
+  - מעלה עם `public_id` זהה לשם המקומי (`overwrite: false`), כך שהרצה חוזרת לא משכפלת קבצים.
+  - בודק `HEAD` שכל קובץ זמין.
+  - מעדכן את `assets.file_url` ואת **כל** עמודות הטקסט וה-JSON שמכילות את הנתיב (נמצאות דרך `information_schema`), בטרנזקציה אחת.
+  - כותב יומן, ו-`--revert` מבטל לפיו. הקבצים המקומיים לא נמחקים.
+- **נבדק:**
+  - הרצה יבשה מציגה את 8 הקבצים.
+  - `REPLACE` על ה-JSON של אלמנט 72 משאיר JSON תקין, ולא נוגע ב-`bed_url`. נבדק בטרנזקציה שבוטלה.
+  - ההעלאה בפועל מחכה ל-`CLOUDINARY_URL` שלך.
+
+### 4. מסד נתונים בענן
+- [`config/dbOptions.js`](../server/config/dbOptions.js): `DB_PORT`, `DB_SSL` (TLS 1.2, עם אימות תעודה) ו-`DB_SSL_CA`. משמש את `db.js`, `migrate.js` ושני הסקריפטים החדשים.
+- [`dbTransfer.js`](../server/scripts/dbTransfer.js): `npm run db:export` / `db:import -- <file> --env .env.cloud [--yes]`.
+  - **הייצוא:** `SHOW CREATE TABLE`, ו-INSERT ב-100 שורות לכל פקודה. אזור זמן UTC, תאריכים כמחרוזות, ו-JSON כטקסט.
+  - **הייבוא:** ברירת המחדל היא בדיקה בלבד.
+  - **נבדק:** ייצוא (15 טבלאות, 238 שורות), ואז ייבוא ל-DB זמני. `CHECKSUM TABLE` ו-`SHOW CREATE TABLE` זהים בכל 15 הטבלאות. ה-DB הזמני נמחק.
+- **תאימות ל-TiDB:**
+  - הכול InnoDB עם `utf8mb4_0900_ai_ci`.
+  - אין triggers, routines, views או CHECK.
+  - הייבוא לענן עצמו עוד לא נבדק (אין חשבון).
+
+### 5. פריסה
+- `client/vercel.json` (rewrite ל-`index.html`) ו-`client/public/_redirects` (Cloudflare Pages).
+- `server/package.json`: `engines.node >= 20`, ו-3 סקריפטים חדשים. נוספה התלות `cloudinary@2`.
+- `.gitignore` בשרת: נוספו `migration-logs/` ו-`db-export/`.
+- **בדיקת מוכנות (deploy-frontend-check):**
+  - Vite + React, `npm run build` ← `dist/`.
+  - משתנים: `VITE_API_URL` ו-`VITE_SITE_URL`. אף אחד מהם לא סוד.
+  - אין אי-התאמות באותיות גדולות וקטנות (שתי "התאמות" היו רק בהערות CSS).
+  - `.env` לא ב-Git.
+  - השרת ו-ה-DB מחוץ לבדיקה הזו, ומכוסים במדריך.
+
+### נבדק בסוף
+- `npm run lint` נקי, ו-`npm run build` עובר.
+- `node --check` לכל קובצי השרת.
+- השרת עולה עם הקוד החדש.
+- משתמש הבדיקה נמחק.
 
 ---
 

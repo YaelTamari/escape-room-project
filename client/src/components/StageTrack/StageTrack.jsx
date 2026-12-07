@@ -2,9 +2,13 @@ import React from 'react';
 import LockIcon from '../LockIcon/LockIcon';
 import styles from './StageTrack.module.css';
 import Icon from '../Icon/Icon';
+import { assetUrl } from '../../config';
+
+// מפתח הזהב: מסמן שלב פתוח שעוד לא הושלם
+const GOLDEN_KEY = assetUrl('/assets/map-icons/key.png');
 
 /**
- * שורת השלבים בחדר: מפתח לשלב שהושלם, מנעול פתוח לשלב שנפתח, ומנעול סגור לשלב נעול.
+ * שורת השלבים בחדר: כוכבים לשלב שהושלם, מפתח זהב לשלב פתוח, ומנעול סגור לשלב נעול.
  * stages:        השאלות מהשרת (completed, unlocked, best_score, max_score)
  * currentIndex:  השלב שמשחקים עכשיו
  * openingIndex:  שלב שנפתח הרגע (מקבל אנימציית פתיחת מנעול)
@@ -25,7 +29,8 @@ const StageTrack = ({ stages, currentIndex, openingIndex = -1, onSelect, disable
                     let icon;
                     if (stage.completed) icon = <span className={styles.key} aria-hidden="true"><Icon name="stars" size="md" /></span>;
                     else if (isOpening) icon = <LockIcon state="opening" />;
-                    else icon = <LockIcon state={stage.unlocked ? 'open' : 'locked'} />;
+                    else if (stage.unlocked) icon = <img src={GOLDEN_KEY} alt="" aria-hidden="true" className={styles.goldenKey} draggable="false" />;
+                    else icon = <LockIcon state="locked" />;
 
                     const label = stage.completed
                         ? `שלב ${index + 1}: הושלם, שיא ${stage.best_score} מתוך ${stage.max_score}`
