@@ -1,22 +1,10 @@
-import fs from 'fs/promises';
 import path from 'path';
-import crypto from 'crypto';
-import { fileURLToPath } from 'url';
 import { countAssetsByType, fetchAssetsByType, findAssetById, createAsset } from '../models/AssetModel.js';
 import { ALLOWED_IMAGE_TYPES, detectAudio } from '../middleware/uploadMiddleware.js';
+import { storeUpload } from '../services/fileStorage.js';
 import { sendServerError } from '../utils/httpErrors.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-// קבצים שמנהלים מעלים נשמרים בתת-תיקייה uploads, נפרדת מהקבצים המובנים.
-// לכל סוג תיקייה משלו: רקעי חדרים, מפות (12ג+12ד, נפרדות מהרקעים) והקלטות (12ה)
-const PUBLIC_ROOT = path.join(__dirname, '..', 'public');
-const UPLOAD_TARGETS = {
-    image: '/assets/images/uploads',
-    map: '/assets/maps/uploads',
-    popup: '/assets/popup/uploads',      // תמונות שנפתחות בחלון (אלמנט "תמונה", תוכן שנחשף במנעול)
-    audio: '/assets/audio/uploads'
-};
+// איפה הקובץ נשמר (Cloudinary בענן, או תיקיית uploads מקומית בפיתוח): ראו services/fileStorage.js
 
 const MAX_PAGE_SIZE = 50;
 const MAX_NAME_LENGTH = 100; // לפי העמודה assets.name
@@ -66,26 +54,21 @@ const chooseName = (req, fallback) => {
     return (typed || decodeOriginalName(req.file.originalname, fallback)).slice(0, MAX_NAME_LENGTH);
 };
 
-// כתיבה לדיסק ורישום ב-DB. אם הרישום נכשל, הקובץ נמחק כדי לא להשאיר קבצים יתומים
+// שמירת הקובץ (ענן או דיסק) ורישום ב-DB. אם הרישום נכשל, הקובץ נמחק כדי לא להשאיר קבצים יתומים
 const saveUpload = async (req, res, { type, ext, name, message, category = null }) => {
-    const publicDir = UPLOAD_TARGETS[type];
-    const dir = path.join(PUBLIC_ROOT, ...publicDir.split('/').filter(Boolean));
-    const fileName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
-    const filePath = path.join(dir, fileName);
-    const fileUrl = `${publicDir}/${fileName}`;
-
+    let stored;
     try {
-        await fs.mkdir(dir, { recursive: true });
-        await fs.writeFile(filePath, req.file.buffer, { flag: 'wx' });
+        stored = await storeUpload(req.file.buffer, { type, ext });
     } catch (err) {
         return sendServerError(res, err, 'שמירת הקובץ נכשלה');
     }
 
+    const { fileUrl } = stored;
     try {
         const id = await createAsset({ type, name, fileUrl, uploadedBy: req.user.id, category });
         res.status(201).json({ success: true, message, asset: { id, type, name, file_url: fileUrl, uploaded_by: req.user.id, category } });
     } catch (err) {
-        await fs.unlink(filePath).catch(() => {});
+        await stored.remove();
         sendServerError(res, err, 'שמירת הקובץ נכשלה');
     }
 };

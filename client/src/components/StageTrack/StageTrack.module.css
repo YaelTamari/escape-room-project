@@ -74,6 +74,19 @@
     filter: drop-shadow(0 0 6px rgba(223, 183, 108, 0.6));
 }
 
+/* מפתח הזהב של שלב פתוח: באותו גובה כמו המנעול, מוטה קלות כמו מפתח שמחכה לסיבוב */
+.goldenKey {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    transform: rotate(-20deg);
+    filter: drop-shadow(0 0 5px rgba(223, 183, 108, 0.55));
+    user-select: none;
+    pointer-events: none;
+}
+
+.current .goldenKey { filter: drop-shadow(0 0 8px rgba(223, 183, 108, 0.85)); }
+
 .number {
     font-size: 12px;
     line-height: 1;

@@ -1,0 +1,224 @@
+# 🚀 מדריך העלאה לענן: חינם לגמרי, בלי לאבד אף קובץ
+
+> המדריך הזה מוביל צעד אחר צעד מהמחשב שלך לאתר חי.
+> המטרה: כל החדרים, השאלות, המוזיקה, התמונות שהועלו וההקלטות מהמיקרופון נשארים שלמים. גם כשהשרת "נרדם" וגם כשהוא מתעדכן.
+>
+> 📄 קשור: [`STATUS_AND_QUESTIONS.md`](STATUS_AND_QUESTIONS.md) · [`LEARNING_GUIDE.md`](LEARNING_GUIDE.md) (פרק 44)
+
+---
+
+## 🧭 התמונה הגדולה: מה רץ איפה
+
+| חלק | שירות (חינמי) | מה שמור שם |
+|---|---|---|
+| האתר (React) | **Vercel** (או Cloudflare Pages) | הקבצים הבנויים של `client` |
+| השרת (Express) | **Render** | רק קוד. **הדיסק שלו זמני**: נמחק בכל עדכון ובכל "השכמה" משינה |
+| מסד הנתונים | **TiDB Cloud** (מומלץ) או Aiven | חדרים, שאלות, משתמשים, התקדמות, ורשימת הקבצים |
+| קבצים שמועלים מהאתר | **Cloudinary** | רקעים, מפות, תמונות לחלונות, שמע והקלטות |
+
+### למה שום דבר לא יימחק
+- **קבצים מובנים** (רקעים, אייקונים, מנגינות האווירה, `מתח1.mp3`...) נמצאים ב-Git. Render מוריד אותם מחדש בכל עדכון.
+- **קבצים שמנהלים מעלים** הולכים ל-Cloudinary (כשמוגדר `CLOUDINARY_URL`). ב-DB נשמרת כתובת `https://res.cloudinary.com/...` מלאה, ולא קובץ בדיסק של השרת.
+- **8 הקבצים שכבר הועלו** (4 רקעים, 3 הקלטות, תמונה לפנס) עוברים ל-Cloudinary עם סקריפט, **לפני** שמעתיקים את ה-DB. כך ה-DB שעולה לענן כבר מצביע לכתובות הנכונות.
+
+> ⚠️ **שני דברים שחייבים לשמור בצד:** `CLOUDINARY_URL` ופרטי ה-DB בענן. אל תכניסי אותם ל-Git. מקומם רק ב-`.env` במחשב ובלוח הבקרה של Render ו-Vercel.
+
+---
+
+## שלב 1 · Cloudinary: חשבון ומפתח (5 דקות)
+
+1. נרשמים ב-**cloudinary.com** (Sign up for free). אין צורך בכרטיס אשראי.
+2. בלוח הבקרה (Dashboard / "Programmable Media"), מחפשים את **API Environment variable**. הוא נראה כך:
+   `CLOUDINARY_URL=cloudinary://<API_KEY>:<API_SECRET>@<CLOUD_NAME>`
+3. מעתיקים את השורה כולה לקובץ `server/.env` **במחשב שלך** (בשורה חדשה).
+
+> 💡 התוכנית החינמית תומכת בתמונות, וגם בשמע ובווידאו. שמע נשמר אצלם כסוג `video`, וזה תקין.
+
+---
+
+## שלב 2 · העברת הקבצים הקיימים ל-Cloudinary (במחשב שלך)
+
+ה-MySQL המקומי צריך לרוץ. מתוך התיקייה `server`:
+
+```powershell
+cd server
+```
+
+**הרצה יבשה** (רק מציגה מה ייעשה, לא משנה כלום):
+```powershell
+npm run migrate:uploads
+```
+אמורים להופיע 8 קבצים (#43, #49, #50, #58, #62, #63, #64, #65).
+
+**ביצוע:**
+```powershell
+npm run migrate:uploads -- --apply
+```
+
+מה הסקריפט עושה:
+- מעלה כל קובץ ל-Cloudinary, ובודק שהוא באמת נפתח בכתובת החדשה.
+- רק אחרי שכולם הצליחו, מעדכן את ה-DB בטרנזקציה אחת: גם `assets.file_url`, וגם כל מקום אחר שבו הנתיב נשמר (למשל הגדרות המפה, תיבת הנגינה והפנס ב-`room_elements.config`).
+- **לא מוחק** את הקבצים המקומיים.
+- שומר יומן ב-`server/migration-logs/`. אם משהו נראה לא טוב:
+  ```powershell
+  npm run migrate:uploads -- --revert migration-logs/<שם-הקובץ>.json
+  ```
+
+**בדיקה:** מפעילים את האתר מקומית כרגיל. נכנסים לחדר עם רקע שהעלית ולחדר עם הקלטה. הכול אמור לעבוד כמו קודם, רק שהקבצים מגיעים עכשיו מ-Cloudinary.
+
+---
+
+## שלב 3 · ייצוא ה-DB המקומי
+
+עדיין בתיקייה `server`:
+```powershell
+npm run db:export
+```
+נוצר קובץ `server/db-export/escape-room-<תאריך>.sql` עם כל 15 הטבלאות וכל השורות: חדרים, שאלות, אלמנטים, משתמשים, מנגינות, שיאים והתקדמות.
+
+> 🔒 בקובץ יש משתמשים (עם סיסמאות מוצפנות). התיקייה `db-export/` מוחרגת מ-Git, אז אל תשלחי אותו לאף אחד.
+> 💡 הסקריפט לא צריך mysqldump (הוא לא מותקן אצלך). הוא נבדק בהעברה מלאה ל-DB זמני: אותו מבנה ואותו תוכן בכל 15 הטבלאות.
+
+---
+
+## שלב 4 · מסד נתונים בענן: TiDB Cloud (מומלץ)
+
+**למה TiDB:** חינמי, לא "נרדם", ותואם MySQL. האפשרות השנייה, Aiven, מוסברת בסוף.
+
+1. נרשמים ב-**tidbcloud.com** ויוצרים cluster מהסוג החינמי (**Starter**, לשעבר Serverless).
+   - **אזור:** קרוב לשרת. למשל `Frankfurt (eu-central-1)`, ואז גם ב-Render בוחרים Frankfurt.
+2. בתוך ה-cluster: **SQL Editor**, ומריצים:
+   ```sql
+   CREATE DATABASE escape_room;
+   ```
+3. לוחצים **Connect**, בוחרים "General" / Node.js, ו-**Generate password**. מעתיקים: Host, Port (4000), User (נראה כמו `xxxx.root`) והסיסמה.
+4. במחשב, יוצרים קובץ חדש **`server/.env.cloud`** (מוחרג מ-Git):
+   ```
+   DB_HOST=gateway01.eu-central-1.prod.aws.tidbcloud.com
+   DB_PORT=4000
+   DB_USER=xxxx.root
+   DB_PASSWORD=<הסיסמה>
+   DB_NAME=escape_room
+   DB_SSL=true
+   ```
+5. ייבוא. קודם **בדיקה** (מציגה לאן ייכתב ומה, בלי לשנות כלום):
+   ```powershell
+   npm run db:import -- db-export/escape-room-<תאריך>.sql --env .env.cloud
+   ```
+   ואז **ביצוע**:
+   ```powershell
+   npm run db:import -- db-export/escape-room-<תאריך>.sql --env .env.cloud --yes
+   ```
+   בסוף מופיעה רשימת הטבלאות עם מספר השורות. אמור להתאים לייצוא.
+
+> ⚠️ הייבוא בונה מחדש כל טבלה שבקובץ. הוא מיועד ל-DB ריק, להעברה הראשונה.
+
+---
+
+## שלב 5 · השרת ב-Render
+
+לפני כן: הקוד צריך להיות ב-GitHub (הענף `feature/escape-room-upgrade` כבר נדחף).
+
+1. נרשמים ב-**render.com** עם GitHub. אחר כך **New → Web Service** ובוחרים את הריפו `escape-room-project`.
+2. ההגדרות:
+
+| שדה | ערך |
+|---|---|
+| Branch | `feature/escape-room-upgrade` (או `main` אחרי מיזוג) |
+| Root Directory | `server` |
+| Runtime | Node |
+| Build Command | `npm ci` |
+| Start Command | `npm run migrate && npm start` |
+| Instance Type | **Free** |
+| Region | אותו אזור כמו ה-DB (למשל Frankfurt) |
+
+3. **Environment Variables:**
+
+| שם | ערך |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | כמו ב-`.env.cloud` |
+| `DB_SSL` | `true` |
+| `JWT_SECRET` | **חדש** (ראי למטה) |
+| `CLOUDINARY_URL` | כמו ב-`server/.env` |
+| `TRUST_PROXY` | `1` |
+| `CLIENT_ORIGIN` | בינתיים ריק. ממלאים בשלב 7 |
+
+   ליצירת `JWT_SECRET` חדש (מריצים במחשב ומעתיקים את התוצאה):
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+   ```
+4. ב-**Advanced**: Health Check Path = `/api/health`.
+5. **Create Web Service.** אחרי כמה דקות מקבלים כתובת כמו `https://escape-room-xxxx.onrender.com`.
+   - **בדיקה:** פותחים `https://...onrender.com/api/health`. צריך להופיע `Server is running perfectly...`
+   - **בדיקה שנייה:** `https://...onrender.com/assets/ui-icons/trophy.png` מציג גביע.
+
+> 😴 **על השינה:** בתוכנית החינמית, אחרי 15 דקות בלי ביקורים השרת נרדם. הכניסה הבאה לוקחת בערך 30–60 שניות (מסך הטעינה עם היער יופיע). שום מידע לא הולך לאיבוד, כי כלום לא שמור בדיסק שלו.
+
+---
+
+## שלב 6 · האתר ב-Vercel
+
+1. נרשמים ב-**vercel.com** עם GitHub. אחר כך **Add New → Project** ובוחרים את הריפו.
+2. ההגדרות:
+   - **Root Directory:** `client`
+   - **Framework:** Vite (מזוהה לבד). Build: `npm run build`, Output: `dist`
+3. **Environment Variables:**
+
+| שם | ערך |
+|---|---|
+| `VITE_API_URL` | כתובת Render, בלי `/` בסוף. למשל `https://escape-room-xxxx.onrender.com` |
+| `VITE_SITE_URL` | כתובת האתר ב-Vercel (אם עוד לא ידועה, ממלאים אחרי הפריסה הראשונה ועושים Redeploy) |
+
+4. **Deploy.**
+5. **הענף:** Vercel מפרסם לכתובת הראשית רק את הענף הראשי (`main`). כל עוד העבודה ב-`feature/escape-room-upgrade`, יש שתי אפשרויות:
+   - **Settings → Git → Production Branch** = `feature/escape-room-upgrade`.
+   - או למזג ל-`main` (החלטה שלך).
+
+> 🔁 רענון של `/lobby` או קישור ישיר לחדר עובדים, כי נוסף `client/vercel.json` שמחזיר `index.html` לכל כתובת.
+> **Cloudflare Pages במקום Vercel?** אותן הגדרות: Root `client`, Build `npm run build`, Output `dist`, ואותם משתנים. הקובץ `client/public/_redirects` כבר מטפל שם ברענון.
+
+---
+
+## שלב 7 · חיבור הקצוות
+
+1. **ב-Render**, `CLIENT_ORIGIN` = כתובת האתר ב-Vercel (למשל `https://escape-room.vercel.app`, בלי `/` בסוף). אחר כך Save, והשרת יעלה מחדש.
+2. **ב-Vercel**, מוודאים ש-`VITE_SITE_URL` היא הכתובת הסופית, ואז **Deployments → Redeploy** (משתני `VITE_` נכנסים רק בבנייה).
+
+---
+
+## שלב 8 · בדיקה מלאה (10 דקות)
+
+- [ ] הלובי נטען עם כל החדרים ותמונות השער.
+- [ ] התחברות עם המשתמש שלך. אחרי החלפת `JWT_SECRET` כל אחד צריך להתחבר פעם אחת מחדש.
+- [ ] חדר עם רקע שהעלית: הרקע מופיע (כתובת `res.cloudinary.com`).
+- [ ] חדר עם תיבת נגינה / תחנת שמע במפה: ההקלטה מתנגנת.
+- [ ] חדר עם פנס על תמונה שהעלית.
+- [ ] מוזיקת רקע ושעון החול עם `מתח1.mp3`.
+- [ ] בדשבורד: להעלות תמונה חדשה ולהקליט הקלטה. אחר כך ב-Render **Manual Deploy → Restart**, לחזור לחדר ולוודא שהן עדיין שם.
+- [ ] רענון של `/lobby`: אין 404.
+- [ ] שיתוף בוואטסאפ: מופיעה תמונה מקדימה.
+
+---
+
+## נספח א · Aiven במקום TiDB
+
+1. **aiven.io**: יוצרים שירות MySQL בתוכנית **Free**.
+2. מעתיקים Host, Port, User (`avnadmin`), Password ו-Database (`defaultdb`, או יוצרים `escape_room`).
+3. מורידים את **CA certificate**. ב-`.env.cloud` וב-Render מוסיפים `DB_SSL=true`, ו-`DB_SSL_CA` עם תוכן התעודה בשורה אחת (כל ירידת שורה ← `\n`).
+4. ממשיכים מאותו שלב 4.5 (ייבוא).
+
+## נספח ב · מה בקוד מאפשר את כל זה
+
+| קובץ | תפקיד |
+|---|---|
+| `server/services/fileStorage.js` | עם `CLOUDINARY_URL`: העלאה לענן. בלי: שמירה בתיקייה המקומית, כמו קודם |
+| `server/config/dbOptions.js` | פורט, SSL ותעודת CA לחיבור ל-DB בענן |
+| `server/scripts/migrateUploadsToCloud.js` | העברת הקבצים הקיימים + עדכון ה-DB, כולל ביטול |
+| `server/scripts/dbTransfer.js` | ייצוא / ייבוא של ה-DB כולו, בלי mysqldump |
+| `client/src/config.js` (`assetUrl`) | מקבל גם כתובות `https://` מלאות, וגם נתיבים יחסיים |
+| `client/vercel.json`, `client/public/_redirects` | רענון של כתובות פנימיות ב-Vercel / Cloudflare |
+
+## נספח ג · אבטחה לפני שהאתר ציבורי
+- **סיסמת ה-MySQL המקומית הישנה** נשמרה פעם בהיסטוריית Git. ב-DB בענן יש סיסמה חדשה, כך שזה כבר לא חושף אותו. בכל זאת, כדאי להחליף גם את המקומית.
+- `CLOUDINARY_URL`, `JWT_SECRET` ופרטי ה-DB: רק בלוח הבקרה של Render ובקובצי `.env` במחשב.
+- אם המפתח של Cloudinary דלף, מייצרים חדש בלוח הבקרה שלהם (API Keys) ומעדכנים ב-Render.
