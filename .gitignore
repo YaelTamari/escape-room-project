@@ -1,0 +1,32 @@
+# .gitignore (שורש הפרויקט)
+# ל-client ול-server יש קובצי .gitignore משלהם (node_modules, dist, .env, תמונות שהועלו).
+# כאן: קבצים מקומיים שנשמרים בשורש ולא שייכים לקוד.
+
+# סרטונים והקלטות: GitHub חוסם קבצים מעל 100MB, ואף push לא יעבור אם אחד מהם נכנס
+*.mp4
+*.mov
+*.avi
+*.mkv
+# webm רק בשורש: הקלטות קול שמנהלים מקליטים באתר נשמרות כ-webm
+/*.webm
+
+# תמונות השראה וקבצים זמניים בשורש בלבד (הסלאש בהתחלה = רק בשורש, לא ב-client / server / design-sources)
+/*.jpg
+/*.jpeg
+/*.png
+/*.webp
+/*.gif
+/*.txt
+
+# סודות ותלויות, ליתר ביטחון גם בשורש
+.env
+.env.*
+!.env.example
+node_modules/
+
+# הגדרות מקומיות של עורכים וכלים
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/settings.local.json
