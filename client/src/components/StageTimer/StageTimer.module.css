@@ -63,8 +63,10 @@
         top: var(--navbar-height, 90px);
         flex: none;
         width: 100%;
-        order: -1;              /* מעל הכרטיס ומעל כפתורי האלמנטים */
-        z-index: 20;
+        /* הפס הראשון בעמוד (מעל תיבת הכלים), ונשאר מעליה גם בגלילה.
+           קודם תיבת הכלים (z-index 30) נדבקה לאותו top וכיסתה את השעון בגלילה */
+        order: -3;
+        z-index: 35;
     }
 
     .desktop { display: none; }
@@ -110,11 +112,14 @@
         flex: 0 0 auto;
         min-width: 58px;
         color: #f3d99a;
-        font-family: 'Bona Nova', 'Frank Ruhl Libre', serif;
+        /* Heebo עם ספרות ישרות ברוחב קבוע: הזמן לא זז ולא קופץ כשהשניות יורדות (Bona Nova יורדת מתחת לקו) */
+        font-family: 'Heebo', 'Rubik', sans-serif;
         font-size: 23px;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        font-variant-numeric: tabular-nums lining-nums;
+        line-height: 1;
+        text-align: center;
         text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8), 0 0 10px rgba(223, 183, 108, 0.35);
         direction: ltr;
     }

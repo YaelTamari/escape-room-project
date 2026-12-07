@@ -187,11 +187,13 @@
     line-height: 1.1;
 }
 
+/* ספרות "ישרות" ברוחב קבוע (Heebo): כל הספרות באותו גובה, קו בסיס ורוחב, כך שהזמן לא "קופץ" כשהשניות יורדות */
 .time {
+    font-family: 'Heebo', 'Rubik', sans-serif;
     font-size: 22px;
     font-weight: 700;
     color: #dfb76c;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: 1px;
     text-shadow: 0 0 10px rgba(223, 183, 108, 0.35);
     transition: color 0.4s ease;

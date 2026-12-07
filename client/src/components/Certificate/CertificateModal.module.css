@@ -203,22 +203,33 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    align-items: flex-start;    /* "שתף הישג" גבוה יותר כשהאפשרויות פתוחות. הכפתורים עצמם נשארים בקו אחד */
     gap: 12px;
 }
 
 /* "שתף הישג" בשורת הכפתורים: ברוחב הטבעי שלו, ושורת האפשרויות נפתחת מתחתיו */
 .share { flex: 0 1 auto; }
 
+/* שלושת הכפתורים זהים בדיוק: גובה, ריפוד, עובי מסגרת, גופן וגודל.
+   `.share > button` הוא הכפתור "שתף הישג" של ShareAchievement (ולא כפתורי האפשרויות שבתוכו) */
 .printButton,
-.backButton {
+.backButton,
+.share > button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    padding: 11px 24px;
+    box-sizing: border-box;
+    height: 46px;
+    padding: 0 22px;
+    border-width: 1px;
+    border-style: solid;
     border-radius: 999px;
-    font-family: 'Frank Ruhl Libre', serif;
-    font-size: 17px;
+    font-family: 'Heebo', 'Rubik', sans-serif;
+    font-size: 16px;
     font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
     cursor: pointer;
 }
 

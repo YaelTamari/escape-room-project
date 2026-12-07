@@ -4,7 +4,8 @@
    בלי להזיז את שאר העמוד */
 .toolbox {
     position: fixed;
-    right: max(16px, calc((100vw - 1300px) / 2 + 12px));
+    /* לפחות 24px מקצה המסך, כדי שמסגרת הזהב, הצל וההילה של הכרטיסים לא ייחתכו בקצה */
+    right: max(24px, calc((100vw - 1300px) / 2 + 12px));
     bottom: 22px;
     z-index: 30;
     display: flex;
@@ -153,8 +154,10 @@
     flex-direction: column-reverse;     /* הכלי הראשון הכי קרוב לתיבה */
     align-items: center;
     gap: 10px;
-    margin: 0 0 10px;
-    padding: 0;
+    /* overflow-y: auto חותך גם הצידה. ה-padding נותן מקום למסגרת, לצל ולקפיצה של הכרטיס ב-hover,
+       וה-margin השלילי מבטל אותו כך שהעמודה נשארת באותו מקום */
+    margin: -8px -16px 2px;
+    padding: 8px 16px;
     list-style: none;
     /* אם יש הרבה כלים והמסך נמוך: גלילה בתוך העמודה */
     max-height: calc(100vh - var(--navbar-height, 90px) - 200px);
@@ -280,7 +283,8 @@
         position: sticky;
         right: auto;
         bottom: auto;
-        top: var(--navbar-height, 56px);
+        /* מתחת לפס השעון (כשיש שעון): --timer-bar-space נקבע ב-PlayRoom.module.css (.withTimer) */
+        top: calc(var(--navbar-height, 56px) + var(--timer-bar-space, 0px));
         flex: none;
         width: 100%;
         flex-direction: column-reverse;

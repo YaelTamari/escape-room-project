@@ -555,12 +555,12 @@ const PlayRoom = () => {
                 </div>
             ) : (
                 <>
-                    <div className={styles.gameLayout}>
+                    <div className={`${styles.gameLayout} ${room.timer_enabled ? styles.withTimer : ''}`}>
                         {/* תיבת הכלים: הכלים של השלב צפים מתיבת אוצר (בצד, ובמובייל בפס העליון) */}
-                        <Toolbox key={stageIndex} elements={stageElements} onUse={handleElementClick} playSfx={playSfx} />
+                        <Toolbox key={`tools-${stageIndex}`} elements={stageElements} onUse={handleElementClick} playSfx={playSfx} />
 
                         {/* החידה המרכזית */}
-                        <div key={stageIndex} className={styles.mainCard}>
+                        <div key={`card-${stageIndex}`} className={styles.mainCard}>
                             <div className={styles.cardHeader}>
                                 <div className={styles.headerText}>
                                     <h1 className={styles.roomTitle}>{room.title}</h1>

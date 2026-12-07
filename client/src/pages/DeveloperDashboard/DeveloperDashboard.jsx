@@ -15,7 +15,8 @@ const DeveloperDashboard = () => {
     const { data, loading, error } = useFetch(getMyRooms, token);
     const [myRooms, setMyRooms] = useState([]);
     const [roomToDelete, setRoomToDelete] = useState(null); 
-    const [successMessage, setSuccessMessage] = useState(''); 
+    const [successMessage, setSuccessMessage] = useState('');
+    const [deleteError, setDeleteError] = useState('');
     useEffect(() => {
         if (data && data.rooms) {
             setMyRooms(data.rooms);
@@ -41,7 +42,8 @@ const DeveloperDashboard = () => {
             setRoomToDelete(null); // מכבה את מודאל האזהרה
             setSuccessMessage('האתגר נמחק בהצלחה!'); // מדליק את מודאל ההצלחה
         } catch {
-            alert('שגיאה במחיקת האתגר.');
+            setRoomToDelete(null);
+            setDeleteError('לא הצלחנו למחוק את האתגר. נסו שוב בעוד רגע.');
         }
     };
 
@@ -60,6 +62,7 @@ const DeveloperDashboard = () => {
 
                     <div className={styles.headerActions}>
                         <button
+                            type="button"
                             onClick={handleCreateNewRoom}
                             className={styles.createButton}
                         >
@@ -116,8 +119,19 @@ const DeveloperDashboard = () => {
                     confirmText="כן, מחק הכל"
                     confirmType="danger"
                     onConfirm={executeDelete} 
+                    showCancel
                     cancelText="ביטול"
                     onCancel={() => setRoomToDelete(null)} 
+                />
+            )}
+
+            {deleteError && (
+                <Modal
+                    title="שגיאה"
+                    message={deleteError}
+                    confirmText="הבנתי"
+                    confirmType="danger"
+                    onConfirm={() => setDeleteError('')}
                 />
             )}
 
