@@ -1,0 +1,203 @@
+/* AntiqueLock.module.css — מנעול זהב-ברונזה תלת-ממדי
+   ציר הזמן של 'opening' (חייב להתאים ל-LOCK_TIMELINE ב-audioEngine.js):
+     0.00–0.20s  press      המנגנון נלחץ                               → נקישה ב-0.12s
+     0.35–1.05s  release    הקשת קופצת גבוה (26) ומתייצבת על 22        → שחרור ב-0.35s
+     0.35–0.75s  recoil     הגוף נרתע למטה וחוזר (קפיצה מכנית)
+     0.38–1.00s  glow       החור נדלק מבפנים באור זהב חם
+     0.42–1.80s  particles  אבק זהב וניצוצות מתפזרים ונמוגים
+     0.50–1.40s  halo       הילת זהב                                  → צלצול ב-0.70s */
+
+.lock {
+    display: block;
+    overflow: visible;
+}
+
+.lg { width: 100px; height: 125px; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65)); }
+.md { width: 64px; height: 80px; filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.55)); }
+.sm { width: 26px; height: 32px; }
+
+/* === צבעי זהב-ברונזה === */
+.bodyTop { stop-color: #fbeab8; }
+.bodyUpper { stop-color: #dcae55; }
+.bodyLower { stop-color: #a8762a; }
+.bodyBottom { stop-color: #5e3d10; }
+.sideDark { stop-color: rgba(50, 28, 4, 0.55); }
+.sideDarker { stop-color: rgba(40, 22, 2, 0.7); }
+.sideClear { stop-color: rgba(0, 0, 0, 0); }
+.specCenter { stop-color: rgba(255, 252, 235, 0.75); }
+.specEdge { stop-color: rgba(255, 252, 235, 0); }
+.rimLight { stop-color: #fff0c4; }
+.rimDark { stop-color: #4a300a; }
+.innerHot { stop-color: #fff6d8; }
+.innerWarm { stop-color: #ffc85a; }
+.innerEdge { stop-color: rgba(255, 150, 30, 0); }
+.haloCenter { stop-color: rgba(255, 214, 130, 0.8); }
+.haloEdge { stop-color: rgba(255, 190, 80, 0); }
+
+.brushLine {
+    stroke: rgba(255, 255, 255, 0.07);
+    stroke-width: 0.5;
+}
+
+/* === חלקים === */
+.shackleBar {
+    fill: none;
+    stroke-width: 10.5;
+    stroke-linecap: round;
+}
+
+.shackleShine {
+    fill: none;
+    stroke: rgba(255, 253, 240, 0.8);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}
+
+.shackle { transform-box: view-box; }
+
+.socket { fill: rgba(40, 22, 2, 0.75); }
+
+.bevelLight {
+    stroke: rgba(255, 252, 235, 0.85);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+}
+
+.bevelDark {
+    stroke: rgba(40, 22, 2, 0.6);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+}
+
+.keyRingOuter {
+    fill: rgba(60, 36, 6, 0.35);
+    stroke: rgba(255, 245, 215, 0.6);
+    stroke-width: 1;
+}
+
+.keyRing {
+    fill: rgba(40, 24, 4, 0.55);
+    stroke: rgba(30, 16, 2, 0.6);
+    stroke-width: 1;
+}
+
+.keyhole { fill: #120b02; }
+
+.keyholeLight { opacity: 0; }
+
+.body {
+    transform-box: view-box;
+    transform-origin: 60px 104px;
+}
+
+.halo {
+    opacity: 0;
+    transform-box: view-box;
+    transform-origin: 60px 86px;
+}
+
+/* חלקיקים: מוסתרים עד הפתיחה */
+.dust,
+.spark {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.dust { fill: #ffe29a; }
+.spark { fill: #fff8de; }
+
+/* === נעול: הזהב מעט עמום === */
+.locked .body { filter: saturate(0.85) brightness(0.9); }
+
+/* === פתוח (סטטי) === */
+.open .shackle { transform: translateY(-22px); }
+.open .keyholeLight { opacity: 0.85; }
+.open .halo { opacity: 0.4; }
+
+/* === נפתח: האנימציה המלאה === */
+.opening .body { animation: press 0.2s ease-in-out, recoil 0.4s cubic-bezier(0.3, 0, 0.3, 1) 0.35s; }
+.opening .shackle { animation: release 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards; }
+.opening .keyholeLight { animation: keyholeGlow 0.62s ease-out 0.38s forwards; }
+.opening .halo { animation: halo 0.9s ease-out 0.5s forwards; }
+.opening .dust,
+.opening .spark { animation: drift 1.3s cubic-bezier(0.2, 0.6, 0.35, 1) 0.42s forwards; }
+.opening .spark { animation-name: sparkDrift; }
+
+@keyframes press {
+    50% { transform: scale(0.975); }
+}
+
+/* הרתע: הגוף "נדחף" מעט למטה כשהקשת קופצת, ומתייצב */
+@keyframes recoil {
+    0%   { transform: translateY(0); }
+    25%  { transform: translateY(4px) scaleY(0.985); }
+    60%  { transform: translateY(-1.5px); }
+    100% { transform: translateY(0); }
+}
+
+/* הקשת קופצת גבוה ומתייצבת קצת מתחת */
+@keyframes release {
+    0%   { transform: translateY(0); }
+    55%  { transform: translateY(-26px); }
+    100% { transform: translateY(-22px); }
+}
+
+@keyframes keyholeGlow {
+    0%   { opacity: 0; }
+    45%  { opacity: 1; }
+    100% { opacity: 0.85; }
+}
+
+@keyframes halo {
+    0%   { opacity: 0; transform: scale(0.8); }
+    40%  { opacity: 0.9; }
+    100% { opacity: 0.4; transform: scale(1); }
+}
+
+/* אבק: עף החוצה לכיוון (--dx, --dy), מתכווץ ונמוג */
+@keyframes drift {
+    0%   { opacity: 0; transform: translate(0, 0) scale(0.6); }
+    15%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); }
+}
+
+/* ניצוץ: מסתובב וגדל לרגע לפני שהוא נעלם */
+@keyframes sparkDrift {
+    0%   { opacity: 0; transform: translate(0, 0) scale(0.3) rotate(0deg); }
+    20%  { opacity: 1; transform: translate(calc(var(--dx) * 0.3), calc(var(--dy) * 0.3)) scale(1.2) rotate(45deg); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.5) rotate(90deg); }
+}
+
+/* כיוון ומרחק לכל חלקיק (יחידות ה-viewBox), והשהיה קטנה שונה כדי שלא ייצאו יחד */
+.dust:nth-child(1)  { --dx: -38px; --dy: -30px; animation-delay: 0.42s; }
+.dust:nth-child(2)  { --dx: 36px;  --dy: -34px; animation-delay: 0.45s; }
+.dust:nth-child(3)  { --dx: -48px; --dy: -6px;  animation-delay: 0.5s; }
+.dust:nth-child(4)  { --dx: 46px;  --dy: -10px; animation-delay: 0.47s; }
+.dust:nth-child(5)  { --dx: -22px; --dy: -46px; animation-delay: 0.52s; }
+.dust:nth-child(6)  { --dx: 20px;  --dy: -50px; animation-delay: 0.44s; }
+.dust:nth-child(7)  { --dx: -54px; --dy: 14px;  animation-delay: 0.55s; }
+.dust:nth-child(8)  { --dx: 52px;  --dy: 18px;  animation-delay: 0.5s; }
+.dust:nth-child(9)  { --dx: -8px;  --dy: -56px; animation-delay: 0.58s; }
+.dust:nth-child(10) { --dx: 10px;  --dy: -40px; animation-delay: 0.62s; }
+.dust:nth-child(11) { --dx: -30px; --dy: 26px;  animation-delay: 0.6s; }
+.dust:nth-child(12) { --dx: 32px;  --dy: 30px;  animation-delay: 0.64s; }
+.spark:nth-child(13) { --dx: -42px; --dy: -42px; animation-delay: 0.44s; }
+.spark:nth-child(14) { --dx: 44px;  --dy: -38px; animation-delay: 0.5s; }
+.spark:nth-child(15) { --dx: -56px; --dy: 4px;   animation-delay: 0.56s; }
+.spark:nth-child(16) { --dx: 56px;  --dy: 0px;   animation-delay: 0.48s; }
+.spark:nth-child(17) { --dx: 0px;   --dy: -60px; animation-delay: 0.6s; }
+
+/* בלי תנועה: מיד במצב הפתוח, בלי חלקיקים */
+@media (prefers-reduced-motion: reduce) {
+    .opening .body,
+    .opening .shackle,
+    .opening .keyholeLight,
+    .opening .halo,
+    .opening .dust,
+    .opening .spark { animation: none; }
+
+    .opening .shackle { transform: translateY(-22px); }
+    .opening .keyholeLight { opacity: 0.85; }
+    .opening .halo { opacity: 0.4; }
+}

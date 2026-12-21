@@ -1,0 +1,4 @@
+/* מסך טעינה קצר בזמן שבודקים אם המשתמש מחובר */
+.loading {
+    composes: screen from '../../styles/LoadingScreen.module.css';
+}

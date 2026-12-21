@@ -1,0 +1,107 @@
+/* StarRating.module.css — כוכבי זהב: קטנים ושקטים בכרטיס, גדולים ומנצנצים במסך הסיום */
+
+.rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.sm .star { width: 17px; height: 17px; }
+
+.lg { gap: 10px; }
+.lg .star { width: 54px; height: 54px; }
+/* הכוכב האמצעי גבוה וגדול מעט, כמו בפודיום */
+.lg .star:nth-child(2) { width: 66px; height: 66px; transform: translateY(-10px); }
+
+.star { overflow: visible; }
+
+.full .base {
+    fill: #e8bd62;
+    stroke: #8a5f1c;
+    stroke-width: 0.7;
+    stroke-linejoin: round;
+}
+
+.full { filter: drop-shadow(0 0 3px rgba(232, 189, 98, 0.55)); }
+.lg .full { filter: drop-shadow(0 0 8px rgba(255, 205, 110, 0.75)); }
+
+.facet { fill: rgba(255, 248, 220, 0.55); }
+.glint { fill: #ffffff; }
+
+.empty .base {
+    fill: rgba(212, 171, 95, 0.06);
+    stroke: rgba(212, 171, 95, 0.45);
+    stroke-width: 1;
+    stroke-linejoin: round;
+}
+
+/* === מסך הסיום: הכוכבים "נוחתים" אחד אחרי השני, ואז מנצנצים בעדינות === */
+.animated .star {
+    opacity: 0;
+    animation: starPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animated .star:nth-child(1) { animation-delay: 0.5s; }
+.animated .star:nth-child(2) { animation-delay: 0.85s; }
+.animated .star:nth-child(3) { animation-delay: 1.2s; }
+
+/* הכוכב האמצעי נוחת למקום הגבוה שלו (translateY -10) */
+.animated .star:nth-child(2) { animation-name: starPopMiddle; }
+
+/* ניצוץ: הברק הלבן מהבהב אחרי שהכוכב נחת */
+.animated .full .glint {
+    animation: glint 2.4s ease-in-out 1.8s infinite;
+}
+
+.animated .full {
+    animation-name: starPop, twinkle;
+    animation-duration: 0.55s, 3s;
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1), ease-in-out;
+    animation-iteration-count: 1, infinite;
+    animation-fill-mode: forwards, none;
+}
+
+.animated .full:nth-child(1) { animation-delay: 0.5s, 1.8s; }
+.animated .full:nth-child(2) { animation-name: starPopMiddle, twinkleMiddle; animation-delay: 0.85s, 2.2s; }
+.animated .full:nth-child(3) { animation-delay: 1.2s, 2.6s; }
+
+@keyframes starPop {
+    0%   { opacity: 0; transform: scale(2.2) rotate(-25deg); }
+    60%  { opacity: 1; }
+    100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes starPopMiddle {
+    0%   { opacity: 0; transform: translateY(-10px) scale(2.2) rotate(-25deg); }
+    60%  { opacity: 1; }
+    100% { opacity: 1; transform: translateY(-10px) scale(1) rotate(0); }
+}
+
+@keyframes twinkle {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes twinkleMiddle {
+    0%, 100% { opacity: 1; transform: translateY(-10px) scale(1); }
+    50% { opacity: 1; transform: translateY(-10px) scale(1.06); }
+}
+
+@keyframes glint {
+    0%, 70%, 100% { opacity: 0.3; transform: scale(1); }
+    80% { opacity: 1; transform: scale(2.4); }
+}
+
+.glint {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animated .star,
+    .animated .full,
+    .animated .full .glint {
+        animation: none;
+        opacity: 1;
+    }
+}

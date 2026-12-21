@@ -1,0 +1,362 @@
+/* Toolbox.module.css — תיבת הכלים: תיבת אוצר סגורה, וכלים שצפים ממנה */
+
+/* דסקטופ: התיבה "חונה" בצד, בתחתית המסך (בצד ימין של אזור המשחק), והכלים צפים ממנה למעלה
+   בלי להזיז את שאר העמוד */
+.toolbox {
+    position: fixed;
+    /* לפחות 24px מקצה המסך, כדי שמסגרת הזהב, הצל וההילה של הכרטיסים לא ייחתכו בקצה */
+    right: max(24px, calc((100vw - 1300px) / 2 + 12px));
+    bottom: 22px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    direction: rtl;
+}
+
+/* התיבה, והכלי האחרון מעליה (בדסקטופ) או לידה (במובייל) */
+.base {
+    position: relative;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 10px;
+}
+
+/* === התיבה === */
+.chest {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 170px;
+    padding: 6px 4px 8px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: #f3d99a;
+    font-family: 'Frank Ruhl Libre', serif;
+    cursor: pointer;
+}
+
+.chestImage {
+    position: relative;
+    z-index: 1;
+    --chest-w: 200px;
+    width: var(--chest-w);
+    height: auto;
+    filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 6px rgba(255, 205, 110, 0.35));
+    transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.chest:hover .chestImage,
+.chest:focus-visible .chestImage {
+    transform: translateY(-3px) scale(1.04);
+    filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 10px rgba(255, 205, 110, 0.45));
+}
+
+.chest:focus-visible { outline: 2px solid #dfb76c; outline-offset: 2px; }
+
+/* התיבה הפתוחה (420×295) באותו יחס כמו הסגורה (356×250), ולכן באותו רוחב היא גם באותו גובה
+   והפריסה לא קופצת. אם תוחלף בעתיד לתמונה ביחס אחר: object-fit שומר על גובה הסגורה. */
+.chestImageOpen {
+    aspect-ratio: 356 / 250;
+    object-fit: contain;
+    object-position: center bottom;
+}
+
+/* פתיחה: התיבה "קופצת" קלות, כאילו המכסה נפתח */
+.open .chestImage { animation: lidPop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+@keyframes lidPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.08, 0.94) translateY(2px); }
+    100% { transform: scale(1); }
+}
+
+/* זוהר זהב רך מעל התיבה כשהיא פתוחה */
+.glow {
+    position: absolute;
+    left: 50%;
+    top: -50px;
+    width: 220px;
+    height: 150px;
+    translate: -50% 0;
+    /* כמה שכבות רדיאליות שדועכות עד שקיפות מלאה (100%) לפני קצה האלמנט, ובלי border-radius:
+       כך אין קו חיתוך, והזוהר נבלע ברקע */
+    background:
+        radial-gradient(ellipse 34% 30% at 50% 62%, rgba(255, 222, 150, 0.42), transparent 100%),
+        radial-gradient(ellipse 50% 46% at 50% 56%, rgba(255, 190, 80, 0.16), transparent 100%);
+    filter: blur(4px);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+}
+
+.open .glow { opacity: 1; }
+
+/* הילת זהב רכה וקבועה מאחורי התיבה הסגורה (נושמת לאט), כדי שתבלוט בצד המסך */
+.chest::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    width: 300px;
+    height: 220px;
+    translate: -50% -50%;
+    /* הילה רחבה ורכה מאוד: שלוש שכבות רדיאליות (גרעין זהב, ענבר, ודעיכה רחבה), כל אחת דועכת עד
+       שקיפות מלאה בקצה האליפסה שלה. בלי border-radius ובלי עצירת צבע חדה, ולכן אין "עיגול" עם קצה */
+    background:
+        radial-gradient(ellipse 30% 28% at 50% 50%, rgba(255, 226, 160, 0.55), transparent 100%),
+        radial-gradient(ellipse 45% 42% at 50% 50%, rgba(255, 196, 90, 0.26), transparent 100%),
+        radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255, 180, 70, 0.10), transparent 100%);
+    filter: blur(6px);
+    animation: auraBreathe 3.6s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes auraBreathe {
+    0%, 100% { opacity: 0.7; scale: 0.96; }
+    50% { opacity: 1; scale: 1.04; }
+}
+
+/* תג זהב עם מספר הכלים */
+.badge {
+    position: absolute;
+    top: 0;
+    left: 6px;
+    z-index: 2;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(180deg, #fae4a8, #dfb76c 55%, #a0702a);
+    color: #2a1a05;
+    font-family: 'Assistant', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.chestLabel {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+/* === הכלים שצפים מהתיבה === */
+.tools {
+    display: flex;
+    flex-direction: column-reverse;     /* הכלי הראשון הכי קרוב לתיבה */
+    align-items: center;
+    gap: 10px;
+    /* overflow-y: auto חותך גם הצידה. ה-padding נותן מקום למסגרת, לצל ולקפיצה של הכרטיס ב-hover,
+       וה-margin השלילי מבטל אותו כך שהעמודה נשארת באותו מקום */
+    margin: -8px -16px 2px;
+    padding: 8px 16px;
+    list-style: none;
+    /* אם יש הרבה כלים והמסך נמוך: גלילה בתוך העמודה */
+    max-height: calc(100vh - var(--navbar-height, 90px) - 200px);
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.toolItem { display: flex; }
+
+/* כרטיס כלי: ריבוע מעוגל בזהב וכחול-לילה, כמו כרטיסי החדרים */
+.card {
+    position: relative;
+    width: 104px;
+    min-height: 96px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 6px 8px;
+    border-radius: 12px;
+    /* מסגרת זהב אחת, דקה ונקייה (בלי טבעות box-shadow נוספות שיוצרות מסגרת כפולה) */
+    border: 1px solid rgba(223, 183, 108, 0.75);
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.95), rgba(10, 15, 30, 0.95));
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55);
+    color: #f3d99a;
+    font-family: 'Frank Ruhl Libre', serif;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* הכלים צפים מהתיבה אחד אחרי השני (--i נקבע לכל כרטיס) */
+.tools .card {
+    animation: floatUp 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+    animation-delay: calc(var(--i, 0) * 0.07s);
+}
+
+@keyframes floatUp {
+    from { opacity: 0; transform: translateY(60px) scale(0.6); }
+    to { opacity: 1; transform: none; }
+}
+
+.card:hover,
+.card:focus-visible {
+    transform: translateY(-3px);
+    border-color: #f3d99a;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 205, 110, 0.4);
+    outline: none;
+}
+
+.cardIcon {
+    width: 52px;
+    height: 44px;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
+}
+
+/* שם הכלי: עד 2 שורות (ארוך יותר נחתך עם "..."), וגובה קבוע של 2 שורות כדי שכל הכרטיסים יהיו שווים */
+.cardLabel {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    max-width: 100%;
+    min-height: calc(2 * 1.2em);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/* מנעול שכבר נפתח */
+.cardMark {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #15803d;
+    color: #fff;
+    font-size: 11px;
+}
+
+/* === הכלי האחרון, "בחוץ" ליד התיבה === */
+.pinned {
+    position: relative;
+    animation: floatUp 0.35s ease-out both;
+}
+
+.cardSmall {
+    width: 92px;
+    min-height: 82px;
+}
+
+.cardSmall .cardIcon { width: 42px; height: 36px; }
+
+.returnButton {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid rgba(223, 183, 108, 0.7);
+    background: #0f172a;
+    color: #f3d99a;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.returnButton:hover,
+.returnButton:focus-visible { background: #dfb76c; color: #1a1205; outline: none; }
+
+/* === מובייל: התיבה בפס העליון, והכלים נפתחים כלפי מטה כשורה === */
+@media (max-width: 768px) {
+    .toolbox {
+        position: sticky;
+        right: auto;
+        bottom: auto;
+        /* מתחת לפס השעון (כשיש שעון): --timer-bar-space נקבע ב-PlayRoom.module.css (.withTimer) */
+        top: calc(var(--navbar-height, 56px) + var(--timer-bar-space, 0px));
+        flex: none;
+        width: 100%;
+        flex-direction: column-reverse;
+        align-items: stretch;
+        padding: 6px 8px;
+        border-radius: 14px;
+        /* כחול-לילה עמוק עם ברק עליון, ומסגרת זהב כפולה כמו בפס השעון */
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 40%),
+            linear-gradient(160deg, rgba(15, 23, 42, 0.94), rgba(2, 6, 23, 0.94));
+        border: 1px solid rgba(200, 149, 74, 0.8);
+        box-shadow:
+            inset 0 0 0 2px rgba(2, 6, 23, 0.95),
+            inset 0 0 0 3px rgba(246, 221, 155, 0.3),
+            0 6px 18px rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        box-sizing: border-box;
+        order: -2;
+    }
+
+    .base {
+        flex-direction: row;
+        justify-content: center;
+        gap: 14px;
+    }
+
+    .chest {
+        flex-direction: row;
+        width: auto;
+        gap: 10px;
+        padding: 2px 10px;
+    }
+
+    .chestImage { --chest-w: 84px; }
+    /* בשורה (מובייל): גובה קבוע כמו הסגורה, והפתוחה מוקטנת לתוכו */
+    .chest::before { width: 220px; height: 110px; }
+
+    .badge { top: -4px; left: 2px; min-width: 20px; height: 20px; font-size: 11px; }
+
+    .glow { top: -30px; width: 240px; height: 130px; }
+
+    /* רשת עם עמודות ברוחב קבוע ו-grid-auto-rows: 1fr: כל הכרטיסים ברוחב ובגובה זהים בדיוק,
+       גם כשלכלי אחד יש שם של שתי שורות ולאחר של מילה אחת */
+    .tools {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 92px);
+        grid-auto-rows: 1fr;
+        justify-content: center;
+        gap: 8px;
+        margin: 8px 0 4px;
+        max-height: none;
+        overflow: visible;
+    }
+
+    .tools .toolItem { display: flex; }
+    .tools .card { width: 100%; height: 100%; min-height: 84px; box-sizing: border-box; }
+
+    .tools .card { animation-name: floatDown; }
+
+    @keyframes floatDown {
+        from { opacity: 0; transform: translateY(-30px) scale(0.6); }
+        to { opacity: 1; transform: none; }
+    }
+
+    .card { width: 92px; min-height: 84px; }
+    .cardIcon { width: 40px; height: 34px; }
+
+    .cardSmall { width: auto; min-height: 0; flex-direction: row; padding: 6px 10px; }
+    .cardSmall .cardIcon { width: 30px; height: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tools .card, .pinned, .open .chestImage, .chest::before { animation: none; }
+}

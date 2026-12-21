@@ -1,0 +1,244 @@
+/* RoomComplete.module.css — מסך סיום חדר: מסגרת זהב כפולה, כותרת זהב מנצנצת, כוכבים ופירוט שלבים */
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    background: radial-gradient(ellipse at 50% 35%, rgba(60, 45, 15, 0.55), rgba(2, 6, 23, 0.92) 70%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: fadeIn 0.4s ease-out;
+    direction: rtl;
+}
+
+/* מסגרת זהב כפולה, כמו כרטיסי הלובי */
+.box {
+    position: relative;
+    width: min(480px, 100%);
+    max-height: calc(100vh - 48px);
+    display: flex;
+    box-sizing: border-box;
+    padding: 5px;
+    border: 1.5px solid #d4ab5f;
+    border-radius: 18px;
+    background: linear-gradient(170deg, rgba(20, 28, 48, 0.98), rgba(6, 9, 20, 0.99));
+    box-shadow: 0 0 0 1px rgba(243, 216, 156, 0.25), 0 0 40px rgba(230, 190, 110, 0.25), 0 30px 60px rgba(0, 0, 0, 0.75);
+    animation: rise 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    font-family: 'Frank Ruhl Libre', serif;
+    color: #e2e8f0;
+}
+
+.inner {
+    flex: 1;
+    overflow-y: auto;
+    padding: 30px 24px 22px;
+    border: 1px solid rgba(246, 221, 160, 0.5);
+    border-radius: 13px;
+    text-align: center;
+}
+
+.gem {
+    position: absolute;
+    top: -17px;
+    left: 50%;
+    margin-left: -16px;
+    z-index: 2;
+    filter: drop-shadow(0 0 8px rgba(255, 205, 100, 0.9)) drop-shadow(0 0 18px rgba(255, 190, 80, 0.5));
+}
+
+.kicker {
+    margin: 0 0 4px;
+    color: #94a3b8;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+}
+
+/* כותרת זהב עם ברק שעובר עליה (background-clip: text) */
+.title {
+    margin: 0 0 6px;
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1.2;
+    background: linear-gradient(100deg, #b8862e 0%, #f3d79a 35%, #fff6dc 50%, #f3d79a 65%, #b8862e 100%);
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.7));
+    animation: shine 3.5s ease-in-out 0.4s infinite;
+}
+
+.starsWrap {
+    display: flex;
+    justify-content: center;
+    padding: 18px 0 6px;
+}
+
+.total {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 4px 0 2px;
+}
+
+.totalNumber {
+    color: #f3d79a;
+    font-size: 30px;
+    font-weight: 700;
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+}
+
+.totalLabel {
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.nextStar {
+    margin: 6px 0 0;
+    color: #e2c48a;
+    font-size: 14px;
+}
+
+/* === פירוט שלבים === */
+.rows {
+    list-style: none;
+    margin: 18px auto 20px;
+    padding: 12px 14px;
+    max-width: 360px;
+    border-radius: 12px;
+    background: rgba(212, 171, 95, 0.05);
+    border: 1px solid rgba(212, 171, 95, 0.2);
+}
+
+.row {
+    --score-ratio: 0;
+    display: grid;
+    /* עמודה קבועה לתגית "שיא חדש" (גם כשאין תגית), כדי שכל פסי הניקוד יהיו באותו אורך */
+    grid-template-columns: 52px 1fr 52px 62px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    font-size: 15px;
+    opacity: 0;
+    animation: rowIn 0.35s ease-out forwards;
+}
+
+.row:nth-child(1) { animation-delay: 1.5s; }
+.row:nth-child(2) { animation-delay: 1.62s; }
+.row:nth-child(3) { animation-delay: 1.74s; }
+.row:nth-child(4) { animation-delay: 1.86s; }
+.row:nth-child(5) { animation-delay: 1.98s; }
+.row:nth-child(n + 6) { animation-delay: 2.1s; }
+
+.row + .row { border-top: 1px solid rgba(212, 171, 95, 0.1); }
+
+.stageName { color: #cbd5e1; text-align: start; }
+
+.gauge {
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: rgba(148, 163, 184, 0.18);
+}
+
+/* הפס מתמלא מימין לשמאל (כיוון הקריאה) */
+.gaugeFill {
+    display: block;
+    height: 100%;
+    width: calc(var(--score-ratio) * 100%);
+    border-radius: 3px;
+    background: linear-gradient(270deg, #f6dfa4, #c9973f);
+    transform-origin: right center;
+    animation: grow 0.6s ease-out 1.6s backwards;
+}
+
+.score {
+    color: #f3d79a;
+    font-weight: 700;
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+}
+
+.recordTag {
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: rgba(253, 230, 138, 0.15);
+    border: 1px solid rgba(253, 230, 138, 0.5);
+    color: #fde68a;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* === כפתורים === */
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.primary,
+.secondary {
+    width: 100%;
+    padding: 13px 18px;
+    border-radius: 50px;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.primary {
+    color: #1a1206;
+    border: 1px solid #f3d79a;
+    background: linear-gradient(135deg, #f8e2a6, #c79a45);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 16px rgba(223, 183, 108, 0.35);
+}
+
+.secondary {
+    color: #f3d79a;
+    border: 1px solid rgba(212, 171, 95, 0.6);
+    background: linear-gradient(180deg, rgba(212, 171, 95, 0.16), rgba(212, 171, 95, 0.04));
+}
+
+.primary:hover,
+.secondary:hover { transform: translateY(-2px); }
+
+.primary:focus-visible,
+.secondary:focus-visible {
+    outline: 2px solid #f3d79a;
+    outline-offset: 3px;
+}
+
+/* "היכל התהילה": משני, עם ברק זהב חזק יותר */
+.hallButton {
+    border-color: #f3d79a;
+    box-shadow: 0 0 14px rgba(223, 183, 108, 0.25);
+}
+
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(0.95); } }
+@keyframes rowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes shine {
+    0%, 100% { background-position: 100% 0; }
+    50% { background-position: 0% 0; }
+}
+
+@media (max-width: 480px) {
+    .title { font-size: 31px; }
+    .inner { padding: 26px 14px 18px; }
+    .row { grid-template-columns: 46px 1fr 46px 58px; gap: 8px; font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .overlay, .box, .title, .gaugeFill { animation: none; }
+    .row { animation: none; opacity: 1; }
+}

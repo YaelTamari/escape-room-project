@@ -1,0 +1,92 @@
+/* HourglassDemo.module.css — כרטיס תצוגה מקדימה של שעון החול בטופס החדר */
+
+.demo {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 18px 22px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 58, 138, 0.2));
+    border: 1px solid rgba(223, 183, 108, 0.3);
+    box-shadow: inset 0 0 18px rgba(223, 183, 108, 0.05);
+    animation: demoIn 0.4s ease both;
+}
+
+@keyframes demoIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+}
+
+.text {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.title {
+    margin: 0;
+    color: #dfb76c;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.caption {
+    margin: 0;
+    color: #cbd5e1;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.caption b {
+    color: #f5d48a;
+}
+
+.demoNote {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.soundButton {
+    align-self: flex-start;
+    margin-top: 4px;
+    padding: 7px 16px;
+    border-radius: 50px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #cbd5e1;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(223, 183, 108, 0.35);
+    transition: all 0.3s ease;
+}
+
+.soundButton:hover,
+.soundButton:focus-visible {
+    color: #dfb76c;
+    border-color: #dfb76c;
+    box-shadow: 0 0 12px rgba(223, 183, 108, 0.3);
+    outline: none;
+}
+
+.soundOn {
+    color: #dfb76c;
+    border-color: #dfb76c;
+}
+
+@media (max-width: 600px) {
+    .demo {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .soundButton {
+        align-self: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .demo { animation: none; }
+}

@@ -5,6 +5,7 @@ import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
 import RoomForm from '../../components/RoomForm/RoomForm';
 import styles from './EditRoom.module.css'; // ייבוא ה-CSS המודולרי החדש
+import Icon from '../../components/Icon/Icon';
 
 const EditRoom = () => {
     const { roomId } = useParams();
@@ -12,9 +13,9 @@ const EditRoom = () => {
 
     // 1. תיקון הסטייט ההתחלתי: הסרת קאבר והוספת אודיו
     const [formData, setFormData] = useState({
-        title: '', description: '', timer_minutes: 15,
+        title: '', description: '', timer_minutes: 15, timer_enabled: false,
         difficulty_level: 1, min_points_required: 0,
-        bg_image_id: 1, bg_audio_id: ''     
+        bg_image_id: '', bg_audio_id: ''     
     });
 
     const [error, setError] = useState('');
@@ -34,13 +35,14 @@ const EditRoom = () => {
                         title: data.room.title || '',
                         description: data.room.description || '',
                         timer_minutes: (data.room.timer_seconds || 900) / 60,
+                        timer_enabled: Boolean(data.room.timer_enabled),
                         difficulty_level: data.room.difficulty_level || 1,
                         min_points_required: data.room.min_points_required || 0,
-                        bg_image_id: data.room.bg_image_id || 1,
+                        bg_image_id: data.room.bg_image_id || '', // בלי ברירת מחדל 1: נכס 1 לא קיים, והשמירה נכשלה
                         bg_audio_id: data.room.bg_audio_id || '' // מושכים את האודיו מהשרת!
                     });
                 }
-            } catch (err) {
+            } catch {
                 setError('שגיאה בטעינת נתוני החדר.');
             } finally {
                 setPageLoading(false);
@@ -50,7 +52,9 @@ const EditRoom = () => {
     }, [roomId]);
 //מה הפונ עושה
     const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        // עדכון פונקציונלי: בטוח גם כשהעדכון מגיע מפעולה אסינכרונית (כמו העלאת תמונה)
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
     };
 
     const handleSubmit = async (e) => {
@@ -62,7 +66,8 @@ const EditRoom = () => {
             const roomDataForServer = {
                 ...formData,
                 timer_seconds: formData.timer_minutes * 60,
-                cover_image_id: formData.bg_image_id, // תמונה אחת משמשת גם לקאבר
+                bg_image_id: formData.bg_image_id || null,
+                cover_image_id: formData.bg_image_id || null, // תמונה אחת משמשת גם לקאבר
                 bg_audio_id: formData.bg_audio_id ? formData.bg_audio_id : null // שליחת האודיו
             };
 
@@ -78,12 +83,11 @@ const EditRoom = () => {
         }
     };
 
-    if (pageLoading) return <div className={styles.loadingState}>טוען נתונים... ⏳</div>;
+    if (pageLoading) return <div className={styles.loadingState}><Icon name="hourglass" /> טוען נתונים...</div>;
 
     return (
         <div className={styles.pageContainer}>
             <Navbar />
-            //מה זה
             <div className={styles.contentWrapper}>
                 
                 {error && (

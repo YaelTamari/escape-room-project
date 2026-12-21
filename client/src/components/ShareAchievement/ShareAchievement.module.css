@@ -1,0 +1,109 @@
+/* ShareAchievement.module.css — "שתף הישג": כפתור זהב מוברש ושורת אפשרויות (וואטסאפ / העתקה / שיתוף מערכת) */
+
+.share {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    direction: rtl;
+}
+
+.shareButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 22px;
+    border: 1px solid #f6dd9b;
+    border-radius: 999px;
+    /* זהב מוברש: פסים דקים אלכסוניים מעל מעבר זהב */
+    background:
+        repeating-linear-gradient(100deg, rgba(255, 255, 255, 0.10) 0 1px, transparent 1px 4px),
+        linear-gradient(135deg, #8a5f24, #f6dd9b 35%, #c8954a 60%, #fbe7b0);
+    color: #2a1a05;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 17px;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.shareButton:hover,
+.shareButton:focus-visible {
+    transform: translateY(-2px);
+    outline: none;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 205, 110, 0.5);
+}
+
+.options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    animation: optionsIn 0.25s ease-out;
+}
+
+@keyframes optionsIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+}
+
+.option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: 1px solid rgba(223, 183, 108, 0.7);
+    border-radius: 999px;
+    background: linear-gradient(160deg, rgba(30, 41, 59, 0.95), rgba(2, 6, 23, 0.95));
+    color: #f3d99a;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.option:hover,
+.option:focus-visible {
+    border-color: #f6dd9b;
+    outline: none;
+    box-shadow: 0 0 12px rgba(255, 205, 110, 0.35);
+}
+
+/* וואטסאפ: נקודת ירוק קטנה, בלי לשבור את הקו הכהה-זהב */
+.waMark {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #25d366;
+    color: #fff;
+    font-size: 12px;
+}
+
+.status {
+    min-height: 1.2em;
+    margin: 0;
+    color: #86efac;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* שדה זמני להעתקה בדפדפנים ישנים: מחוץ למסך */
+.offscreen {
+    position: fixed;
+    top: -1000px;
+    left: -1000px;
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .options { animation: none; }
+    .shareButton { transition: none; }
+}

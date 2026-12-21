@@ -1,3 +1,4 @@
+import { sendServerError } from '../utils/httpErrors.js';
 
 import QuestionModel from '../models/questionModel.js';
 
@@ -14,7 +15,10 @@ const createQuestion = async (req, res) => {
         option_a,
         option_b,
         option_c,
-        option_d
+        option_d,
+        time_limit_seconds,
+        second_hint_text,
+        second_hint_cost
     } = req.body;
 
     if (!question_text || !correct_answer) {
@@ -34,11 +38,14 @@ const createQuestion = async (req, res) => {
             option_a || null,
             option_b || null,
             option_c || null,
-            option_d || null
+            option_d || null,
+            time_limit_seconds ?? null,
+            second_hint_text,
+            second_hint_cost
         );
         res.status(201).json({ success: true, message: 'השאלה נוצרה בהצלחה!', questionId });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -49,7 +56,7 @@ const getRoomQuestions = async (req, res) => {
         const questions = await QuestionModel.findByRoom(roomId);
         res.json({ success: true, questions });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -66,7 +73,10 @@ const updateQuestion = async (req, res) => {
         option_a,
         option_b,
         option_c,
-        option_d
+        option_d,
+        time_limit_seconds,
+        second_hint_text,
+        second_hint_cost
     } = req.body;
 
     if (!question_text || !correct_answer) {
@@ -86,11 +96,14 @@ const updateQuestion = async (req, res) => {
             option_a || null,
             option_b || null,
             option_c || null,
-            option_d || null
+            option_d || null,
+            time_limit_seconds ?? null,
+            second_hint_text,
+            second_hint_cost
         );
         res.json({ success: true, message: 'השאלה עודכנה בהצלחה!' });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -101,7 +114,7 @@ const deleteQuestion = async (req, res) => {
         await QuestionModel.remove(id);
         res.json({ success: true, message: 'השאלה נמחקה בהצלחה!' });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 

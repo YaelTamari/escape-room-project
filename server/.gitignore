@@ -1,0 +1,25 @@
+# סודות ומשתני סביבה — לעולם לא ב-Git
+.env
+.env.*
+!.env.example
+
+# תלויות (מותקנות עם npm install)
+node_modules/
+
+# יומנים
+*.log
+
+# תמונות שמנהלים מעלים מהאתר (תוכן משתמשים, לא קוד)
+public/assets/images/uploads/*
+!public/assets/images/uploads/.gitkeep
+
+# קבצים שמנהלים מעלים (12ג+12ד, 12ה): מפות והקלטות. תוכן משתמשים, לא נכנס ל-Git
+public/assets/maps/uploads/
+public/assets/audio/uploads/
+public/assets/popup/uploads/
+
+# יומני העברת קבצים לענן (scripts/migrateUploadsToCloud.js)
+migration-logs/
+
+# ייצוא ה-DB להעברה לענן (scripts/dbTransfer.js): יש בו משתמשים וסיסמאות מוצפנות
+db-export/

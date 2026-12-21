@@ -1,0 +1,234 @@
+/* ScrollPopup.module.css — מגילת קלף נפרשת (CSS בלבד, בלי תמונת רקע) */
+
+.overlay {
+    /* דיו נוצה: חום-שחור עמוק, עם "ספיגה" עדינה בקלף והטבעה קלה (נקראים ב-.body וב-.title) */
+    --ink: rgba(30, 14, 5, 0.94);
+    --ink-bleed: rgba(30, 14, 5, 0.28);
+    --ink-press-light: rgba(255, 244, 220, 0.55);
+    --ink-text-shadow:
+        0 0 0.6px var(--ink-bleed),
+        0.3px 0.4px 0.6px var(--ink-bleed),
+        -0.5px 0.8px 0 var(--ink-press-light);
+    --gold: #dfb76c;
+    --parchment-light: #f2e2c0;
+    --parchment-mid: #e4cc9b;
+    --burn: rgba(92, 52, 18, 0.6);
+    /* פונט גוף המגילה. החלפה בשורה אחת, למשל ל-'Playpen Sans Hebrew' */
+    --scroll-body-font: 'Gveret Levin', 'Frank Ruhl Libre', cursive;
+    --scroll-title-font: 'Bona Nova', 'Frank Ruhl Libre', serif;
+
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    direction: rtl;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(6px);
+    animation: overlayIn 0.3s ease both;
+}
+
+.overlayClosing {
+    animation: overlayOut 0.45s ease both;
+}
+
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes overlayOut { from { opacity: 1; } to { opacity: 0; } }
+
+.svgDefs {
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
+/* === המגילה: רוחב לפי המסך, גובה לפי הטקסט === */
+.scroll {
+    position: relative;
+    width: min(620px, 92vw);
+    filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.6));
+}
+
+/* === גוף הקלף: בלי מוטות, קצוות חרוכים וקרועים מכל הצדדים === */
+.paper {
+    padding: 40px clamp(28px, 5.5vw, 46px) 32px;
+    animation: unroll 0.9s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+/* שכבת הקלף (::before) עם הקצוות הקרועים עברה ל-Parchment/ParchmentSurface.module.css */
+
+/* פריסה מלמעלה למטה, וגלילה חזרה בסגירה.
+   ה-inset השלילי משאיר מקום לקרעים שבולטים מעבר לקצוות */
+@keyframes unroll {
+    from { clip-path: inset(-30px -30px 100% -30px); }
+    to { clip-path: inset(-30px -30px -30px -30px); }
+}
+
+.scrollClosing .paper {
+    animation: rollUp 0.45s cubic-bezier(0.6, 0, 0.8, 0.4) both;
+}
+
+@keyframes rollUp {
+    from { clip-path: inset(-30px -30px -30px -30px); }
+    to { clip-path: inset(-30px -30px 100% -30px); }
+}
+
+/* === כותרת וקישוט === */
+.title {
+    margin: 0;
+    text-align: center;
+    font-family: var(--scroll-title-font);
+    font-weight: 700;
+    font-size: clamp(22px, 3.2vw, 30px);
+    color: #4a220a;
+    text-shadow:
+        0 0 0.8px rgba(74, 34, 10, 0.35),
+        -0.6px 1px 0 var(--ink-press-light);
+    overflow-wrap: anywhere;
+    /* דיו ספוג בקלף: הצבע "מתערבב" עם הקלף שמתחת, וקצוות האותיות מחוספסים קלות */
+    mix-blend-mode: multiply;
+    filter: url(#scroll-ink-rough);
+}
+
+.ornament {
+    margin: 6px 0 14px;
+    text-align: center;
+    font-size: 18px;
+    letter-spacing: 8px;
+    color: #8a5a2e;
+    opacity: 0.8;
+}
+
+/* === הטקסט: כתב יד, יישור לימין, גובה דינמי וגלילה פנימית רק כשצריך === */
+.body {
+    position: relative;            /* עוגן לטקסט הנסתר של קוראי המסך (BrushText) */
+    max-height: 52vh;
+    overflow-y: auto;
+    padding-inline-end: 6px;
+    font-family: var(--scroll-body-font);
+    line-height: 1.6;
+    color: var(--ink);
+    text-shadow: var(--ink-text-shadow);
+    /* דיו נוצה ספוג בקלף (ראי .title) */
+    mix-blend-mode: multiply;
+    filter: url(#scroll-ink-rough);
+    text-align: right;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+    scrollbar-color: #8a5a2e transparent;
+    outline: none;
+}
+
+.body::-webkit-scrollbar { width: 6px; }
+.body::-webkit-scrollbar-thumb { background: #8a5a2e; border-radius: 6px; }
+
+.body:focus-visible {
+    box-shadow: 0 0 0 2px rgba(138, 90, 46, 0.45);
+    border-radius: 6px;
+}
+
+/* גודל הפונט לפי אורך הטקסט */
+.short {
+    font-size: clamp(26px, 3.4vw, 34px);
+    text-align: center;
+}
+
+.medium { font-size: clamp(21px, 2.6vw, 26px); }
+.long { font-size: clamp(19px, 2.2vw, 22px); }
+
+/* אות פתיחה מוגדלת, כמו בכתבי יד עתיקים (בינוני וארוך בלבד) */
+.medium::first-letter,
+.long::first-letter {
+    float: right;
+    margin: 6px 0 0 8px;
+    font-family: var(--scroll-title-font);
+    font-weight: 700;
+    font-size: 2.3em;
+    line-height: 0.85;
+    color: #7a1f12;
+}
+
+/* דהייה בתחתית כשיש עוד טקסט לגלול */
+.fade {
+    mask-image: linear-gradient(to bottom, #000 82%, transparent);
+}
+
+/* === חותם שעווה מותכת, לא סימטרי === */
+.seal {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 82px;
+    height: 78px;
+    margin: 20px auto 4px;
+    padding: 0;
+    border: none;
+    cursor: pointer;
+    border-radius: 47% 53% 44% 56% / 56% 42% 58% 44%;
+    background: radial-gradient(circle at 34% 30%, #d0473a 0%, #a3241a 38%, #7a150e 68%, #5a0d08 100%);
+    box-shadow:
+        inset 0 -4px 8px rgba(40, 0, 0, 0.55),
+        inset 0 3px 6px rgba(255, 170, 150, 0.35),
+        0 5px 10px rgba(30, 5, 0, 0.55);
+    transform: rotate(-6deg);
+    transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+/* טבעת מוגבהת שנוצרה מלחיצת החותמת */
+.sealRing {
+    position: absolute;
+    inset: 11px;
+    border-radius: 50%;
+    box-shadow:
+        inset 0 2px 3px rgba(40, 0, 0, 0.6),
+        inset 0 -2px 2px rgba(255, 160, 140, 0.3),
+        0 1px 1px rgba(255, 160, 140, 0.25);
+}
+
+/* המילה מוטבעת בשעווה: בצבע השעווה, עם צל כהה מעל ואור מתחת */
+.sealWord {
+    position: relative;
+    font-family: var(--scroll-title-font);
+    font-weight: 700;
+    font-size: 17px;
+    color: #6e130c;
+    text-shadow: 0 1px 0 rgba(255, 150, 130, 0.45), 0 -1px 0 rgba(30, 0, 0, 0.7);
+}
+
+.seal:hover {
+    transform: rotate(-2deg) scale(1.06);
+    filter: brightness(1.08);
+}
+
+.seal:active {
+    transform: rotate(-2deg) scale(0.97);
+}
+
+.seal:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 4px;
+}
+
+/* === מובייל === */
+@media (max-width: 480px) {
+    .body { max-height: 58vh; }
+}
+
+/* === משתמשים שביקשו פחות תנועה === */
+@media (prefers-reduced-motion: reduce) {
+    .overlay,
+    .paper,
+    .scrollClosing .paper {
+        animation: none;
+    }
+
+    .seal,
+    .seal:hover,
+    .seal:active {
+        transition: none;
+        transform: rotate(-6deg);
+    }
+}

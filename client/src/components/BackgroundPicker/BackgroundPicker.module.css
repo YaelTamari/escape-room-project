@@ -1,0 +1,437 @@
+/* BackgroundPicker.module.css — "שער הרקעים", בקו הכהה-זהב של האתר */
+
+.picker {
+    --gold: #dfb76c;
+    --gold-bright: #f5d48a;
+    --gold-soft: rgba(223, 183, 108, 0.3);
+    --panel-bg: rgba(0, 0, 0, 0.45);
+
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.topRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 18px;
+}
+
+.panelLabel {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--gold);
+    font-size: 15px;
+    font-weight: bold;
+}
+
+/* === 1. תצוגה מקדימה === */
+.previewPanel,
+.portalPanel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.gamePreview {
+    position: relative;
+    height: 170px;
+    border-radius: 14px;
+    border: 1px solid var(--gold-soft);
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    padding: 12px;
+    box-sizing: border-box;
+    background-color: #020617;
+    /* אותה שכבה כהה שמופיעה מעל הרקע במשחק עצמו */
+    background-image: linear-gradient(to top, rgba(2, 6, 23, 0.75), rgba(2, 6, 23, 0.15)), var(--preview-image, none);
+    background-size: cover;
+    background-position: center;
+    transition: background-image 0.4s ease;
+}
+
+.previewEmpty {
+    align-items: center;
+    justify-content: center;
+    border-style: dashed;
+}
+
+.emptyText {
+    color: #64748b;
+    font-size: 14px;
+    text-align: center;
+}
+
+.previewTag {
+    padding: 4px 12px;
+    border-radius: 50px;
+    font-size: 13px;
+    color: var(--gold);
+    background: rgba(2, 6, 23, 0.75);
+    border: 1px solid var(--gold-soft);
+}
+
+.lobbyPreview {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 8px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(223, 183, 108, 0.15);
+}
+
+.lobbyThumb {
+    width: 84px;
+    height: 56px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #0f172a;
+    border: 1px solid var(--gold-soft);
+}
+
+.lobbyThumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.lobbyText {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.lobbyTitle {
+    color: var(--gold);
+    font-weight: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lobbyCaption {
+    color: #64748b;
+    font-size: 12px;
+}
+
+/* === 2. שער ההעלאה — קשת של דלת === */
+.portal {
+    flex: 1;
+    min-height: 170px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 18px;
+    text-align: center;
+    cursor: pointer;
+    border: 2px dashed rgba(223, 183, 108, 0.55);
+    border-radius: 50% 50% 14px 14px / 34% 34% 14px 14px;
+    background: radial-gradient(ellipse at 50% 30%, rgba(223, 183, 108, 0.06), transparent 70%), var(--panel-bg);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease, background 0.3s ease;
+    outline: none;
+}
+
+.portal:hover,
+.portal:focus-visible {
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(223, 183, 108, 0.25);
+}
+
+/* הקובץ מעל השער: הקשת "נפתחת" */
+.portalActive {
+    border-style: solid;
+    border-color: var(--gold-bright);
+    transform: scale(1.02);
+    background: radial-gradient(ellipse at 50% 35%, rgba(245, 212, 138, 0.22), rgba(2, 6, 23, 0.6) 75%);
+    box-shadow: 0 0 35px rgba(223, 183, 108, 0.55), inset 0 0 30px rgba(223, 183, 108, 0.2);
+}
+
+.portalBusy {
+    cursor: progress;
+    opacity: 0.75;
+}
+
+.portalIcon {
+    font-size: 30px;
+    line-height: 1;
+}
+
+.portalTitle {
+    color: #f8fafc;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.portalHint {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.hiddenInput {
+    display: none;
+}
+
+/* פס התקדמות בגוון חול-זהב */
+.progressWrap {
+    margin-top: 10px;
+}
+
+.progressLabel {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    font-size: 13px;
+    color: #cbd5e1;
+}
+
+.progressBar {
+    width: 100%;
+    height: 8px;
+    appearance: none;
+    border: none;
+    border-radius: 50px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.progressBar::-webkit-progress-bar {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 50px;
+}
+
+.progressBar::-webkit-progress-value {
+    border-radius: 50px;
+    background: linear-gradient(90deg, #b48e3d, var(--gold), var(--gold-bright));
+    transition: width 0.2s ease;
+}
+
+.progressBar::-moz-progress-bar {
+    border-radius: 50px;
+    background: linear-gradient(90deg, #b48e3d, var(--gold), var(--gold-bright));
+}
+
+.errorMessage {
+    margin: 10px 0 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    color: #fca5a5;
+    background: rgba(127, 29, 29, 0.25);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+/* === 3. גלריה === */
+.gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 10px;
+}
+
+.tile,
+.uploadTile,
+.moreTile {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    outline: none;
+}
+
+.tile {
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: #0f172a;
+}
+
+.tile:hover,
+.tile:focus-visible {
+    transform: translateY(-3px);
+    border-color: var(--gold-soft);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+.tileImage {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.tileSelected {
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 16px rgba(223, 183, 108, 0.5);
+}
+
+.tileSelected .tileImage {
+    filter: brightness(1.05);
+}
+
+/* תמונה שהועלתה עכשיו: נכנסת בנצנוץ זהב */
+.tileNew {
+    animation: newTileShimmer 1.4s ease-out;
+}
+
+@keyframes newTileShimmer {
+    0% { transform: scale(0.85); box-shadow: 0 0 0 rgba(223, 183, 108, 0); }
+    40% { transform: scale(1.05); box-shadow: 0 0 30px rgba(245, 212, 138, 0.8); }
+    100% { transform: scale(1); }
+}
+
+/* קובץ שרשום ב-DB אבל חסר בשרת: לא ניתן לבחירה */
+.tileBroken {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: not-allowed;
+    border-style: dashed;
+    opacity: 0.55;
+}
+
+.tileBroken:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.brokenText {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.selectedKey {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    border-radius: 50%;
+    background: rgba(2, 6, 23, 0.85);
+    border: 1px solid var(--gold);
+}
+
+.tileTags {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    gap: 4px;
+}
+
+.tag {
+    padding: 1px 8px;
+    border-radius: 50px;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.tagNew {
+    color: #020617;
+    background: linear-gradient(135deg, var(--gold), var(--gold-bright));
+}
+
+.tagMine {
+    color: var(--gold);
+    background: rgba(2, 6, 23, 0.85);
+    border: 1px solid var(--gold-soft);
+}
+
+.tileName {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 14px 8px 5px;
+    font-size: 12px;
+    color: #f8fafc;
+    background: linear-gradient(to top, rgba(2, 6, 23, 0.9), transparent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.tile:hover .tileName,
+.tile:focus-visible .tileName,
+.tileSelected .tileName {
+    opacity: 1;
+}
+
+.uploadTile,
+.moreTile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel-bg);
+    color: var(--gold);
+    font-family: inherit;
+}
+
+.uploadTile {
+    border: 2px dashed rgba(223, 183, 108, 0.55);
+    font-size: 30px;
+}
+
+.moreTile {
+    border: 1px dashed rgba(148, 163, 184, 0.4);
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.uploadTile:hover:not(:disabled),
+.moreTile:hover:not(:disabled),
+.uploadTile:focus-visible,
+.moreTile:focus-visible {
+    border-color: var(--gold);
+    box-shadow: 0 0 14px rgba(223, 183, 108, 0.3);
+    transform: translateY(-3px);
+}
+
+.uploadTile:disabled,
+.moreTile:disabled {
+    opacity: 0.5;
+    cursor: progress;
+}
+
+/* === מובייל: הכל בעמודה, והגלריה נגללת לרוחב === */
+@media (max-width: 768px) {
+    /* minmax(0, 1fr) ולא 1fr: עמודת 1fr לא מתכווצת מתחת לתוכן הכי רחב שלה, ושם חדר ארוך
+       (שורה אחת עם "...") היה מרחיב אותה מעבר למסך */
+    .topRow {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* גם בטאבלט ובטלפון: רשת של משבצות שוות (4:3), בלי גלילה הצידה */
+    .gallery {
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tileNew {
+        animation: none;
+    }
+
+    .portal,
+    .tile,
+    .uploadTile,
+    .moreTile {
+        transition: none;
+    }
+
+    .portalActive {
+        transform: none;
+    }
+}

@@ -7,6 +7,7 @@ import RoomCard from '../../components/RoomCard/RoomCard';
 import Modal from '../../components/Modal/Modal'; 
 import { useFetch } from '../../hooks/useFetch'; 
 import styles from './DeveloperDashboard.module.css'; 
+import Icon from '../../components/Icon/Icon';
 
 const DeveloperDashboard = () => {
     const navigate = useNavigate();
@@ -14,7 +15,8 @@ const DeveloperDashboard = () => {
     const { data, loading, error } = useFetch(getMyRooms, token);
     const [myRooms, setMyRooms] = useState([]);
     const [roomToDelete, setRoomToDelete] = useState(null); 
-    const [successMessage, setSuccessMessage] = useState(''); 
+    const [successMessage, setSuccessMessage] = useState('');
+    const [deleteError, setDeleteError] = useState('');
     useEffect(() => {
         if (data && data.rooms) {
             setMyRooms(data.rooms);
@@ -38,13 +40,14 @@ const DeveloperDashboard = () => {
             await deleteRoom(roomToDelete, token);
             setMyRooms(myRooms.filter(room => room.id !== roomToDelete));
             setRoomToDelete(null); // מכבה את מודאל האזהרה
-            setSuccessMessage('האתגר נמחק בהצלחה! 🗑️'); // מדליק את מודאל ההצלחה
-        } catch (err) {
-            alert('שגיאה במחיקת האתגר.');
+            setSuccessMessage('האתגר נמחק בהצלחה!'); // מדליק את מודאל ההצלחה
+        } catch {
+            setRoomToDelete(null);
+            setDeleteError('לא הצלחנו למחוק את האתגר. נסו שוב בעוד רגע.');
         }
     };
 
-    if (loading) return <div className={styles.loading}>טוען את נתוני הדאשבורד... ⏳</div>;
+    if (loading) return <div className={styles.loading}><Icon name="hourglass" /> טוען את נתוני הדאשבורד...</div>;
 
     return (
         <div className={styles.dashboardContainer}>
@@ -57,12 +60,32 @@ const DeveloperDashboard = () => {
                         <p className={styles.headerSubtitle}>כאן תוכל ליצור ולנהל את ההרפתקאות שהשחקנים יחוו.</p>
                     </div>
 
-                    <button
-                        onClick={handleCreateNewRoom}
-                        className={styles.createButton}
-                    >
-                        ➕ צור אתגר חדש
-                    </button>
+                    <div className={styles.headerActions}>
+                        <button
+                            type="button"
+                            onClick={handleCreateNewRoom}
+                            className={styles.createButton}
+                        >
+                            <Icon name="sparkles" /> צור אתגר חדש
+                        </button>
+                        <div className={styles.secondaryActions}>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/developer/users')}
+                                className={styles.secondaryButton}
+                            >
+                                <Icon name="book" /> ניהול משתמשים
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/lobby')}
+                                className={styles.secondaryButton}
+                                title="כניסה לכל החדרים כמו שחקן, בלי נעילת נקודות"
+                            >
+                                <Icon name="castle" /> לובי השחקנים
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 {error && <p className={styles.errorMessage}>{error}</p>}
@@ -71,7 +94,7 @@ const DeveloperDashboard = () => {
 
                 {myRooms.length === 0 ? (
                     <div className={styles.emptyState}>
-                        עדיין לא יצרת אתגרים. לחץ על "צור אתגר חדש" כדי להתחיל את הקסם! ✨
+                        עדיין לא יצרת אתגרים. לחץ על ״צור אתגר חדש״ כדי להתחיל את הקסם! <Icon name="sparkles" />
                     </div>
                 ) : (
                     <div className={styles.roomsGrid}>
@@ -96,8 +119,19 @@ const DeveloperDashboard = () => {
                     confirmText="כן, מחק הכל"
                     confirmType="danger"
                     onConfirm={executeDelete} 
+                    showCancel
                     cancelText="ביטול"
                     onCancel={() => setRoomToDelete(null)} 
+                />
+            )}
+
+            {deleteError && (
+                <Modal
+                    title="שגיאה"
+                    message={deleteError}
+                    confirmText="הבנתי"
+                    confirmType="danger"
+                    onConfirm={() => setDeleteError('')}
                 />
             )}
 
