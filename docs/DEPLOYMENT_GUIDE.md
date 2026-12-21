@@ -123,7 +123,7 @@ npm run db:export
 
 ---
 
-## שלב 5 · השרת ב-Render
+## שלב 5 · השרת ב-Render ✅ בוצע: `https://escape-room-project.onrender.com`
 
 לפני כן: הקוד צריך להיות ב-GitHub (הענף `feature/escape-room-upgrade` כבר נדחף).
 
