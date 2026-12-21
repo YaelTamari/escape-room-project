@@ -11,7 +11,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "migrate:uploads": "node scripts/migrateUploadsToCloud.js",
     "db:export": "node scripts/dbTransfer.js export",
-    "db:import": "node scripts/dbTransfer.js import"
+    "db:import": "node scripts/dbTransfer.js import",
+    "seed:rooms": "node scripts/seedCuratedRooms.js"
   },
   "keywords": [],
   "author": "",

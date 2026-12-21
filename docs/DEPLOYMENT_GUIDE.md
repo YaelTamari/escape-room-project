@@ -25,18 +25,19 @@
 
 ---
 
-## שלב 1 · Cloudinary: חשבון ומפתח (5 דקות)
+## שלב 1 · Cloudinary: חשבון ומפתח (5 דקות) ✅ בוצע
 
 1. נרשמים ב-**cloudinary.com** (Sign up for free). אין צורך בכרטיס אשראי.
 2. בלוח הבקרה (Dashboard / "Programmable Media"), מחפשים את **API Environment variable**. הוא נראה כך:
    `CLOUDINARY_URL=cloudinary://<API_KEY>:<API_SECRET>@<CLOUD_NAME>`
 3. מעתיקים את השורה כולה לקובץ `server/.env` **במחשב שלך** (בשורה חדשה).
+   - ⚠️ בלוח הבקרה ה-API Secret מוצג מוסתר (`****`). צריך ללחוץ על סמל העין או על כפתור ההעתקה, אחרת Cloudinary יחזיר `Invalid Signature`.
 
 > 💡 התוכנית החינמית תומכת בתמונות, וגם בשמע ובווידאו. שמע נשמר אצלם כסוג `video`, וזה תקין.
 
 ---
 
-## שלב 2 · העברת הקבצים הקיימים ל-Cloudinary (במחשב שלך)
+## שלב 2 · העברת הקבצים הקיימים ל-Cloudinary (במחשב שלך) ✅ בוצע (2026-12-21)
 
 ה-MySQL המקומי צריך לרוץ. מתוך התיקייה `server`:
 
@@ -68,7 +69,14 @@ npm run migrate:uploads -- --apply
 
 ---
 
-## שלב 3 · ייצוא ה-DB המקומי
+## שלב 2.5 · חדרים מוכנים (לא חובה) ✅ בוצע
+
+```powershell
+npm run seed:rooms
+```
+מוסיף 6 חדרים מוכנים תחת יעל, ומעלה לגלריה 3 רקעים ומפות מ-`server/seed/curated`. חדר שכבר קיים לא משתנה. `--replace` בונה אותם מחדש.
+
+## שלב 3 · ייצוא ה-DB המקומי ✅ בוצע
 
 עדיין בתיקייה `server`:
 ```powershell
@@ -124,7 +132,7 @@ npm run db:export
 
 | שדה | ערך |
 |---|---|
-| Branch | `feature/escape-room-upgrade` (או `main` אחרי מיזוג) |
+| Branch | `feature/escape-room-upgrade` (לפי ההחלטה: מיזוג ל-`main` אחרי שהאתר נבדק) |
 | Root Directory | `server` |
 | Runtime | Node |
 | Build Command | `npm ci` |
@@ -215,6 +223,7 @@ npm run db:export
 | `server/config/dbOptions.js` | פורט, SSL ותעודת CA לחיבור ל-DB בענן |
 | `server/scripts/migrateUploadsToCloud.js` | העברת הקבצים הקיימים + עדכון ה-DB, כולל ביטול |
 | `server/scripts/dbTransfer.js` | ייצוא / ייבוא של ה-DB כולו, בלי mysqldump |
+| `server/scripts/seedCuratedRooms.js` | 6 החדרים המוכנים, דרך בדיקות השרת של העורך |
 | `client/src/config.js` (`assetUrl`) | מקבל גם כתובות `https://` מלאות, וגם נתיבים יחסיים |
 | `client/vercel.json`, `client/public/_redirects` | רענון של כתובות פנימיות ב-Vercel / Cloudflare |
 

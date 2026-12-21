@@ -19,7 +19,8 @@ const assetUrlOfType = async (assetId, types) => {
  * בודק את מה שהמפתחת שלחה (ביצירה ובעריכה) ומחזיר את השורה שתישמר ב-DB, או { error }.
  * roomId: החדר של האלמנט, כדי לוודא שהשלב שנבחר שייך אליו.
  */
-const buildElementData = async (body, roomId) => {
+// מיוצא גם לסקריפט החדרים המוכנים (scripts/seedCuratedRooms.js), כדי שיעבור בדיוק את אותה בדיקה כמו העורך
+export const buildElementData = async (body, roomId) => {
     const { element_type, asset_id, element_text } = body;
     const button_label = String(body.button_label || '').trim();
 
