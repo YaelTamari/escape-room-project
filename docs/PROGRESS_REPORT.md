@@ -43,7 +43,7 @@
 | ענן 2 | העברת 8 הקבצים ל-Cloudinary בפועל, 6 חדרים מוכנים (47 שלבים) עם `seed:rooms`, 3 רקעים חדשים, ייצוא DB | ✅ | `34e0c5b` |
 | ענן 3 | ייבוא ה-DB ל-TiDB Cloud, השוואה שורה-שורה ובדיקת שאילתות השרת מול הענן | ✅ | `466619e` |
 | ענן 4 | השרת חי ב-Render (`escape-room-project.onrender.com`), מחובר ל-TiDB | ✅ | `715fbec` |
-| ענן 5 | האתר חי ב-Vercel (`escape-room-project-nine.vercel.app`), CORS ו-og:url מחוברים | ✅ | (commit זה) |
+| ענן 5 | האתר חי ב-Vercel (`escape-room-project-nine.vercel.app`), CORS ו-og:url מחוברים | ✅ | `e105263` |
 
 
 ---
