@@ -43,7 +43,23 @@
 | ענן 2 | העברת 8 הקבצים ל-Cloudinary בפועל, 6 חדרים מוכנים (47 שלבים) עם `seed:rooms`, 3 רקעים חדשים, ייצוא DB | ✅ | `34e0c5b` |
 | ענן 3 | ייבוא ה-DB ל-TiDB Cloud, השוואה שורה-שורה ובדיקת שאילתות השרת מול הענן | ✅ | `466619e` |
 | ענן 4 | השרת חי ב-Render (`escape-room-project.onrender.com`), מחובר ל-TiDB | ✅ | `715fbec` |
+| ענן 5 | האתר חי ב-Vercel (`escape-room-project-nine.vercel.app`), CORS ו-og:url מחוברים | ✅ | (commit זה) |
 
+
+---
+
+## סבב ענן 5: האתר ב-Vercel ✅
+
+- **כתובת:** `https://escape-room-project-nine.vercel.app`. הוא מתפרסם מהענף `feature/escape-room-upgrade`.
+- **ניתוב:** `/`, `/lobby`, `/play/86` ו-`/login` מחזירים `index.html` (200), כך ש-`vercel.json` עובד. `favicon.png` נטען.
+- **משתני בנייה:**
+  - בקובץ ה-JS שנבנה מופיעה `escape-room-project.onrender.com`, ואין `localhost:5000`.
+  - `og:url` = כתובת Vercel, כלומר `VITE_SITE_URL` הוגדר.
+- **CORS (שלב 7):** בקשת preflight מכתובת Vercel → `access-control-allow-origin` עם הכתובת המדויקת. מ-`https://evil.example` → בלי הכותרת. `CLIENT_ORIGIN` מוגדר כמו שצריך.
+- **בדפדפן:**
+  - `/lobby` בלי התחברות מעביר ל-`/login`.
+  - התחברות עם משתמש שלא קיים, מתוך האתר עצמו, החזירה 401 "הפרטים שהוזנו שגויים". זה בדיוק ה-401 היחיד בקונסול.
+- **עוד לא נבדק:** כניסה אמיתית, משחק, העלאה, והישרדות אחרי Restart. זה שלב 8, והמשתמשת עושה אותו עם החשבון שלה.
 
 ---
 

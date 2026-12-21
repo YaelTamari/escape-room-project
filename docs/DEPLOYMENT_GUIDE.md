@@ -164,7 +164,7 @@ npm run db:export
 
 ---
 
-## שלב 6 · האתר ב-Vercel
+## שלב 6 · האתר ב-Vercel ✅ בוצע: `https://escape-room-project-nine.vercel.app`
 
 1. נרשמים ב-**vercel.com** עם GitHub. אחר כך **Add New → Project** ובוחרים את הריפו.
 2. ההגדרות:
@@ -187,7 +187,7 @@ npm run db:export
 
 ---
 
-## שלב 7 · חיבור הקצוות
+## שלב 7 · חיבור הקצוות ✅ בוצע (נבדק: CORS מאשר רק את Vercel, og:url מצביע ל-Vercel)
 
 1. **ב-Render**, `CLIENT_ORIGIN` = כתובת האתר ב-Vercel (למשל `https://escape-room.vercel.app`, בלי `/` בסוף). אחר כך Save, והשרת יעלה מחדש.
 2. **ב-Vercel**, מוודאים ש-`VITE_SITE_URL` היא הכתובת הסופית, ואז **Deployments → Redeploy** (משתני `VITE_` נכנסים רק בבנייה).
@@ -203,7 +203,7 @@ npm run db:export
 - [ ] חדר עם פנס על תמונה שהעלית.
 - [ ] מוזיקת רקע ושעון החול עם `מתח1.mp3`.
 - [ ] בדשבורד: להעלות תמונה חדשה ולהקליט הקלטה. אחר כך ב-Render **Manual Deploy → Restart**, לחזור לחדר ולוודא שהן עדיין שם.
-- [ ] רענון של `/lobby`: אין 404.
+- [x] רענון של `/lobby`: אין 404. (נבדק: `/lobby`, `/play/86` ו-`/login` מחזירים 200)
 - [ ] שיתוף בוואטסאפ: מופיעה תמונה מקדימה.
 
 ---
