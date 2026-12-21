@@ -13,13 +13,16 @@
 | (שורש) `1.jpg`–`33.jpg`, `מנעול.png` | דפי האיורים של המפה, ומנעול התקריב | `server/public/assets/maps`, `map-icons` |
 | `ui-icons/` | אייקוני הממשק | `server/public/assets/ui-icons/<name>.png` |
 | `props/` | חפצי התפאורה לחדר הפנס | `server/public/assets/props/<name>.png` |
-| `backgrounds/` | רקעים | `server/public/assets/backgrounds/` |
+| `backgrounds/` | רקעים | `server/public/assets/backgrounds/`, וגם `server/seed/curated/` (רקעים ומפות לחדרים המוכנים, עולים לגלריה עם `npm run seed:rooms`) |
 | `unused/` | תמונות שהגיעו ועדיין לא בשימוש | — |
 
 ## השמות המקוריים (מאיפה הגיע כל קובץ)
 
 | קובץ כאן | השם המקורי | שימוש |
 |---|---|---|
+| `backgrounds/יער-בלילה.jpg` | `unused/1061512574683839632.jpg` | רקע לחדר "מערת המסתור בהרי יהודה" (`seed/curated/night-forest.webp`) |
+| `backgrounds/מפת-ספנים.jpg` | `unused/44.jpg` | רקע לחדר "יומן סוחר התבלינים" (`seed/curated/sailors-map.webp`) |
+| `backgrounds/מפת-עולם-מצהיבה.jpg` | `unused/Aged Treasure Map Background Template _ TheCandie_com.jpg` | רקע למפה ולפנס באותו חדר (`seed/curated/aged-world-map.webp`) |
 | `ui-icons/מגילה-גיליון.jpg` | `801922277453603640.jpg` | מגילה (חיתוך מדף של כמה איורים) |
 | `ui-icons/פנס-תלוי.jpg` | `940759809685940326.jpg` | פנס: מחליף את `פנס.png`, שהיה עם סימן מים |
 | `ui-icons/שעון-חול.jpg` | `שעון חול.jpg` | שעון חול |

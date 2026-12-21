@@ -2045,6 +2045,21 @@ return encodeURI(`${SERVER_URL}${normalized}`);                                 
 - **ב-Cloudflare Pages:** הקובץ `_redirects` עם `/* /index.html 200`.
 - הקוד `200` (ולא 301) אומר "תגיש את index.html בלי לשנות את הכתובת". אז React Router קורא את הכתובת ומציג את העמוד הנכון.
 
+### 44.8 סקריפט Seed שמשתמש בבדיקות של השרת
+- **Seed** = הכנסת נתונים מוכנים ל-DB.
+- **הטעות הנפוצה:** לכתוב `INSERT` ישירות. ככה אפשר להכניס בטעות נתונים שהעורך עצמו לא היה מאפשר (קוד באורך לא נכון, סמל שלא קיים...).
+- **אצלנו:** הסקריפט קורא לאותן פונקציות שהשרת מריץ על בקשה מהדפדפן.
+```js
+// מריץ middleware של Express בלי שרת: req ו-res "מדומים"
+const runMiddleware = (middleware, body) => new Promise((resolve) => {
+    const req = { body: { ...body }, params: {} };
+    const res = { status: () => res, json: (p) => resolve({ error: p.message }) };
+    middleware(req, res, () => resolve({ body: req.body }));     // next() = עבר את הבדיקה
+});
+const built = await buildElementData(element, roomId);           // אותה פונקציה של העורך
+```
+- **בדיקה מקצה לקצה:** אחרי היצירה, חשבון בדיקה "שיחק" את כל החדרים דרך ה-API האמיתי. כך נבדק לא רק שהנתונים תקינים, אלא שהחידות פתירות.
+
 ---
 
 ## 45. מילון מונחים
@@ -2204,3 +2219,5 @@ return encodeURI(`${SERVER_URL}${normalized}`);                                 
 | **CHECKSUM TABLE** | "טביעת אצבע" של תוכן טבלה. השוואה בין שתיים מוכיחה שהן זהות |
 | **TLS / SSL** | הצפנת החיבור בין השרת ל-DB, ואימות שהצד השני אמיתי |
 | **Rewrite** | הגשת קובץ אחר (index.html) בלי לשנות את הכתובת שבדפדפן |
+| **Seed script** | סקריפט שממלא את ה-DB בנתונים מוכנים (כאן: 6 חדרים) |
+| **Mock req/res** | אובייקטים "מדומים" שמאפשרים להריץ middleware של Express בלי שרת |
