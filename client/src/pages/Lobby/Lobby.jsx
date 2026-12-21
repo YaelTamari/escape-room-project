@@ -1,86 +1,123 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AuthContext } from '../../context/AuthContext';
+import { AuthContext } from '../../context/auth';
 import { getAllRooms } from '../../api/roomApi';
+import { getGameProgress, getLeaderboard } from '../../api/gameApi';
 
-// הכלים הגנריים שלנו!
 import Navbar from '../../components/Navbar/Navbar';
-import Modal from '../../components/Modal/Modal';
-import { useFetch } from '../../hooks/useFetch';
+import LobbyRoomCard from '../../components/LobbyRoomCard/LobbyRoomCard';
+import LeaderboardModal from '../../components/Leaderboard/LeaderboardModal';
+import CertificateModal from '../../components/Certificate/CertificateModal';
+import { starsFor } from '../../utils/stars';
+import audioEngine from '../../services/audioEngine';
+import { assetUrl } from '../../config';
 import styles from './Lobby.module.css'; // ייבוא ה-CSS המופרד
+import Icon from '../../components/Icon/Icon';
+
+const DEFAULT_ROOM_IMAGE = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop';
 
 const Lobby = () => {
-    const { user } = useContext(AuthContext);
+    const { user, updatePoints } = useContext(AuthContext);
     const navigate = useNavigate();
     const token = localStorage.getItem('token');
     const playerPoints = user?.points || 0;
-    const { data, loading, error } = useFetch(getAllRooms, token);
-    const [lockedMessage, setLockedMessage] = useState('');
+    // מנהלים נכנסים לכל החדרים לבדיקה, בלי נעילת נקודות
+    const isDeveloper = user?.role === 'developer';
+
     const [rooms, setRooms] = useState([]);
-   
-    // כשמגיעים הנתונים מהשרת (דרך ההוק), שומרים אותם
-    useEffect(() => {
-        if (data && data.success) {
-            setRooms(data.rooms);
-        }
-    }, [data]);
+    const [progressById, setProgressById] = useState({});
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [leaderboard, setLeaderboard] = useState(null);   // שלב 11: היכל התהילה
+    const [showLeaderboard, setShowLeaderboard] = useState(false);
+    const [showCertificate, setShowCertificate] = useState(false);
 
     useEffect(() => {
         if (!token) navigate('/login');
     }, [token, navigate]);
 
-    const handleRoomClick = (room) => {
-        if (playerPoints >= room.min_points_required) {
-            navigate(`/play/${room.id}`);
-        } else {
-            setLockedMessage(`החדר נעול! עליך לצבור עוד ${room.min_points_required - playerPoints} נקודות כדי להיכנס.`);
-        }
+    // שלב 10: פרטי החדרים + ההתקדמות של השחקן (נעילות, שלבים, שיאים) מהשרת.
+    // הלובי לא מחשב נעילות בעצמו: השרת הוא מקור האמת
+    useEffect(() => {
+        if (!token) return;
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const [roomsRes, progressRes, leadersRes] = await Promise.all([
+                    getAllRooms(),
+                    getGameProgress(),
+                    getLeaderboard().catch(() => null)   // טבלת המובילים לא חוסמת את הלובי אם נכשלה
+                ]);
+                if (cancelled) return;
+                setLeaderboard(leadersRes?.success ? leadersRes : null);
+                setRooms(roomsRes?.rooms || []);
+                const map = {};
+                (progressRes?.rooms || []).forEach(p => { map[p.roomId] = p; });
+                setProgressById(map);
+                // מסנכרנים את הנקודות ב-Navbar עם הנקודות בשרת
+                if (typeof progressRes?.points === 'number') {
+                    const stored = JSON.parse(localStorage.getItem('user') || '{}').points || 0;
+                    if (progressRes.points !== stored) updatePoints(progressRes.points - stored);
+                }
+            } catch (err) {
+                if (!cancelled) setError(err?.message || 'לא הצלחנו לטעון את החדרים. נסו שוב בעוד רגע.');
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
+        load();
+        return () => { cancelled = true; };
+        // updatePoints משתנה בכל רינדור של ה-Context, ואין צורך לטעון מחדש בגללו
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [token]);
+
+    const enterRoom = (roomId, stage) => {
+        navigate(stage ? `/play/${roomId}?stage=${stage}` : `/play/${roomId}`);
     };
 
-    const downloadCertificate = () => {
-        if (!user) return; // הגנה למקרה שהנתונים עוד לא נטענו
-
-        // 1. מכינים את הטקסט החגיגי בתוך הקובץ
-        const textContent = `
-👑 תעודת הצלחה רשמית - ממלכת האתגרים 👑
-=========================================
-
-כל הכבוד לגיבור/ה: ${user.username}
-
-הוכחת תושייה, חשיבה חדה ועמדת בגבורה באתגרים!
-סך הנקודות שצברת בממלכה: ${user.points} יהלומים 💎
-
-המשך כך, עתיד גדול עוד לפניך! 🚀
-=========================================
-    `;
-
-        // 2. הופכים את הטקסט לקובץ וירטואלי (Blob)
-        const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
-        const fileUrl = URL.createObjectURL(blob);
-
-        // 3. יצירת קישור זמני והורדה אוטומטית
-        const downloadLink = document.createElement('a');
-        downloadLink.href = fileUrl;
-        downloadLink.download = `תעודת_הצלחה_${user.username}.txt`;
-
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
-
-        // 4. ניקוי זיכרון הדפדפן
-        URL.revokeObjectURL(fileUrl);
+    // לחיצה על חדר נעול: המדליון רועד (בכרטיס) וצליל עמום. הלחיצה עצמה משחררת את השמע בדפדפן
+    const handleLockedClick = () => {
+        audioEngine.unlock();
+        audioEngine.playSfx('wrong');
     };
+
+    // חדר בלי שאלות: מוסתר משחקנים, ומוצג למנהלות עם תגית "בבנייה" (החלטה בשלב 10)
+    const visibleRooms = rooms.filter(room => {
+        const total = progressById[room.id]?.totalStages ?? 0;
+        return total > 0 || isDeveloper;
+    });
+
+    // תעודת הניצחון: נבנית מהחדרים שהשחקן פיצח (מהשרת), ומוצגת רק אחרי חדר אחד לפחות
+    const completedRooms = rooms
+        .filter(room => progressById[room.id]?.roomCompleted)
+        .map(room => {
+            const p = progressById[room.id];
+            return { id: room.id, title: room.title, stars: starsFor(p.bestTotal, p.maxTotal) };
+        });
+    const totalStars = completedRooms.reduce((sum, r) => sum + r.stars, 0);
+
+    // "המשך מאיפה שעצרת": חדר שהתחילו ועוד לא סיימו (ולא נעול). אם יש כמה - זה שהכי קרוב לסיום.
+    // לשרת אין חותמת "שוחק לאחרונה", ולכן אחוז ההתקדמות הוא הקריטריון.
+    const resumeRoom = isDeveloper ? null : rooms
+        .map(room => ({ room, p: progressById[room.id] }))
+        .filter(({ p }) => p && p.completedStages > 0 && !p.roomCompleted && !p.locked)
+        .sort((a, b) => b.p.completedStages / b.p.totalStages - a.p.completedStages / a.p.totalStages)[0] || null;
 
     if (loading) {
         return (
             <div className={styles.loading}>
-                טוען את נתוני החדרים מהשרת... ⏳
+                <Icon name="hourglass" /> טוען את נתוני החדרים מהשרת...
             </div>
         );
     }
 
     return (
         <div className={styles.lobbyContainer}>
+            {/* רקע כחול-שחור עמוק עם נצנוצים עדינים (שכבות CSS בלבד, מאחורי הכרטיסים) */}
+            <div className={styles.nightSky} aria-hidden="true">
+                <span className={styles.stars} />
+                <span className={styles.starsFar} />
+            </div>
 
             {/* 3. סרגל הניווט הגנרי - העברנו לו Props של שחקן כדי שיציג את הניקוד */}
             <Navbar points={playerPoints} showProfile={true} />
@@ -91,8 +128,33 @@ const Lobby = () => {
                 <p className={styles.subtitle}>
                     פתור חידות מסובכות, אסוף יהלומים ופתח חדרים סודיים ברחבי המשחק.
                 </p>
-                <button onClick={downloadCertificate} className={styles.certificateButton}>
-                    📄 הורד תעודת הצלחה
+                {resumeRoom && (
+                    <button type="button" className={styles.resumeButton}
+                        onClick={() => enterRoom(resumeRoom.room.id, resumeRoom.p.currentStage)}>
+                        <Icon name="hourglass" />
+                        <span>המשך מאיפה שעצרת</span>
+                        <span className={styles.resumeDetail}>{resumeRoom.room.title} · שלב {resumeRoom.p.currentStage}</span>
+                    </button>
+                )}
+
+                {/* תעודת הצלחה רלוונטית לשחקנים בלבד. מנהלים מקבלים הסבר על מצב הבדיקה */}
+                {isDeveloper ? (
+                    <p className={styles.developerNotice}><Icon name="castle" /> מצב בדיקת מנהלים: כל החדרים פתוחים עבורך</p>
+                ) : completedRooms.length > 0 && (
+                    <button type="button" onClick={() => setShowCertificate(true)} className={styles.certificateButton} aria-haspopup="dialog">
+                        <Icon name="scroll" /> הורד תעודת הצלחה
+                    </button>
+                )}
+
+                {/* היכל התהילה נפתח כחלון קופץ במרכז המסך */}
+                <button
+                    type="button"
+                    className={styles.hallLink}
+                    onClick={() => setShowLeaderboard(true)}
+                    disabled={!leaderboard}
+                    aria-haspopup="dialog"
+                >
+                    <Icon name="trophy" /> היכל התהילה
                 </button>
 
                 {error && <p className={styles.errorMessage}>{error}</p>}
@@ -100,75 +162,40 @@ const Lobby = () => {
 
             {/* רשת החדרים */}
             <div className={styles.roomsGrid}>
-                {rooms.map((room) => {
-                    const isLocked = playerPoints < room.min_points_required;
-
-                    // const defaultImage = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop";
-                    // const imageUrl = room.cover_image_url ? `http://localhost:5000/${room.image_url}` : defaultImage;
-
-                    const defaultImage = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop";
-
-                    // תיקון: משתמשים ב-cover_image_url, מורידים את הסלאש המיותר, ועוטפים ב-encodeURI בשביל העברית!
-                    const imageUrl = room.cover_image_url
-                        ? encodeURI(`http://localhost:5000${room.cover_image_url}`)
-                        : defaultImage;
-
-                    return (
-                        <div
-                            key={room.id}
-                            onClick={() => handleRoomClick(room)}
-                            className={`${styles.roomCard} ${isLocked ? styles.cardLocked : styles.cardUnlocked}`}
-                        >
-                            {/* אזור התמונה */}
-                            <div className={styles.imageArea}>
-                                <img src={imageUrl} alt={room.title} className={styles.roomImage} />
-
-                                {/* מנעול או יהלום על התמונה */}
-                                <div
-                                    className={styles.badge}
-                                    style={{ border: `1px solid ${isLocked ? '#475569' : '#fbbf24'}` }}
-                                >
-                                    {isLocked ? '🔒' : '💎'}
-                                </div>
-                            </div>
-
-                            {/* אזור הפרטים התחתון */}
-                            <div className={styles.detailsArea}>
-                                <h3 className={`${styles.roomTitle} ${isLocked ? styles.titleLocked : styles.titleUnlocked}`}>
-                                    {room.title}
-                                </h3>
-                                <p className={styles.roomTimer}>
-                                    ⏱️ זמן מוקצב לפתרון: <b>{Math.floor(room.timer_seconds / 60)} דקות</b>
-                                </p>
-
-                                <div className={`${styles.footerRow} ${isLocked ? styles.footerLocked : styles.footerUnlocked}`}>
-                                    <span className={styles.difficulty}>
-                                        רמה: <span className={styles.difficultyValue}>{room.difficulty_level}</span>
-                                    </span>
-                                    <span className={`${styles.pointsStatus} ${isLocked ? styles.pointsLocked : styles.pointsUnlocked}`}>
-                                        {room.min_points_required === 0 ? 'פתוח לכולם' : `דרוש: ${room.min_points_required} נק'`}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })}
+                {visibleRooms.map((room) => (
+                    <LobbyRoomCard
+                        key={room.id}
+                        room={room}
+                        progress={progressById[room.id]}
+                        imageUrl={room.cover_image_url ? assetUrl(room.cover_image_url) : DEFAULT_ROOM_IMAGE}
+                        underConstruction={(progressById[room.id]?.totalStages ?? 0) === 0}
+                        onEnter={enterRoom}
+                        onLocked={handleLockedClick}
+                    />
+                ))}
             </div>
 
-
-
-            {/* 4. מודאל ההתראה שמחליף את ה-alert של חדר נעול */}
-            {lockedMessage && (
-                <Modal
-                    title="החדר נעול 🔒"
-                    titleColor="#f87171"
-                    message={lockedMessage}
-                    confirmText="הבנתי"
-                    confirmType="primary"
-                    onConfirm={() => setLockedMessage('')}
+            {/* שלב 11: טבלת המובילים בחלון קופץ. מנהלות לא מופיעות בה */}
+            {showLeaderboard && leaderboard && (
+                <LeaderboardModal
+                    onClose={() => setShowLeaderboard(false)}
+                    leaders={leaderboard.leaders}
+                    me={leaderboard.me}
+                    meName={user?.username}
+                    hiddenAsDeveloper={leaderboard.hiddenAsDeveloper}
                 />
             )}
 
+            {/* תעודת ניצחון להדפסה / שמירה כ-PDF */}
+            {showCertificate && (
+                <CertificateModal
+                    name={user?.full_name || user?.username}
+                    rooms={completedRooms}
+                    totalStars={totalStars}
+                    points={playerPoints}
+                    onClose={() => setShowCertificate(false)}
+                />
+            )}
         </div>
     );
 };

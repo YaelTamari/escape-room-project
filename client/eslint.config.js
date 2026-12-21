@@ -29,6 +29,10 @@ export default [
       ...react.configs['jsx-runtime'].rules,
       ...reactHooks.configs.recommended.rules,
       'react/jsx-no-target-blank': 'off',
+      // הפרויקט לא משתמש ב-PropTypes (ולא ב-TypeScript), אז הכלל רק מייצר רעש
+      'react/prop-types': 'off',
+      // עם ה-JSX runtime החדש אין צורך ב-import React, אבל הוא לא מזיק. לא נספר כ"לא בשימוש"
+      'no-unused-vars': ['error', { varsIgnorePattern: '^React$' }],
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },

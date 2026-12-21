@@ -1,0 +1,90 @@
+/* ImageGalleryPicker.module.css — גלריית תמונות ממוזערות עם משבצת העלאה (בסגנון שער הרקעים) */
+
+.picker { display: flex; flex-direction: column; gap: 8px; }
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    grid-auto-rows: 1fr;                /* כל המשבצות באותו גובה, גם משבצת ההעלאה */
+    gap: 10px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding: 4px;
+}
+
+.tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid rgba(223, 183, 108, 0.22);
+    background: rgba(15, 23, 42, 0.7);
+    color: #e2e8f0;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.tile:hover,
+.tile:focus-visible {
+    border-color: rgba(243, 217, 154, 0.8);
+    transform: translateY(-2px);
+    outline: none;
+}
+
+.thumb {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #0b1222;
+}
+
+.name {
+    font-size: 11.5px;
+    color: #94a3b8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+}
+
+/* נבחרה: מסגרת זהב כפולה וזוהר */
+.selected {
+    border-color: #f3d99a;
+    box-shadow: 0 0 0 2px rgba(243, 217, 154, 0.5), 0 0 16px rgba(255, 205, 110, 0.35);
+}
+
+.selected .name { color: #f3d99a; }
+
+/* משבצת ההעלאה: קשת מקווקוות בזהב, כמו "השער" של הרקעים */
+.uploadTile {
+    align-items: center;
+    justify-content: center;
+    min-height: 0;                      /* הגובה נקבע מהשורה ברשת (1fr), כמו שאר המשבצות */
+    border: 1.5px dashed rgba(223, 183, 108, 0.6);
+    background: radial-gradient(circle at 50% 30%, rgba(223, 183, 108, 0.12), rgba(15, 23, 42, 0.8) 70%);
+    text-align: center;
+}
+
+.dragging {
+    border-color: #f3d99a;
+    box-shadow: 0 0 22px rgba(255, 205, 110, 0.5);
+}
+
+.uploadText { color: #f3d99a; font-size: 13px; font-weight: 700; }
+.uploadHint { color: #94a3b8; font-size: 11px; }
+
+.tile:disabled { cursor: progress; opacity: 0.8; transform: none; }
+
+.hidden { display: none; }
+.note { margin: 0; color: #94a3b8; font-size: 13px; }
+.error { margin: 0; color: #fca5a5; font-size: 13px; }
+
+@media (max-width: 520px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); max-height: 260px; }
+}

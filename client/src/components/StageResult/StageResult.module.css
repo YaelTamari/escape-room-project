@@ -1,0 +1,207 @@
+/* StageResult.module.css — חלונית סוף שלב: הצלחה (זהב) או כישלון (אפור-ענבר) */
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(2, 6, 23, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: fadeIn 0.3s ease-out;
+    direction: rtl;
+}
+
+.box {
+    width: min(460px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 32px 28px 26px;
+    border-radius: 22px;
+    text-align: center;
+    font-family: 'Frank Ruhl Libre', serif;
+    color: #e2e8f0;
+    background: linear-gradient(160deg, rgba(15, 23, 42, 0.97), rgba(2, 6, 23, 0.98));
+    animation: rise 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.success {
+    border: 1px solid rgba(223, 183, 108, 0.55);
+    box-shadow: 0 0 60px rgba(223, 183, 108, 0.18), 0 25px 50px rgba(0, 0, 0, 0.7);
+}
+
+.failure {
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    box-shadow: 0 0 60px rgba(127, 29, 29, 0.35), 0 25px 50px rgba(0, 0, 0, 0.7);
+}
+
+.lock { margin: 0 auto 6px; }
+
+.sandIcon {
+    font-size: 58px;
+    line-height: 1;
+    margin-bottom: 8px;
+    filter: grayscale(0.5) drop-shadow(0 0 14px rgba(239, 68, 68, 0.45));
+    animation: sandTip 1.6s ease-in-out;
+}
+
+.title {
+    margin: 0 0 10px;
+    font-size: 30px;
+    color: #dfb76c;
+    text-shadow: 0 0 15px rgba(30, 58, 138, 1);
+}
+
+.failure .title { color: #fca5a5; }
+
+.text { margin: 0 0 6px; font-size: 18px; line-height: 1.6; }
+
+.keepBest { margin: 0 0 4px; color: #dfb76c; font-size: 16px; }
+
+/* הודעת ההצלחה של המנהלת: חלק מהסיפור */
+.story {
+    margin: 0 0 16px;
+    font-size: 17px;
+    line-height: 1.6;
+    font-style: italic;
+    color: #cbd5e1;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* === טבלת הניקוד === */
+.scoreTable {
+    margin: 0 auto 14px;
+    padding: 12px 16px;
+    max-width: 300px;
+    border-radius: 14px;
+    background: rgba(223, 183, 108, 0.06);
+    border: 1px solid rgba(223, 183, 108, 0.2);
+}
+
+.row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 4px 0;
+    font-size: 17px;
+    opacity: 0;
+    animation: rowIn 0.35s ease-out forwards;
+}
+
+.row dt { color: #cbd5e1; }
+/* מספרים עם סימן (−2, +1, 5 / 10) נכתבים משמאל לימין. בלי זה, בדף RTL הסימן קופץ לצד השני ("2−") */
+.row dd {
+    margin: 0;
+    font-weight: 700;
+    color: #e2e8f0;
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+/* השורות מופיעות אחת אחרי השנייה */
+.row:nth-child(1) { animation-delay: 0.5s; }
+.row:nth-child(2) { animation-delay: 0.7s; }
+.row:nth-child(3) { animation-delay: 0.9s; }
+.row:nth-child(4) { animation-delay: 1.1s; }
+.row:nth-child(5) { animation-delay: 1.3s; }
+
+.row .minus { color: #fca5a5; }
+.row .plus { color: #86efac; }
+
+.total {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(223, 183, 108, 0.3);
+    font-size: 20px;
+}
+
+.total dd { color: #dfb76c; font-size: 22px; }
+
+.record { margin: 0 0 18px; font-size: 16px; color: #94a3b8; }
+
+.recordUp {
+    color: #fde68a;
+    text-shadow: 0 0 12px rgba(223, 183, 108, 0.5);
+}
+
+/* === כפתורים === */
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.primary,
+.secondary,
+.ghost {
+    width: 100%;
+    padding: 13px 18px;
+    border-radius: 50px;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.primary {
+    color: #1a1206;
+    border: 1px solid #dfb76c;
+    background: linear-gradient(135deg, #f8e2a6, #c79a45);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 16px rgba(223, 183, 108, 0.35);
+}
+
+.secondary {
+    color: #dfb76c;
+    border: 1px solid rgba(223, 183, 108, 0.5);
+    background: linear-gradient(135deg, rgba(2, 6, 23, 0.8), rgba(30, 58, 138, 0.5));
+}
+
+.ghost {
+    color: #94a3b8;
+    border: 1px solid #334155;
+    background: transparent;
+    font-size: 16px;
+    font-weight: 400;
+}
+
+.primary:hover,
+.secondary:hover,
+.ghost:hover { transform: translateY(-2px); }
+
+.ghost:hover { color: #dfb76c; border-color: #dfb76c; }
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.ghost:focus-visible {
+    outline: 2px solid #dfb76c;
+    outline-offset: 3px;
+}
+
+@keyframes fadeIn { from { opacity: 0; } }
+
+@keyframes rise {
+    from { opacity: 0; transform: translateY(18px) scale(0.96); }
+}
+
+@keyframes rowIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes sandTip {
+    0% { transform: rotate(0); }
+    40% { transform: rotate(180deg); }
+    100% { transform: rotate(180deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .overlay, .box, .sandIcon { animation: none; }
+    .row { animation: none; opacity: 1; }
+}

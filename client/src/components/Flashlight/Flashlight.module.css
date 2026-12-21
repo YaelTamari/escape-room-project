@@ -1,0 +1,607 @@
+/* Flashlight.module.css — פנס / אור UV (12ז): במה, רמזים זוהרים, חושך ואלומה */
+
+/* רדיוס האלומה "נדלק" בהבהוב: משתנה CSS רשום (@property), כדי שאפשר יהיה להנפיש אותו */
+@property --beam-scale {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+}
+
+/* === החלון === */
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 14px;
+    direction: rtl;
+    background: rgba(1, 3, 10, 0.88);
+    backdrop-filter: blur(5px);
+    animation: fadeIn 0.3s ease both;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.dialog {
+    position: relative;
+    width: min(860px, 100%, calc((100vh - 170px) * 4 / 3));
+    max-height: 100%;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+}
+
+.close {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(223, 183, 108, 0.6);
+    background: rgba(15, 23, 42, 0.8);
+    color: #f3d99a;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.close:hover,
+.close:focus-visible { background: #dfb76c; color: #1a1205; outline: none; }
+
+.title {
+    margin: 0 44px;
+    font-family: 'Bona Nova', 'Frank Ruhl Libre', serif;
+    font-size: clamp(20px, 3.4vw, 28px);
+    color: #f3d99a;
+}
+
+.subtitle {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.counter {
+    margin: 2px 0 0;
+    font-family: 'Suez One', 'Frank Ruhl Libre', serif;
+    color: #dfb76c;
+    font-size: 16px;
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* === הבמה: יחס 4:3, ומיקום באחוזים === */
+.stage {
+    --lx: 50%;
+    --ly: 50%;
+    --beam-r: 120px;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    container-type: inline-size;
+    overflow: hidden;
+    border-radius: 6px;
+    user-select: none;
+}
+
+.surfacePhoto {
+    position: absolute;
+    inset: 0;
+    background-image: var(--surface-photo);
+    background-size: cover;
+    background-position: center;
+}
+
+/* מגילה: הקלף החרוך עוטף את הבמה (ParchmentSurface), עם מעט שוליים */
+.scrollSurface { padding: 14px; }
+
+/* === רמזים === */
+.clue {
+    z-index: 2;
+    rotate: var(--clue-rot, 0deg);
+    pointer-events: none;
+}
+
+.clueText { aspect-ratio: auto; width: max-content; max-width: 60%; }
+
+.clueWords {
+    display: block;
+    font-family: 'Suez One', 'Frank Ruhl Libre', serif;
+    font-size: var(--clue-font, 4cqi);
+    line-height: 1.1;
+    white-space: nowrap;
+    unicode-bidi: plaintext;
+}
+
+/* UV: דיו פלואורסצנטי, ירוק-תכלת זוהר כמו סימון בטוש בלתי נראה */
+.clue_uv .clueWords {
+    color: #b6ffe9;
+    text-shadow: 0 0 4px #5cffc8, 0 0 12px #2de2a6, 0 0 26px rgba(45, 226, 166, 0.7);
+}
+
+.clue_uv.clueIcon img {
+    filter: drop-shadow(0 0 4px #5cffc8) drop-shadow(0 0 12px rgba(45, 226, 166, 0.8)) saturate(0.4) brightness(1.4) hue-rotate(110deg);
+}
+
+/* פנס חם: כתב זהב-ענבר שנדלק באור, כמו דיו מתכתי */
+.clue_warm .clueWords {
+    color: #ffe3a3;
+    text-shadow: 0 0 3px #ffcf6b, 0 0 10px #ffb02e, 0 0 22px rgba(255, 160, 40, 0.6);
+}
+
+.clue_warm.clueIcon img {
+    filter: drop-shadow(0 0 4px #ffcf6b) drop-shadow(0 0 12px rgba(255, 170, 50, 0.75));
+}
+
+/* רמז שכבר נמצא: פעימה קצרה של זוהר חזק כשהוא נדלק לראשונה */
+.clueFound { animation: clueIgnite 0.6s ease-out; }
+
+@keyframes clueIgnite {
+    0% { scale: 0.85; filter: brightness(2.2); }
+    100% { scale: 1; filter: brightness(1); }
+}
+
+/* === חושך ואלומה (רק בחלון של השחקן) === */
+.playStage {
+    cursor: none;
+    touch-action: none;               /* גרירה באצבע מזיזה את האור ולא גוללת */
+    outline: none;
+    animation: switchOn 0.9s steps(1, end) both;
+}
+
+.playStage:focus-visible { box-shadow: 0 0 0 2px #dfb76c; }
+
+/* הדלקת הפנס: האלומה מהבהבת פעמיים ואז נדלקת */
+@keyframes switchOn {
+    0% { --beam-scale: 0; }
+    20% { --beam-scale: 0.7; }
+    32% { --beam-scale: 0.1; }
+    48% { --beam-scale: 0.85; }
+    58% { --beam-scale: 0.3; }
+    70% { --beam-scale: 1; }
+    100% { --beam-scale: 1; }
+}
+
+/* הרמזים נראים רק בתוך עיגול האלומה */
+.clueLayer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;            /* הלחיצות עוברות לחפצים הזזים שמתחת */
+    -webkit-mask-image: radial-gradient(circle calc(var(--beam-r) * var(--beam-scale)) at var(--lx) var(--ly), #000 45%, transparent 100%);
+    mask-image: radial-gradient(circle calc(var(--beam-r) * var(--beam-scale)) at var(--lx) var(--ly), #000 45%, transparent 100%);
+}
+
+/* החושך: שכבה כמעט שחורה עם חור רך במקום האלומה */
+.darkness {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    background: rgba(2, 2, 8, 0.96);
+    -webkit-mask-image: radial-gradient(circle calc(var(--beam-r) * var(--beam-scale)) at var(--lx) var(--ly), transparent 0, transparent 40%, #000 100%);
+    mask-image: radial-gradient(circle calc(var(--beam-r) * var(--beam-scale)) at var(--lx) var(--ly), transparent 0, transparent 40%, #000 100%);
+}
+
+/* גוון האור בתוך האלומה */
+.beamTint {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    pointer-events: none;
+    mix-blend-mode: screen;
+}
+
+.light_warm .beamTint {
+    background: radial-gradient(circle calc(var(--beam-r) * var(--beam-scale)) at var(--lx) var(--ly), rgba(255, 214, 140, 0.28), rgba(255, 190, 90, 0.08) 60%, transparent 100%);
+}
+
+/* UV: המשטח מקבל גוון סגול-כחלחל, והרמזים הפלואורסצנטיים בולטים מעליו */
+.light_uv .beamTint {
+    background: radial-gradient(circle calc(var(--beam-r) * var(--beam-scale)) at var(--lx) var(--ly), rgba(130, 70, 255, 0.42), rgba(90, 40, 200, 0.18) 60%, transparent 100%);
+}
+
+.light_uv .surfacePhoto { filter: saturate(0.55) brightness(0.8); }
+
+@media (prefers-reduced-motion: reduce) {
+    .overlay, .playStage, .clueFound, .stampFound { animation: none; }
+    .propMovable { transition-duration: 0.01s; }
+}
+
+/* =====================================================================
+   העורך (FlashlightEditor)
+   ===================================================================== */
+.editorLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+    margin-top: 16px;
+}
+
+.editorBoard { position: sticky; top: 0; }
+
+.editStage { touch-action: none; }
+
+/* בעורך הרמזים תמיד גלויים (בלי חושך), כדי שיהיה אפשר למקם אותם */
+.editStage .clue {
+    pointer-events: auto;
+    cursor: grab;
+}
+
+.editStage .clue:active { cursor: grabbing; }
+
+.clueSelected { outline: 2px dashed #f3d79a; outline-offset: 4px; }
+
+/* בעורך: שכבה כהה ושקופה למחצה, כדי לראות איך הזוהר ייראה בחושך */
+.editShade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: rgba(2, 2, 8, 0.55);
+    pointer-events: none;
+}
+
+.surfaceOptions {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+}
+
+.surfaceCard {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid rgba(223, 183, 108, 0.25);
+    background: rgba(15, 23, 42, 0.6);
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.surfaceCard img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.surfaceActive { border-color: #f3d79a; color: #f3d79a; box-shadow: 0 0 0 1px #f3d79a; }
+
+.uploadCard {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    border: 1px dashed rgba(223, 183, 108, 0.5);
+    color: #f3d79a;
+}
+
+.hiddenInput { display: none; }
+
+.clueList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.clueRow {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(223, 183, 108, 0.2);
+    background: rgba(15, 23, 42, 0.5);
+}
+
+.clueRowSelected { border-color: #f3d79a; }
+
+.clueNum {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(223, 183, 108, 0.6);
+    background: none;
+    color: #f3d79a;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.clueFields { display: flex; flex-direction: column; gap: 6px; }
+
+.clueSize { display: flex; align-items: center; gap: 6px; color: #94a3b8; font-size: 12px; }
+.clueSize input { flex: 1; }
+
+.addRow { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.ghostButton {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(223, 183, 108, 0.5);
+    background: transparent;
+    color: #f3d79a;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.ghostButton:hover:not(:disabled) { background: rgba(223, 183, 108, 0.12); }
+.ghostButton:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.removeButton {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgba(248, 113, 113, 0.5);
+    background: none;
+    color: #fca5a5;
+    cursor: pointer;
+}
+
+.iconPicker {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 8px;
+    background: #ead7ad;
+}
+
+.iconChoice {
+    aspect-ratio: 1;
+    padding: 2px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+}
+
+.iconChoiceActive { border-color: #7a1d0e; background: rgba(122, 29, 14, 0.12); }
+
+.note { margin: 4px 0 0; color: #94a3b8; font-size: 13px; }
+
+@media (max-width: 860px) {
+    .editorLayout { grid-template-columns: 1fr; }
+    .editorBoard { position: static; }
+}
+
+/* =====================================================================
+   חפצי תפאורה (ארון, חלון, חבית...) — מתחת לחושך, כך שגם הם נראים רק באור
+   ===================================================================== */
+.prop {
+    z-index: 1;
+    aspect-ratio: auto;
+    rotate: var(--clue-rot, 0deg);
+    pointer-events: none;
+}
+
+.propImage {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
+    transition: filter 0.35s ease;
+}
+
+/* חפץ זז, כשהאלומה עליו: זוהר זהב רך (אין לו הילה קבועה), שמרמז שאפשר להזיז אותו */
+.propLit .propImage {
+    filter: drop-shadow(0 0 6px rgba(255, 214, 130, 0.85)) drop-shadow(0 0 16px rgba(255, 190, 80, 0.5)) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+}
+
+/* בעורך: גוררים חפצים כמו רמזים. לחפץ זז / חפץ עם הטבעה יש מסגרת מקווקוות עדינה */
+.editStage .prop { pointer-events: auto; cursor: grab; }
+.editStage .propMovable,
+.editStage .propStamped { outline: 1px dashed rgba(243, 217, 154, 0.55); outline-offset: 3px; border-radius: 6px; }
+
+/* =====================================================================
+   שכבה 2: הטבעה על חפץ (חותם שעווה על תיבה, מפתח חרוט על ארון...)
+   הסמל יושב על פני החפץ, בצבעים "פיזיים" (בלי זוהר של כתב UV), ומתחת לחושך — נגלה רק באור.
+   כשהאלומה מגיעה אליו בפעם הראשונה הוא "נדלק" בניצוץ קצר.
+   ===================================================================== */
+.stampMark {
+    z-index: 2;
+    pointer-events: none;
+}
+
+.stampMark.clueIcon img {
+    /* הטבעה: כהה מעט בשוליים, עם אור עליון דק, כאילו לחוצה לתוך העץ */
+    filter: drop-shadow(0 1px 0 rgba(255, 236, 190, 0.35)) drop-shadow(0 -1px 1px rgba(0, 0, 0, 0.6)) saturate(0.95);
+}
+
+.stampMark .clueWords {
+    color: #f1d39a;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85), 0 -1px 0 rgba(255, 240, 200, 0.25);
+}
+
+.stampFound { animation: clueIgnite 0.6s ease-out; }
+
+/* בעורך: ההטבעה מעל החפץ, ואפשר לראות אותה גם בלי אור */
+.editStage .stampMark { z-index: 2; }
+
+/* =====================================================================
+   שכבה 3: חפץ זז שמסתיר פריט או רמז
+   הפריט יושב מתחת לחפץ הזז, אבל מעל שאר הרהיטים. לחיצה על חפץ מואר מזיזה אותו הצידה בהחלקה,
+   עם מעט סיבוב, כמו חבית שנגררת על רצפת עץ. transform מצטרף ל-translate של המיקום, ולא דורס אותו.
+   ===================================================================== */
+.hiddenItem {
+    z-index: 3;                    /* מעל רהיטי התפאורה (1) וההטבעות (2), ומתחת לחפץ הזז (4) */
+    opacity: 0;                    /* מוסתר לגמרי עד שהחפץ זז */
+    transition: opacity 0.8s ease 0.45s;
+}
+
+.hiddenRevealed { opacity: 1; }
+
+.playStage .propMovable { pointer-events: auto; }
+.playStage .propLit.propMovable { cursor: pointer; }
+
+/* חפץ זז: תמיד מעל הרהיטים ומעל הפריט שהוא מסתיר. כך ספרים על מדף מסתירים מגילה שיושבת "על" המדף,
+   וכשהם זזים, המגילה נגלית מעל המדף ולא נבלעת מאחוריו */
+.propMovable {
+    z-index: 4;
+    transition: transform 1.1s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* ההחלקה: קו ישר (בלי סיבוב). המרחק מחושב ב-JS כך שהחפץ נשאר בתוך הבמה, ומגיע כ-cqi */
+.propSlid { transform: translate(var(--slide-x, 0), var(--slide-y, 0)); }
+
+/* אחרי שהחפץ הוזז הוא כבר לא לחיץ */
+.propSlid { pointer-events: none !important; }
+
+/* בעורך: הפריט המוסתר מוצג חצי שקוף מעל החפץ, כדי לראות מה נמצא מאחוריו */
+.editHidden {
+    z-index: 5;
+    opacity: 0.6;
+    outline: 1px dotted rgba(243, 217, 154, 0.6);
+    outline-offset: 2px;
+}
+.propSelected { outline: 2px dashed #f3d79a !important; outline-offset: 4px; }
+
+/* פלטת החפצים בעורך */
+.propPalette {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.propChoice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(223, 183, 108, 0.25);
+    background: rgba(15, 23, 42, 0.6);
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+}
+
+.propChoice img { width: 100%; height: 46px; object-fit: contain; }
+.propChoice:hover:not(:disabled), .propChoice:focus-visible { border-color: #f3d99a; color: #f3d99a; outline: none; }
+.propChoice:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.propThumb { width: 34px; height: 30px; object-fit: contain; }
+
+@media (max-width: 520px) {
+    .propPalette { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .propChoice img { height: 36px; }
+}
+
+/* בשורת חפץ: תמונה ממוזערת של החפץ במקום מספר */
+.propNum { width: 46px; height: 42px; border-radius: 10px; padding: 2px; }
+
+/* בחירת סוג החפץ: שלוש אפשרויות ארוכות, ולכן הן נשברות לשורות */
+.roleChoices > * { flex-wrap: wrap; }
+
+/* =====================================================================
+   צבע דיו לטקסט חרוט (הטבעה או פריט מוסתר). --ink נקבע מהעורך.
+   הספציפיות (.clue.inkColored .clueWords) גבוהה מהזוהר של UV / פנס חם, ולכן הצבע שנבחר מנצח.
+   ===================================================================== */
+.clue.inkColored .clueWords {
+    color: var(--ink);
+    text-shadow: 0 1px 0 rgba(255, 245, 220, 0.25), 0 -1px 1px rgba(0, 0, 0, 0.55);
+}
+
+/* "לבן זוהר": קריא גם על חפץ בהיר (פנס דולק, חלון) */
+.clue.inkGlow .clueWords {
+    text-shadow: 0 0 2px #000, 0 0 6px rgba(255, 255, 255, 0.9), 0 0 14px rgba(255, 255, 255, 0.55);
+}
+
+/* =====================================================================
+   עורך: מסגרת בחירה עם 4 ידיות פינה (שינוי גודל בגרירה)
+   ===================================================================== */
+.selectFrame {
+    position: absolute;
+    inset: -5px;
+    border: 1.5px dashed #f3d79a;
+    border-radius: 4px;
+    pointer-events: none;
+    rotate: calc(var(--clue-rot, 0deg) * -1);   /* המסגרת ישרה גם כשהפריט מסובב */
+}
+
+.handle {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1px solid #1a1205;
+    background: #f3d79a;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    pointer-events: auto;
+    touch-action: none;
+}
+
+.handle_nw { top: -7px; left: -7px; cursor: nwse-resize; }
+.handle_ne { top: -7px; right: -7px; cursor: nesw-resize; }
+.handle_sw { bottom: -7px; left: -7px; cursor: nesw-resize; }
+.handle_se { bottom: -7px; right: -7px; cursor: nwse-resize; }
+
+/* בטלפון: ידיות גדולות יותר לאצבע */
+@media (pointer: coarse) {
+    .handle { width: 20px; height: 20px; }
+    .handle_nw { top: -11px; left: -11px; }
+    .handle_ne { top: -11px; right: -11px; }
+    .handle_sw { bottom: -11px; left: -11px; }
+    .handle_se { bottom: -11px; right: -11px; }
+}
+
+/* הטבעה ופריט מוסתר בעורך: אפשר לבחור ולגרור אותם (מעל החפץ) */
+.editStage .stampMark,
+.editStage .editHidden { pointer-events: auto; cursor: grab; }
+.editStage .stampMark { z-index: 5; }
+
+/* בחירת צבע הדיו בעורך */
+.inkRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.inkSwatch {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid rgba(223, 183, 108, 0.35);
+    background: var(--swatch, #000);
+    cursor: pointer;
+}
+
+.inkSwatch[aria-checked='true'] { border-color: #f3d79a; box-shadow: 0 0 0 2px rgba(243, 215, 154, 0.35); }
+.inkSwatch:focus-visible { outline: 2px solid #f3d79a; outline-offset: 2px; }
+
+.inkCustom {
+    width: 34px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid rgba(223, 183, 108, 0.4);
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+}
+
+.inkLabel { color: #94a3b8; font-size: 12px; }

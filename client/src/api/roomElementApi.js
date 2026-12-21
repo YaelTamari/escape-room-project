@@ -1,18 +1,19 @@
-import axios from 'axios';
+import { apiClient } from './apiClient';
 
-const API_URL = 'http://localhost:5000/api/rooms'; 
-
+// דרך apiClient, כדי שהטוקן יצורף אוטומטית (הנתיבים מוגנים למנהלים בלבד)
 export const getRoomElements = async (roomId) => {
-    const response = await axios.get(`${API_URL}/${roomId}/elements`);
-    return response.data; 
+    return await apiClient(`/rooms/${roomId}/elements`);
 };
 
 export const createRoomElement = async (roomId, elementData) => {
-    const response = await axios.post(`${API_URL}/${roomId}/elements`, elementData);
-    return response.data;
+    return await apiClient(`/rooms/${roomId}/elements`, 'POST', elementData);
+};
+
+// עריכת אלמנט קיים: אותם שדות כמו ביצירה (השרת בודק הכל מחדש)
+export const updateRoomElement = async (id, elementData) => {
+    return await apiClient(`/rooms/elements/${id}`, 'PUT', elementData);
 };
 
 export const deleteRoomElement = async (id) => {
-    const response = await axios.delete(`${API_URL}/elements/${id}`);
-    return response.data;
+    return await apiClient(`/rooms/elements/${id}`, 'DELETE');
 };

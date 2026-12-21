@@ -1,0 +1,300 @@
+/* AuthUI.module.css — עיצוב משותף להתחברות, להרשמה ול"האזור שלי": כחול-לילה וזהב מוברש */
+
+.page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    box-sizing: border-box;
+    direction: rtl;
+    /* התחברות והרשמה: נשארות עם העיר הקסומה (לבקשתך), ולא עם יער הלובי */
+    background-color: #020617;
+    background-image:
+        radial-gradient(ellipse at 50% 0%, rgba(30, 58, 138, 0.35), transparent 60%),
+        var(--auth-background, none);
+    background-size: cover;
+    background-position: center;
+}
+
+/* כרטיס עם מסגרת זהב כפולה, כמו כרטיסי החדרים */
+.card {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    padding: 34px 30px 26px;
+    box-sizing: border-box;
+    border-radius: 20px;
+    border: 1px solid rgba(223, 183, 108, 0.75);
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.94), rgba(2, 6, 23, 0.95));
+    box-shadow:
+        0 0 0 5px rgba(2, 6, 23, 0.85),
+        0 0 0 6px rgba(223, 183, 108, 0.4),
+        0 24px 60px rgba(0, 0, 0, 0.7);
+    color: #e2e8f0;
+    font-family: 'Frank Ruhl Libre', serif;
+    backdrop-filter: blur(6px);
+}
+
+.cardWide { max-width: 640px; }
+
+.title {
+    margin: 0 0 4px;
+    text-align: center;
+    font-family: 'Bona Nova', 'Frank Ruhl Libre', serif;
+    font-size: 30px;
+    color: #f3d99a;
+    text-shadow: 0 0 18px rgba(223, 183, 108, 0.35);
+}
+
+.subtitle {
+    margin: 0 0 22px;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 15px;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.label {
+    color: #dfb76c;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(223, 183, 108, 0.45);
+    background: rgba(0, 0, 0, 0.45);
+    color: #f8f1e0;
+    font-family: inherit;
+    font-size: 16px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input:focus {
+    outline: none;
+    border-color: #f3d99a;
+    box-shadow: 0 0 0 3px rgba(223, 183, 108, 0.18), 0 0 18px rgba(223, 183, 108, 0.3);
+}
+
+.input[aria-invalid='true'] { border-color: #f87171; }
+
+.hint { color: #64748b; font-size: 12.5px; }
+.fieldError { color: #fca5a5; font-size: 13px; }
+
+/* === סיסמה עם עין === */
+.passwordWrap { position: relative; }
+
+.passwordInput { padding-left: 46px; }
+
+.eye {
+    position: absolute;
+    top: 50%;
+    left: 6px;
+    translate: 0 -50%;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 0;
+    background: transparent;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.eye:hover,
+.eye:focus-visible { background: rgba(223, 183, 108, 0.15); outline: none; }
+
+/* === מד חוזק === */
+.meterBox { display: flex; flex-direction: column; gap: 6px; }
+
+.meter {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.2);
+    overflow: hidden;
+}
+
+.meterFill {
+    display: block;
+    height: 100%;
+    width: calc(var(--strength, 0) * 100%);
+    border-radius: inherit;
+    transition: width 0.3s ease, background 0.3s ease;
+}
+
+.meter1 .meterFill { background: #ef4444; }
+.meter2 .meterFill { background: #f59e0b; }
+.meter3 .meterFill { background: linear-gradient(90deg, #dfb76c, #f3d99a); }
+.meter4 .meterFill { background: linear-gradient(90deg, #22c55e, #f3d99a); }
+
+.meterLabel { font-size: 13px; color: #cbd5e1; }
+
+.rules {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12.5px;
+}
+
+.ruleOk { color: #86efac; }
+.ruleMissing { color: #94a3b8; }
+
+/* === כפתורים === */
+.goldButton {
+    width: 100%;
+    padding: 14px;
+    border-radius: 50px;
+    border: 1px solid #f3d99a;
+    background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 5px),
+        linear-gradient(180deg, #fae4a8 0%, #dfb76c 45%, #b8862f 100%);
+    color: #2a1a05;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.goldButton:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 18px rgba(255, 205, 110, 0.45);
+}
+
+.goldButton:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.ghostButton {
+    padding: 10px 16px;
+    border-radius: 50px;
+    border: 1px solid rgba(223, 183, 108, 0.5);
+    background: transparent;
+    color: #f3d99a;
+    font-family: inherit;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.ghostButton:hover,
+.ghostButton:focus-visible { background: rgba(223, 183, 108, 0.12); outline: none; }
+
+.footer {
+    margin: 18px 0 0;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 15px;
+}
+
+.link { color: #f3d99a; font-weight: 700; }
+
+.message {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+.messageError { background: rgba(127, 29, 29, 0.35); border: 1px solid rgba(248, 113, 113, 0.5); color: #fecaca; }
+.messageOk { background: rgba(20, 83, 45, 0.35); border: 1px solid rgba(74, 222, 128, 0.5); color: #bbf7d0; }
+
+/* === "האזור שלי" (חלון) === */
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 30px 14px;
+    overflow-y: auto;
+    background: rgba(2, 6, 23, 0.8);
+    backdrop-filter: blur(5px);
+    direction: rtl;
+}
+
+.close {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(223, 183, 108, 0.6);
+    background: rgba(15, 23, 42, 0.8);
+    color: #f3d99a;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.tabs {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 18px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(223, 183, 108, 0.25);
+}
+
+.tab {
+    flex: 1;
+    padding: 9px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.tabActive { background: rgba(223, 183, 108, 0.2); color: #f3d99a; font-weight: 700; }
+
+.profileMeta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+
+.chip {
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(223, 183, 108, 0.35);
+    color: #f3d99a;
+    font-size: 13px;
+}
+
+@media (max-width: 520px) {
+    .card { padding: 28px 18px 22px; }
+    .grid { grid-template-columns: 1fr; }
+    .rules { grid-template-columns: 1fr; }
+    .title { font-size: 26px; }
+}

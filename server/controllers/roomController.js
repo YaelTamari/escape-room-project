@@ -1,3 +1,4 @@
+import { sendServerError } from '../utils/httpErrors.js';
 import RoomModel from '../models/roomModel.js';
 
 const getAllRooms = async (req, res) => {
@@ -9,8 +10,7 @@ const getAllRooms = async (req, res) => {
             rooms: rooms
         });
     } catch (error) {
-        console.error("שגיאה בשליפת חדרים:", error);
-        res.status(500).json({ success: false, message: 'שגיאה בשליפת החדרים מהשרת' });
+        sendServerError(res, error, 'שגיאה בשליפת החדרים מהשרת');
     }
 };
 const createRoom = async (req, res) => {
@@ -21,7 +21,8 @@ const createRoom = async (req, res) => {
         bg_audio_id,
         timer_seconds,
         min_points_required,
-        difficulty_level } = req.body;
+        difficulty_level,
+        timer_enabled } = req.body;
     const creatorId = req.user.id;
 
     try {
@@ -34,11 +35,12 @@ const createRoom = async (req, res) => {
             bg_audio_id,
             timer_seconds,
             min_points_required,
-            difficulty_level
+            difficulty_level,
+            Boolean(timer_enabled)
         );
         res.status(201).json({ success: true, message: "החדר נוצר בהצלחה!", roomId });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -49,7 +51,7 @@ const getMyRooms = async (req, res) => {
         const rooms = await RoomModel.findByCreator(creatorId);
         res.json({ success: true, rooms });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -62,7 +64,8 @@ const updateRoom = async (req, res) => {
         bg_audio_id,
         timer_seconds,
         min_points_required,
-        difficulty_level } = req.body;
+        difficulty_level,
+        timer_enabled } = req.body;
     try {
         await RoomModel.update(
             id,
@@ -73,10 +76,11 @@ const updateRoom = async (req, res) => {
             bg_audio_id,
             timer_seconds,
             min_points_required,
-            difficulty_level
+            difficulty_level,
+            Boolean(timer_enabled)
         ); res.json({ success: true, message: "החדר עודכן בהצלחה!" });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -87,7 +91,7 @@ const deleteRoom = async (req, res) => {
         await RoomModel.remove(id);
         res.json({ success: true, message: "החדר נמחק בהצלחה!" });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        sendServerError(res, err);
     }
 };
 
@@ -96,7 +100,7 @@ const getRoomById = async (req, res) => {
         const room = await RoomModel.findById(req.params.id);
         res.json({ success: true, room: room });
     } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
+        sendServerError(res, error);
     }
 };
 

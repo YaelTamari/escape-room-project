@@ -1,10 +1,18 @@
 {
   "name": "server",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "server.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "migrate": "node scripts/migrate.js",
+    "seed:assets": "node seedAssets.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "migrate:uploads": "node scripts/migrateUploadsToCloud.js",
+    "db:export": "node scripts/dbTransfer.js export",
+    "db:import": "node scripts/dbTransfer.js import",
+    "seed:rooms": "node scripts/seedCuratedRooms.js"
   },
   "keywords": [],
   "author": "",
@@ -12,10 +20,16 @@
   "description": "",
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "cloudinary": "^2.11.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "express-rate-limit": "^7.5.1",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
     "mysql2": "^3.22.4"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
