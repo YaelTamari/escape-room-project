@@ -42,7 +42,7 @@
 | ענן | מפתח זהב לשלב פתוח, העלאות ל-Cloudinary, העברת 8 קבצים קיימים, ייצוא / ייבוא DB, SSL ל-DB בענן, מדריך פריסה | ✅ | `cf2aeb6` |
 | ענן 2 | העברת 8 הקבצים ל-Cloudinary בפועל, 6 חדרים מוכנים (47 שלבים) עם `seed:rooms`, 3 רקעים חדשים, ייצוא DB | ✅ | `34e0c5b` |
 | ענן 3 | ייבוא ה-DB ל-TiDB Cloud, השוואה שורה-שורה ובדיקת שאילתות השרת מול הענן | ✅ | `466619e` |
-| ענן 4 | השרת חי ב-Render (`escape-room-project.onrender.com`), מחובר ל-TiDB | ✅ | (commit זה) |
+| ענן 4 | השרת חי ב-Render (`escape-room-project.onrender.com`), מחובר ל-TiDB | ✅ | `715fbec` |
 
 
 ---
