@@ -7,10 +7,6 @@ export const useFetch = (apiFunction, param = null) => {
 
     //  יוז-אפקט שירוץ פעם אחת כשהעמוד עולה
     useEffect(() => {
-                if (!localStorage.getItem('token')) {
-            setLoading(false);
-            return;
-        }
         const fetchData = async () => {
             setLoading(true);
             try {

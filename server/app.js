@@ -24,7 +24,9 @@ const __dirname = path.dirname(__filename);
 // CORS: בפיתוח פתוח לכל מקור. באוויר: רק הכתובות שב-CLIENT_ORIGIN (מופרדות בפסיק), כדי שאתר זר
 // לא יוכל לשלוח בקשות API מהדפדפן של המשתמשים שלנו
 const allowedOrigins = (process.env.CLIENT_ORIGIN || '').split(',').map(o => o.trim().replace(/\/+$/, '')).filter(Boolean);
-app.use(cors(allowedOrigins.length ? { origin: allowedOrigins } : undefined));
+// credentials: הדפדפן שולח את עוגיית החיבור (refresh) גם כשהלקוח פונה ישירות לשרת (פיתוח בלי proxy).
+// באתר החי נתיבי /api/auth עוברים דרך ה-proxy של Vercel, ולכן העוגייה שם first-party.
+app.use(cors(allowedOrigins.length ? { origin: allowedOrigins, credentials: true } : { origin: true, credentials: true }));
 
 // מאחורי שרת proxy (Nginx, Render, Railway...): בלי זה כל המשתמשים נראים עם אותה כתובת IP,
 // והגבלת הניסיונות בהתחברות הייתה חוסמת את כולם יחד

@@ -1,52 +1,62 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AuthContext } from './auth';
+import {
+    setAccessToken, refreshSession, authRequest, onSessionLost, onAuthBroadcast, broadcastAuth, clearLegacyStorage
+} from '../auth/session';
 
+/**
+ * מצב ההתחברות. המשתמש וטוקן הגישה נשמרים בזיכרון בלבד.
+ * בטעינת האתר: בקשת refresh אחת. אם יש עוגיית חיבור תקפה ("זכור אותי" או חיבור פתוח), נכנסים בלי סיסמה.
+ */
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        const storedUser = localStorage.getItem('user');
-        const storedToken = localStorage.getItem('token');
-
-        if (storedUser && storedUser !== 'undefined' && storedToken)  {
-            setUser(JSON.parse(storedUser));
-        }
-        setLoading(false);
+    const restore = useCallback(async () => {
+        const data = await refreshSession();
+        setUser(data?.user || null);
+        return data;
     }, []);
+
+    useEffect(() => {
+        clearLegacyStorage();
+        restore().finally(() => setLoading(false));
+
+        // החיבור אבד (העוגייה פגה / בוטלה): חוזרים למסך הכניסה
+        const offLost = onSessionLost(() => setUser(null));
+        // לשונית אחרת התחברה או יצאה
+        const offBroadcast = onAuthBroadcast((type) => {
+            if (type === 'logout') { setAccessToken(null); setUser(null); }
+            if (type === 'login') restore();
+        });
+        return () => { offLost(); offBroadcast(); };
+    }, [restore]);
 
     const authenticate = (userData, token) => {
         if (!userData || !token) {
-            console.error("שגיאה: השרת לא החזיר משתמש או טוקן", { userData, token });
-            return; 
+            console.error('שגיאה: השרת לא החזיר משתמש או טוקן');
+            return;
         }
+        setAccessToken(token);
         setUser(userData);
-        localStorage.setItem('user', JSON.stringify(userData));
-        localStorage.setItem('token', token);
-    };
-    
-const updatePoints = (pointsToAdd) => {
-        if (user) {
-            const currentPoints = user.points || 0;
-            const updatedUser = { ...user, points: currentPoints + pointsToAdd };
-            
-            setUser(updatedUser);
-            localStorage.setItem('user', JSON.stringify(updatedUser));
-        }
-    };
-    // עדכון פרטי המשתמש אחרי עריכה ב"האזור שלי" (שם, אימייל, טלפון), בלי התחברות מחדש
-    const updateUser = (patch) => {
-        setUser(prev => {
-            const updated = { ...prev, ...patch };
-            localStorage.setItem('user', JSON.stringify(updated));
-            return updated;
-        });
+        broadcastAuth('login');
     };
 
-    const logout = () => {
+    const updatePoints = (pointsToAdd) => {
+        setUser(prev => (prev ? { ...prev, points: (prev.points || 0) + pointsToAdd } : prev));
+    };
+
+    // עדכון פרטי המשתמש אחרי עריכה ב"האזור שלי" (שם, אימייל, טלפון), בלי התחברות מחדש
+    const updateUser = (patch) => {
+        setUser(prev => (prev ? { ...prev, ...patch } : prev));
+    };
+
+    // יציאה: השרת מבטל את החיבור ומוחק את העוגייה. גם אם השרת לא זמין, בדפדפן יוצאים מיד
+    const logout = async () => {
+        setAccessToken(null);
         setUser(null);
-        localStorage.removeItem('user');
-        localStorage.removeItem('token');
+        broadcastAuth('logout');
+        await authRequest('/logout').catch(() => {});
     };
 
     return (

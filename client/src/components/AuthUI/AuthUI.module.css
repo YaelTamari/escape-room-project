@@ -179,6 +179,11 @@
     cursor: pointer;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
     transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    /* גם כשזה קישור (<Link>) ולא כפתור */
+    display: block;
+    box-sizing: border-box;
+    text-align: center;
+    text-decoration: none;
 }
 
 .goldButton:hover:not(:disabled) {
@@ -297,4 +302,68 @@
     .grid { grid-template-columns: 1fr; }
     .rules { grid-template-columns: 1fr; }
     .title { font-size: 26px; }
+}
+
+/* === V2: "זכור אותי", "שכחתי סיסמה", ומסכי האיפוס === */
+.optionsRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 14.5px;
+}
+
+.checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #cbd5e1;
+    cursor: pointer;
+    user-select: none;
+}
+
+.checkbox input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: #d6aa4a;
+    cursor: pointer;
+}
+
+.smallLink {
+    color: #f3d99a;
+    font-size: 14.5px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.smallLink:hover,
+.smallLink:focus-visible { color: #fff3cf; }
+
+.centerText {
+    margin: 0;
+    text-align: center;
+    color: #cbd5e1;
+    line-height: 1.7;
+}
+
+.bigIcon {
+    display: block;
+    margin: 0 auto 6px;
+    font-size: 40px;
+    line-height: 1;
+    text-align: center;
+}
+
+.section {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(223, 183, 108, 0.25);
+}
+
+.sectionTitle {
+    margin: 0 0 8px;
+    color: #f3d99a;
+    font-size: 16px;
 }

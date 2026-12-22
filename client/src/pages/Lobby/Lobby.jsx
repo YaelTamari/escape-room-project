@@ -18,9 +18,10 @@ import InstallApp from '../../components/InstallApp/InstallApp';
 const DEFAULT_ROOM_IMAGE = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop';
 
 const Lobby = () => {
-    const { user, updatePoints } = useContext(AuthContext);
+    const { user, updateUser } = useContext(AuthContext);
     const navigate = useNavigate();
-    const token = localStorage.getItem('token');
+    // הדף מוגן (ProtectedRoute), ולכן יש משתמש מחובר. מזהה המשתמש קובע מתי לטעון מחדש
+    const userId = user?.id;
     const playerPoints = user?.points || 0;
     // מנהלים נכנסים לכל החדרים לבדיקה, בלי נעילת נקודות
     const isDeveloper = user?.role === 'developer';
@@ -33,14 +34,10 @@ const Lobby = () => {
     const [showLeaderboard, setShowLeaderboard] = useState(false);
     const [showCertificate, setShowCertificate] = useState(false);
 
-    useEffect(() => {
-        if (!token) navigate('/login');
-    }, [token, navigate]);
-
     // שלב 10: פרטי החדרים + ההתקדמות של השחקן (נעילות, שלבים, שיאים) מהשרת.
     // הלובי לא מחשב נעילות בעצמו: השרת הוא מקור האמת
     useEffect(() => {
-        if (!token) return;
+        if (!userId) return;
         let cancelled = false;
         const load = async () => {
             try {
@@ -56,10 +53,7 @@ const Lobby = () => {
                 (progressRes?.rooms || []).forEach(p => { map[p.roomId] = p; });
                 setProgressById(map);
                 // מסנכרנים את הנקודות ב-Navbar עם הנקודות בשרת
-                if (typeof progressRes?.points === 'number') {
-                    const stored = JSON.parse(localStorage.getItem('user') || '{}').points || 0;
-                    if (progressRes.points !== stored) updatePoints(progressRes.points - stored);
-                }
+                if (typeof progressRes?.points === 'number') updateUser({ points: progressRes.points });
             } catch (err) {
                 if (!cancelled) setError(err?.message || 'לא הצלחנו לטעון את החדרים. נסו שוב בעוד רגע.');
             } finally {
@@ -68,9 +62,9 @@ const Lobby = () => {
         };
         load();
         return () => { cancelled = true; };
-        // updatePoints משתנה בכל רינדור של ה-Context, ואין צורך לטעון מחדש בגללו
+        // updateUser משתנה בכל רינדור של ה-Context, ואין צורך לטעון מחדש בגללו
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [token]);
+    }, [userId]);
 
     const enterRoom = (roomId, stage) => {
         navigate(stage ? `/play/${roomId}?stage=${stage}` : `/play/${roomId}`);

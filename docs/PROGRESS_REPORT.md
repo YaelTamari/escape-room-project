@@ -10,6 +10,62 @@
 
 ---
 
+## V2 קבוצה ב: ולידציה, חיבור שנשמר, Google ואיפוס סיסמה ✅
+
+### מיגרציה 015 (`server/migrations/015_auth_sessions_google_reset.sql`)
+- `users`: `password` מותר NULL (חשבון Google בלי סיסמה), `google_sub` (UNIQUE), `password_changed_at` (DATETIME(3)).
+- `refresh_sessions`: `token_hash` (SHA-256), `family_id`, `remember`, `expires_at`, `rotated_at`, `revoked_at`, `user_agent`. FK עם CASCADE.
+- `password_reset_tokens`: `token_hash`, `expires_at`, `used_at`.
+- **הוספה בלבד.** לפני ההרצה המקומית: `npm run db:export`. אחרי: 7 משתמשים, 0 עם סיסמה ריקה.
+
+### שרת
+| קובץ | מה |
+|---|---|
+| `services/passwordHash.js` (חדש) | פורמט `v2$` = bcrypt(base64(SHA-256(סיסמה))): בלי החיתוך של bcrypt ב-72 בתים. bcrypt ישן וסיסמה גלויה עדיין עובדים, ומגובבים מחדש בהתחברות |
+| `services/authRules.js` | מינימום 12 (נספר בתווים, אימוג'י = 1), מקסימום 256, בלי חובת סוגי תווים. רשימת סיסמאות נפוצות, תו שחוזר, פרטים אישיים. הודעות עם `field` |
+| `services/sessionService.js` (חדש) | עוגיית `em_refresh`: HttpOnly, SameSite=Strict, Path=/api/auth, Secure ב-HTTPS. rotation בטרנזקציה עם `FOR UPDATE`. חלון חסד של 30 שניות ללשוניות במקביל (`stale`), ואחריו שימוש חוזר חוסם את המשפחה (`reused`). `requireSameOrigin` לפי `CLIENT_ORIGIN`. `iat` של טוקן חדש תמיד אחרי `password_changed_at` |
+| `services/googleAuth.js` (חדש) | `google-auth-library` (`verifyIdToken` עם audience), בדיקת issuer ו-`email_verified`. אובייקט שאפשר להחליף בבדיקות |
+| `services/email/` (חדש) | `emailService` ל-Resend ב-`fetch` (בלי חבילה). בלי מפתח: אזהרה ביומן בלי תוכן. `resetPasswordEmail.js`: HTML בעברית, RTL, לוגו, כפתור, 60 דקות |
+| `controllers/authController.js` | register / login (+remember), refresh, logout, google, google/link, forgot-password, reset-password/check, reset-password. החלפת סיסמה מנתקת את כל השאר ומחדשת את המכשיר הנוכחי |
+| `middleware/authMiddleware.js` | דוחה טוקן שהונפק לפני החלפת הסיסמה |
+| `routes/authRoutes.js` | מגבלות: התחברות 10 כישלונות / 15 דק', הרשמה 20 / שעה, שכחתי 10 / 15 דק' (+3 מיילים לשעה למשתמש), איפוס 20, רענון 120 |
+| `app.js` | CORS עם `credentials` |
+| `package.json` | `google-auth-library@^10` (גרסה 11 דורשת Node 22) |
+
+### לקוח
+| קובץ | מה |
+|---|---|
+| `src/auth/session.js` (חדש) | טוקן גישה בזיכרון. `refreshSession`: רענון אחד בכל רגע (promise משותף + Web Locks בין לשוניות). BroadcastChannel ליציאה / כניסה בכל הלשוניות. ניקוי `token` / `user` ישנים מ-localStorage |
+| `src/api/apiClient.js` | חידוש לפני בקשה אם הטוקן עומד לפוג. ב-401: רענון אחד. רק GET נשלח שוב לבד |
+| `src/context/AuthContext.jsx` | שחזור חיבור בטעינה (refresh), בלי localStorage |
+| `src/config.js`, `vite.config.js`, `vercel.json` | `/api/auth` דרך כתובת האתר: Vite proxy (dev + preview), rewrite ב-Vercel. `navigateFallbackDenylist` ל-`/api/` |
+| `Login.jsx`, `Register.jsx` | "זכור אותי", "שכחתי סיסמה", כפתור Google, שגיאות שרת ליד השדה |
+| `components/GoogleButton/` (חדש) | Google Identity Services, נטען רק כשיש `VITE_GOOGLE_CLIENT_ID` |
+| `pages/ForgotPassword`, `pages/ResetPassword` (חדשים) | הטוקן נמחק משורת הכתובת מיד. מצבים: בודק / תקף / פג / נוצל / לא תקין / הצליח |
+| `ProfileModal.jsx` | חיבור Google לחשבון קיים. לחשבון בלי סיסמה: "בחירת סיסמה במייל" |
+| `Lobby.jsx`, `DeveloperDashboard.jsx`, `useFetch.js` | בלי קריאה ל-localStorage |
+| `utils/passwordRules.js`, `AuthUI.module.css` | המדיניות החדשה, מד חוזק לפי אורך, עיצוב לתיבת הסימון ולקישורים |
+
+### בדיקות
+- **שרת:** `server/tests/auth.test.js`, 16 בדיקות. סה"כ `npm test`: **27/27**. משתמשי `test_auth_*` נמחקים בסוף (נבדק: 0).
+- **דפדפן** (Vite 5173 + שרת 5000, משתמש מקומי `browsertest_v2b` שנמחק בסוף):
+  1. טופס ריק ← שגיאות בעברית.
+  2. הרשמה עם "זכור אותי" ← לובי. localStorage ריק, `document.cookie` ריק.
+  3. רענון ← נשאר מחובר.
+  4. `password_changed_at` עודכן ידנית ← הבקשה הבאה קיבלה 401 ← רענון אוטומטי ← הבקשה חזרה והצליחה.
+  5. החלפת סיסמה ← רענון ← עדיין מחובר.
+  6. יציאה ← רענון ← מסך כניסה.
+  7. שכחתי סיסמה ← הודעה כללית. ביומן: אזהרה בלי קישור.
+  8. קישור פג ← "תוקף הקישור פג". קישור תקף ← סיסמה קצרה נדחתה ← איפוס ← הסיסמה הישנה נדחית והחדשה עובדת.
+  9. מובייל 375px: בלי גלילה לרוחב.
+- **build:** `npm run preview` (4173): `/api/auth/refresh` עובר דרך ה-proxy.
+- `npm run lint` נקי, `npm run build` תקין (40 קבצים במטמון).
+
+### לא נבדק (צריך פרטים ממך)
+- Google אמיתי (Client ID), מייל אמיתי (Resend), וה-proxy של Vercel באתר החי.
+
+---
+
 ## V2 קבוצה א: אייקונים, PWA, מסך התעוררות ותיקון סיום חדר ✅
 
 **ענף:** `feature/escape-room-v2` (נפתח מ-`main` = `132ca1a`, עוד לא נדחף)

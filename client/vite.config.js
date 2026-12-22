@@ -13,7 +13,15 @@ export default defineConfig(({ mode }) => {
   // וואטסאפ ופייסבוק דורשים כתובת מלאה לתמונת השיתוף. בפיתוח: הכתובת המקומית.
   const siteUrl = (env.VITE_SITE_URL || 'http://localhost:5173').replace(/\/+$/, '')
 
+  // נתיבי ההתחברות (/api/auth) עוברים דרך הכתובת של האתר עצמו, כמו ב-Vercel (vercel.json),
+  // כדי שעוגיית החיבור תהיה first-party. בפיתוח ובתצוגה המקומית (preview) Vite מעביר אותם לשרת
+  const authProxy = {
+    '/api/auth': { target: (env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, ''), changeOrigin: true }
+  }
+
   return {
+    server: { proxy: authProxy },
+    preview: { proxy: authProxy },
     plugins: [
       react(),
       {
@@ -53,6 +61,7 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,ico,png,webp,woff2,svg}', 'backdrop/*.jpg'],
           // כל ניווט (רענון של /lobby, קישור ישיר לחדר) מקבל את index.html מהמטמון
           navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//],
           cleanupOutdatedCaches: true,
           // בכוונה אין כאן כלל ל-API (שרת Render): התחברות, התקדמות ותשובות תמיד מהרשת, אף פעם לא מהמטמון.
           // בקשות POST בכלל לא נשמרות ב-Workbox. רק הפונטים של Google נשמרים, כי הם קבועים וציבוריים.

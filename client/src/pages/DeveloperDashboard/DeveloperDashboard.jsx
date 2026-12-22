@@ -11,8 +11,7 @@ import Icon from '../../components/Icon/Icon';
 
 const DeveloperDashboard = () => {
     const navigate = useNavigate();
-    const token = localStorage.getItem('token');
-    const { data, loading, error } = useFetch(getMyRooms, token);
+    const { data, loading, error } = useFetch(getMyRooms);
     const [myRooms, setMyRooms] = useState([]);
     const [roomToDelete, setRoomToDelete] = useState(null); 
     const [successMessage, setSuccessMessage] = useState('');
@@ -23,9 +22,6 @@ const DeveloperDashboard = () => {
         }
     }, [data]);
 
-    useEffect(() => {
-        if (!token) navigate('/login');
-    }, [token, navigate]);
 
     const handleCreateNewRoom = () => navigate('/developer/create-room');
     const handleEditRoom = (roomId) => navigate(`/developer/edit-room/${roomId}`);
@@ -37,7 +33,7 @@ const DeveloperDashboard = () => {
     //  מופעלת רק אם המשתמש לחץ "כן, מחק!" בתוך המודאל
     const executeDelete = async () => {
         try {
-            await deleteRoom(roomToDelete, token);
+            await deleteRoom(roomToDelete);
             setMyRooms(myRooms.filter(room => room.id !== roomToDelete));
             setRoomToDelete(null); // מכבה את מודאל האזהרה
             setSuccessMessage('האתגר נמחק בהצלחה!'); // מדליק את מודאל ההצלחה
