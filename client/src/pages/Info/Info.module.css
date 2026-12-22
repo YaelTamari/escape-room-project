@@ -4,7 +4,11 @@
     /* רקע היער בערפל, כמו בלובי */
     composes: forest from '../../styles/ForestBackground.module.css';
     min-height: 100vh;
+    min-height: 100dvh;
     padding-top: var(--navbar-height, 90px);
+    padding-left: var(--safe-left, 0px);
+    padding-right: var(--safe-right, 0px);
+    padding-bottom: var(--safe-bottom, 0px);
     direction: rtl;
     color: #e2e8f0;
     font-family: 'Frank Ruhl Libre', serif;

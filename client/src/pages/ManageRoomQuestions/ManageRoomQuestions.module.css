@@ -1,8 +1,11 @@
 
 
 .pageContainer {
-    padding-top: 90px;
+    padding-top: var(--navbar-height, 90px);
+    padding-left: var(--safe-left, 0px);
+    padding-right: var(--safe-right, 0px);
     min-height: 100vh;
+    min-height: 100dvh;
     background-color: #020617;
     color: #e2e8f0;
     font-family: 'Frank Ruhl Libre', serif;

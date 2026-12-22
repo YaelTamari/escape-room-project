@@ -5,6 +5,7 @@ import Navbar from '../../components/Navbar/Navbar';
 import Modal from '../../components/Modal/Modal';
 import RoomForm from '../../components/RoomForm/RoomForm';
 import styles from './EditRoom.module.css'; // ייבוא ה-CSS המודולרי החדש
+import PageError from '../../components/PageError/PageError';
 import Icon from '../../components/Icon/Icon';
 
 const EditRoom = () => {
@@ -19,6 +20,9 @@ const EditRoom = () => {
     });
 
     const [error, setError] = useState('');
+    // החדר לא נטען: בלי טופס, כדי ששמירה לא תדרוס את החדר בערכים ריקים
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
     const [loading, setLoading] = useState(false);
     const [pageLoading, setPageLoading] = useState(true);
     const [successModal, setSuccessModal] = useState({ show: false });
@@ -26,10 +30,13 @@ const EditRoom = () => {
     // מביאים את נתוני החדר כשהעמוד עולה
     useEffect(() => {
         const fetchRoomData = async () => {
+            setPageLoading(true);
+            setLoadFailed(false);
             try {
                 const data = await getRoomById(roomId);
-                //מה זה אומר האיפ הזה?
-                if (data && data.room) {
+                if (!data?.room) {
+                    setLoadFailed(true);
+                } else {
                     // 2. עדכון הנתונים שנמשכים מהשרת: הוספת האודיו שנשמר בעבר
                     setFormData({
                         title: data.room.title || '',
@@ -43,14 +50,14 @@ const EditRoom = () => {
                     });
                 }
             } catch {
-                setError('שגיאה בטעינת נתוני החדר.');
+                setLoadFailed(true);
             } finally {
                 setPageLoading(false);
             }
         };
         fetchRoomData();
-    }, [roomId]);
-//מה הפונ עושה
+    }, [roomId, reloadKey]);
+
     const handleChange = (e) => {
         // עדכון פונקציונלי: בטוח גם כשהעדכון מגיע מפעולה אסינכרונית (כמו העלאת תמונה)
         const { name, value } = e.target;
@@ -84,6 +91,19 @@ const EditRoom = () => {
     };
 
     if (pageLoading) return <div className={styles.loadingState}><Icon name="hourglass" /> טוען נתונים...</div>;
+
+    if (loadFailed) {
+        return (
+            <div className={styles.pageContainer}>
+                <Navbar />
+                <PageError
+                    message="לא הצלחנו לטעון את החדר. ייתכן שהוא נמחק, שאין הרשאה לערוך אותו, או שהחיבור נקטע."
+                    onRetry={() => setReloadKey(k => k + 1)}
+                    backTo="/developer" backText="חזרה לסטודיו"
+                />
+            </div>
+        );
+    }
 
     return (
         <div className={styles.pageContainer}>

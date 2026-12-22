@@ -124,17 +124,18 @@
 }
 
 .stageDot {
-    width: 24px;
-    height: 24px;
+    position: relative;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border-radius: 50%;
     border: 1px solid var(--gold-light);
     background: rgba(212, 171, 95, 0.06);
     color: #cdb98e;
     font-family: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
-    line-height: 22px;
+    line-height: 26px;
     text-align: center;
     cursor: pointer;
     transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
@@ -373,4 +374,12 @@
     .card, .image, .gem { transition: none; }
     .open:hover, .cracked:hover { transform: none; }
     .medallionShake { animation: none; }
+}
+
+/* מגע: העיגול נשאר עדין, והשטח הלחיץ סביבו גדל ל-44px. הרווח גדל בהתאם, כדי שהשטחים לא יחפפו */
+@media (pointer: coarse), (max-width: 768px) {
+    .stageDot { width: 32px; height: 32px; line-height: 30px; font-size: 14px; }
+    .stages { gap: 12px; }
+    .stageDot::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+    .action { min-height: 46px; }
 }

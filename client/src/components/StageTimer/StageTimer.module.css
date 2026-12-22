@@ -31,7 +31,7 @@
     text-align: center;
     color: #94a3b8;
     font-family: 'Frank Ruhl Libre', serif;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.4;
 }
 
@@ -201,4 +201,19 @@
 
 @media (prefers-reduced-motion: reduce) {
     .final .mobileBar { animation: none; }
+}
+
+/* טלפון לרוחב (מסך נמוך, רחב מ-768px): בעמודה נשארים השעון וכפתור ההשהיה, בלי הכיתוב */
+@media (min-width: 769px) and (max-height: 500px) {
+    .timer { top: calc(var(--navbar-height, 50px) + 8px); flex-basis: 116px; }
+    .desktop { gap: 6px; padding: 8px 8px 10px; }
+    .desktop svg[viewBox] { width: 82px; height: 129px; }
+    .caption { display: none; }
+    .action { padding-top: 8px; }
+}
+
+/* טלפון קטן לרוחב: פס השעון נמוך יותר */
+@media (max-width: 768px) and (max-height: 500px) {
+    .mobileBar { min-height: 50px; padding: 2px 12px; }
+    .miniGlass svg[viewBox] { width: 25px; height: 40px; }
 }

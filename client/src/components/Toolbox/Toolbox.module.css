@@ -5,8 +5,8 @@
 .toolbox {
     position: fixed;
     /* לפחות 24px מקצה המסך, כדי שמסגרת הזהב, הצל וההילה של הכרטיסים לא ייחתכו בקצה */
-    right: max(24px, calc((100vw - 1300px) / 2 + 12px));
-    bottom: 22px;
+    right: max(24px, calc((100vw - 1300px) / 2 + 12px), var(--safe-right, 0px));
+    bottom: max(22px, var(--safe-bottom, 0px));
     z-index: 30;
     display: flex;
     flex-direction: column;
@@ -161,6 +161,7 @@
     list-style: none;
     /* אם יש הרבה כלים והמסך נמוך: גלילה בתוך העמודה */
     max-height: calc(100vh - var(--navbar-height, 90px) - 200px);
+    max-height: calc(100dvh - var(--navbar-height, 90px) - 200px);
     overflow-y: auto;
     scrollbar-width: none;
 }
@@ -243,7 +244,7 @@
     place-items: center;
     background: #15803d;
     color: #fff;
-    font-size: 11px;
+    font-size: 12px;
 }
 
 /* === הכלי האחרון, "בחוץ" ליד התיבה === */
@@ -280,7 +281,8 @@
 /* === מובייל: התיבה בפס העליון, והכלים נפתחים כלפי מטה כשורה === */
 @media (max-width: 768px) {
     .toolbox {
-        position: sticky;
+        /* בזמן הקלדת תשובה (מקלדת פתוחה) התיבה לא נדבקת, כדי לפנות מקום: PlayRoom.module.css */
+        position: var(--toolbox-position, sticky);
         right: auto;
         bottom: auto;
         /* מתחת לפס השעון (כשיש שעון): --timer-bar-space נקבע ב-PlayRoom.module.css (.withTimer) */
@@ -323,7 +325,7 @@
     /* בשורה (מובייל): גובה קבוע כמו הסגורה, והפתוחה מוקטנת לתוכו */
     .chest::before { width: 220px; height: 110px; }
 
-    .badge { top: -4px; left: 2px; min-width: 20px; height: 20px; font-size: 11px; }
+    .badge { top: -4px; left: 2px; min-width: 20px; height: 20px; font-size: 12px; }
 
     .glow { top: -30px; width: 240px; height: 130px; }
 
@@ -359,4 +361,13 @@
 
 @media (prefers-reduced-motion: reduce) {
     .tools .card, .pinned, .open .chestImage, .chest::before { animation: none; }
+}
+
+/* טלפון לרוחב: תיבה קטנה בפינה, והכלים מעליה */
+@media (min-width: 769px) and (max-height: 500px) {
+    .toolbox { bottom: max(6px, var(--safe-bottom, 0px)); }
+    .chest { width: 110px; padding: 0 4px 2px; }
+    .chestImage { --chest-w: 104px; }
+    .chest::before { width: 180px; height: 120px; }
+    .tools { max-height: calc(100vh - var(--navbar-height, 50px) - 125px); max-height: calc(100dvh - var(--navbar-height, 50px) - 125px); }
 }

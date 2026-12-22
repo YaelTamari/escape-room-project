@@ -7,7 +7,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 30px 16px 16px;
+    padding: max(30px, var(--safe-top, 0px)) max(16px, var(--safe-right, 0px)) max(16px, var(--safe-bottom, 0px)) max(16px, var(--safe-left, 0px));
     background: rgba(2, 6, 23, 0.78);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -20,6 +20,7 @@
     display: flex;
     width: min(520px, 100%);
     max-height: calc(100vh - 46px);
+    max-height: calc(100dvh - 46px);
     box-sizing: border-box;
     padding: 5px;
     border: 1.5px solid #d4ab5f;
@@ -162,3 +163,29 @@
 @media (prefers-reduced-motion: reduce) {
     .overlay, .dialog, .reveal { animation: none; }
 }
+
+/* טלפון לרוחב: המנעול בצד אחד, הכותרת וכפתור הפתיחה בצד השני, והכול נראה בלי גלילה */
+@media (max-height: 500px) and (min-width: 560px) {
+    .dialog { width: min(700px, 100%); }
+
+    .inner {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-content: center;
+        justify-items: center;
+        column-gap: 24px;
+        padding: 14px 20px 12px 52px;
+    }
+
+    .lockStage {
+        grid-column: 2;
+        grid-row: 1 / span 6;
+        align-self: center;
+        padding: 14px 0 0;
+    }
+
+    .title { font-size: 23px; }
+}
+
+/* שטח לחיצה של 44px סביב כפתור הסגירה */
+.close::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }

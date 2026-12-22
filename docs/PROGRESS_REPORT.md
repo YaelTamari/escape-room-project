@@ -10,6 +10,30 @@
 
 ---
 
+## V2 קבוצה ג: ליטוש, מובייל / PWA, בדיקות ותיעוד ✅
+
+### עיצוב ומובייל
+| קובץ | מה |
+|---|---|
+| `client/public/backdrop.css` | משתני `--safe-top/right/bottom/left` (מ-`env(safe-area-inset-*)`), בלי הבהוב אפור במגע |
+| `Navbar.module.css`, `Navbar.jsx` | שוליים בטוחים, כפתורים 44px, פס נמוך יותר בטלפון לרוחב, תפריט שנגלל. `ResizeObserver` עם `border-box`: גם שינוי ב-padding מעדכן את `--navbar-height` |
+| `PlayRoom.module.css` | מסך הפתיחה בזרימת העמוד (לא `absolute`), פריסה למסך נמוך, `--toolbox-position` בזמן הקלדה |
+| `StageTimer`, `Toolbox`, `StageTrack` | גרסה קומפקטית לטלפון לרוחב, מפתחות 44px |
+| `StageResult`, `RoomComplete`, `LockPuzzleDialog`, `CodeLock` | פריסה לרוחב: כפתורים בשורה דביקה, מנעול לצד הכותרת, חיצים גבוהים יותר |
+| `Modal.module.css` | גלילה פנימית וגובה מקסימלי, כפתורים 44px, reduced motion |
+| כל החלונות | `padding: max(..., var(--safe-*))`, ושטח לחיצה של 44px סביב כפתור הסגירה (`::after`) |
+| כל העמודים | `100dvh` אחרי `100vh`, וגובה Navbar אמיתי גם בסטודיו (במקום 90px קבוע) |
+| `components/PageError/` (חדש) | עמוד שלא נטען. בשימוש ב-`EditRoom` וב-`ManageRoomQuestions` |
+
+### בדיקות
+- **שרת 32/32.** חדש: `server/tests/emailAndLimits.test.js` (Resend מדומה: הצלחה, 403, נפילת רשת, בלי הגדרות. בריחת HTML בשם. 429 אחרי 10 בקשות).
+- **לקוח 15/15.** חדש: `client/tests/` עם `node:test`. Vite שכבר מותקן טוען את הקוד האמיתי, ו-`react-dom/server` מצייר מסכים. בלי חבילות חדשות.
+- **בדפדפן:** חדר 86 מתחילתו ועד מסך הסיום, כולל מנעול, מפה ופנס, לאורך ולרוחב. מסכי הכניסה, הלובי, המדריך, הסטודיו והמשחק ב-6 גדלים (320–1280): בלי גלישה לרוחב.
+- **lint 0, build תקין** (42 קבצים במטמון של ה-PWA).
+- משתמשי הבדיקה (`uitest_*`) נמחקו מה-DB המקומי. ה-DB בענן לא שונה.
+
+---
+
 ## V2 קבוצה ב: ולידציה, חיבור שנשמר, Google ואיפוס סיסמה ✅
 
 ### מיגרציה 015 (`server/migrations/015_auth_sessions_google_reset.sql`)

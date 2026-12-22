@@ -28,7 +28,8 @@ const Navbar = () => {
         publish();
         if (typeof ResizeObserver === 'undefined') return undefined;
         const observer = new ResizeObserver(publish);
-        observer.observe(bar);
+        // border-box: גם שינוי ב-padding (שוליים בטוחים בסיבוב הטלפון) מעדכן את הגובה
+        observer.observe(bar, { box: 'border-box' });
         return () => observer.disconnect();
     }, []);
 
