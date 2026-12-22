@@ -1,0 +1,196 @@
+/* ServerGate.module.css: מסך הפתיחה / התעוררות השרת.
+   כחול-לילה #0b0f19, סמל זהב במרכז, גלגלי שיניים שמסתובבים לאט, הילות טורקיז וסגול, ופס התקדמות. */
+
+.screen {
+    direction: rtl;
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 24px;
+    box-sizing: border-box;
+    overflow: hidden;
+    background:
+        radial-gradient(60% 50% at 50% 40%, rgba(30, 41, 74, 0.85), transparent 70%),
+        #0b0f19;
+    color: #eef2fb;
+    text-align: center;
+    animation: fadeIn 0.45s ease-out both;
+}
+
+/* הילות קסם עדינות */
+.glowCyan,
+.glowViolet {
+    position: absolute;
+    width: 46vmax;
+    height: 46vmax;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.22;
+    pointer-events: none;
+}
+
+.glowCyan {
+    top: -14vmax;
+    inset-inline-end: -12vmax;
+    background: #22d3ee;
+    animation: drift 14s ease-in-out infinite alternate;
+}
+
+.glowViolet {
+    bottom: -16vmax;
+    inset-inline-start: -14vmax;
+    background: #8b5cf6;
+    animation: drift 17s ease-in-out infinite alternate-reverse;
+}
+
+/* הסמל וגלגלי השיניים */
+.emblemWrap {
+    position: relative;
+    width: min(220px, 52vw);
+    aspect-ratio: 1;
+}
+
+.emblem {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 22px rgba(223, 183, 108, 0.35)) drop-shadow(0 0 40px rgba(94, 234, 212, 0.12));
+    animation: sway 5s ease-in-out infinite;
+}
+
+.gear {
+    position: absolute;
+    color: rgba(223, 183, 108, 0.38);
+}
+
+.gearBig {
+    width: 46%;
+    top: -9%;
+    inset-inline-start: -16%;
+    animation: spin 18s linear infinite;
+}
+
+.gearSmall {
+    width: 32%;
+    bottom: -4%;
+    inset-inline-end: -12%;
+    animation: spin 12s linear infinite reverse;
+}
+
+/* חוט חול זהוב שיורד מתחת לסמל */
+.sand {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: -18px;
+    width: 2px;
+    height: 16px;
+    background: linear-gradient(#f3d892, rgba(243, 216, 146, 0));
+    transform: translateX(-50%);
+    animation: trickle 1.4s ease-in infinite;
+}
+
+.still .emblem,
+.still .gear,
+.still .sand {
+    animation: none;
+}
+
+.still .sand { display: none; }
+
+.defs {
+    position: absolute;
+}
+
+/* טקסט */
+.text {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    max-width: 460px;
+}
+
+.title {
+    margin: 0;
+    color: #f3d892;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: clamp(22px, 5vw, 30px);
+    font-weight: 700;
+    text-shadow: 0 0 16px rgba(223, 183, 108, 0.45);
+}
+
+.subtitle {
+    margin: 0;
+    color: #c9d1e3;
+    font-family: 'Assistant', sans-serif;
+    font-size: clamp(15px, 3.6vw, 17px);
+    line-height: 1.6;
+}
+
+/* פס התקדמות: הרוחב מגיע מ-JS כמשתנה --progress (0 עד 1) */
+.bar {
+    width: min(320px, 76vw);
+    height: 6px;
+    margin-top: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.barFill {
+    display: block;
+    width: calc(var(--progress, 0) * 100%);
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #a78bfa, #5eead4 45%, #f3d892);
+    box-shadow: 0 0 12px rgba(94, 234, 212, 0.55);
+    transition: width 0.4s ease-out;
+}
+
+.retry {
+    min-height: 48px;
+    margin-top: 8px;
+    padding: 10px 32px;
+    border: 1px solid #f6dd9b;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #8a5f24, #f6dd9b 40%, #c8954a);
+    color: #2a1a05;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.retry:focus-visible {
+    outline: 2px solid #5eead4;
+    outline-offset: 3px;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes sway {
+    0%, 100% { transform: rotate(-2deg) translateY(0); }
+    50% { transform: rotate(2deg) translateY(-4px); }
+}
+@keyframes trickle {
+    0% { opacity: 0; transform: translate(-50%, -6px) scaleY(0.4); }
+    40% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, 6px) scaleY(1); }
+}
+@keyframes drift {
+    from { transform: translate(0, 0); }
+    to { transform: translate(-4vmax, 3vmax); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .screen, .emblem, .gear, .sand, .glowCyan, .glowViolet { animation: none; }
+    .barFill { transition: none; }
+}

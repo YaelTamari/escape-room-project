@@ -13,6 +13,7 @@ import audioEngine from '../../services/audioEngine';
 import { assetUrl } from '../../config';
 import styles from './Lobby.module.css'; // ייבוא ה-CSS המופרד
 import Icon from '../../components/Icon/Icon';
+import InstallApp from '../../components/InstallApp/InstallApp';
 
 const DEFAULT_ROOM_IMAGE = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop';
 
@@ -158,6 +159,9 @@ const Lobby = () => {
                 </button>
 
                 {error && <p className={styles.errorMessage}>{error}</p>}
+
+                {/* הצעה להתקין את המשחק למסך הבית (מוצגת רק כשאפשר, ועד שסוגרים אותה) */}
+                <InstallApp />
             </div>
 
             {/* רשת החדרים */}

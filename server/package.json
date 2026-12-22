@@ -8,7 +8,7 @@
     "dev": "node --watch server.js",
     "migrate": "node scripts/migrate.js",
     "seed:assets": "node seedAssets.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test \"tests/**/*.test.js\"",
     "migrate:uploads": "node scripts/migrateUploadsToCloud.js",
     "db:export": "node scripts/dbTransfer.js export",
     "db:import": "node scripts/dbTransfer.js import",
