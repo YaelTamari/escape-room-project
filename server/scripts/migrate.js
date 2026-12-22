@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 import { dbConnectionOptions } from '../config/dbOptions.js';
+import { runMigrationSql } from './migrationRunner.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '..', '.env'), quiet: true });
@@ -46,7 +47,7 @@ async function migrate() {
             console.log(`▶ מריץ ${file}...`);
             await connection.beginTransaction();
             try {
-                await connection.query(sql);
+                await runMigrationSql(connection, sql);
                 await connection.query('INSERT INTO schema_migrations (name) VALUES (?)', [file]);
                 await connection.commit();
                 console.log(`✔ ${file} הושלם`);
