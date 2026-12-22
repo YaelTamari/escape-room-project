@@ -10,7 +10,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 30px 16px 16px;
+    padding: max(30px, var(--safe-top, 0px)) max(16px, var(--safe-right, 0px)) max(16px, var(--safe-bottom, 0px)) max(16px, var(--safe-left, 0px));
     background: rgba(2, 6, 23, 0.72);
     backdrop-filter: blur(9px);
     -webkit-backdrop-filter: blur(9px);
@@ -75,3 +75,6 @@
 @media (prefers-reduced-motion: reduce) {
     .overlay, .dialog { animation: none; }
 }
+
+/* שטח לחיצה של 44px סביב כפתור הסגירה */
+.close::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }

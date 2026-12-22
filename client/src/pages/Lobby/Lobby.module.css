@@ -8,8 +8,12 @@
     position: relative;
     isolation: isolate;            /* שכבות הרקע (z-index: -1) נשארות בתוך הלובי */
     padding-top: var(--navbar-height, 90px);   /* הגובה האמיתי של ה-Navbar (גם במובייל) */
+    padding-left: var(--safe-left, 0px);
+    padding-right: var(--safe-right, 0px);
+    padding-bottom: var(--safe-bottom, 0px);
     background-color: #020617;
     min-height: 100vh;
+    min-height: 100dvh;
     color: #f8fafc;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     direction: rtl;

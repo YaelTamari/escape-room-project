@@ -1,71 +1,102 @@
 import React, { useState, useContext } from 'react';
 import { useNavigate, Link, Navigate } from 'react-router-dom';
-import { registerUser } from '../../api/authApi';
+import { registerUser, loginWithGoogle } from '../../api/authApi';
 import { AuthContext } from '../../context/auth';
 import PasswordField from '../../components/AuthUI/PasswordField';
-import { passwordStrength, isValidEmail, isValidPhone } from '../../utils/passwordRules';
+import GoogleButton from '../../components/GoogleButton/GoogleButton';
+import { passwordStrength, isValidEmail, isValidPhone, isValidUsername, PASSWORD_MIN } from '../../utils/passwordRules';
 import ui from '../../components/AuthUI/AuthUI.module.css';
 
 const EMPTY = { full_name: '', username: '', email: '', phone: '' };
+const ALL_TOUCHED = { full_name: true, username: true, email: true, phone: true, confirm: true };
 
 /**
- * הרשמה מלאה: שם מלא, שם משתמש, אימייל ייחודי, טלפון, וסיסמה קפדנית
- * (מד חוזק חי, אימות סיסמה, הצגה / הסתרה). השרת בודק שוב את הכל.
+ * הרשמה: שם מלא, שם משתמש, אימייל ייחודי, טלפון, וסיסמה של 12 תווים לפחות + אימות.
+ * הבדיקות כאן רק עוזרות למלא נכון. השרת בודק שוב את הכל, ושגיאה ממנו מוצגת ליד השדה המתאים.
  */
 const Register = () => {
     const [form, setForm] = useState(EMPTY);
     const [password, setPassword] = useState('');
     const [confirm, setConfirm] = useState('');
+    const [remember, setRemember] = useState(false);
     const [touched, setTouched] = useState({});
+    const [submitted, setSubmitted] = useState(false);   // שגיאת הסיסמה מוצגת רק אחרי ניסיון שליחה (עד אז יש את רשימת הכללים)
+    const [serverErrors, setServerErrors] = useState({});
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
 
-    const { authenticate, user } = useContext(AuthContext);
+    const { authenticate, user, loading } = useContext(AuthContext);
     const navigate = useNavigate();
 
-    if (user) return <Navigate to="/lobby" replace />;
+    if (loading) return <div className={ui.page} role="status" aria-label="בודקים חיבור שמור" />;
+    if (user) return <Navigate to={user.role === 'developer' ? '/developer' : '/lobby'} replace />;
 
-    const set = (name) => (e) => setForm(prev => ({ ...prev, [name]: e.target.value }));
+    const set = (name) => (e) => {
+        setForm(prev => ({ ...prev, [name]: e.target.value }));
+        setServerErrors(prev => ({ ...prev, [name]: '' }));
+    };
     const touch = (name) => () => setTouched(prev => ({ ...prev, [name]: true }));
 
     const personal = { fullName: form.full_name, username: form.username, email: form.email, phone: form.phone };
     const strength = passwordStrength(password, personal);
     const fieldErrors = {
-        full_name: form.full_name.trim().length < 2 ? 'יש לכתוב שם מלא' : '',
-        username: !/^[\p{L}\d_.-]{3,30}$/u.test(form.username.trim()) ? '3–30 תווים, בלי רווחים' : '',
-        email: !isValidEmail(form.email) ? 'כתובת אימייל לא תקינה' : '',
-        phone: !isValidPhone(form.phone) ? 'מספר טלפון לא תקין (9–15 ספרות)' : '',
-        confirm: confirm && confirm !== password ? 'הסיסמאות לא זהות' : ''
+        full_name: serverErrors.full_name || (form.full_name.trim().length < 2 ? 'יש לכתוב שם מלא.' : ''),
+        username: serverErrors.username || (!isValidUsername(form.username) ? '3–30 תווים: אותיות, ספרות, נקודה, מקף או קו תחתון.' : ''),
+        email: serverErrors.email || (!isValidEmail(form.email) ? 'יש להזין כתובת אימייל תקינה.' : ''),
+        phone: serverErrors.phone || (!isValidPhone(form.phone) ? 'מספר הטלפון אינו תקין (9–15 ספרות).' : ''),
+        password: serverErrors.password || (!password ? 'יש להזין סיסמה.'
+            : [...password].length < PASSWORD_MIN ? `יש להזין סיסמה באורך ${PASSWORD_MIN} תווים לפחות.`
+                : !strength.valid ? 'הסיסמה לא עומדת בכללים שלמטה.' : ''),
+        confirm: serverErrors.confirm_password || (confirm !== password ? 'הסיסמאות אינן תואמות.' : '')
     };
-    const canSubmit = !Object.values(fieldErrors).some(Boolean) && strength.valid && confirm === password && !busy;
+    const hasErrors = Object.values(fieldErrors).some(Boolean);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setTouched({ full_name: true, username: true, email: true, phone: true, confirm: true });
-        if (!canSubmit) return;
+        setTouched(ALL_TOUCHED);
+        setSubmitted(true);
         setError('');
+        if (hasErrors) {
+            setError('יש לתקן את השדות המסומנים.');
+            return;
+        }
         setBusy(true);
         try {
-            const data = await registerUser({ ...form, password, confirm_password: confirm });
-            if (data.success) {
-                authenticate(data.user, data.token);
-                navigate('/lobby', { replace: true });
-            } else {
-                setError(data.message || 'ההרשמה נכשלה.');
-            }
+            const data = await registerUser({ ...form, password, confirm_password: confirm }, remember);
+            authenticate(data.user, data.accessToken);
+            navigate('/lobby', { replace: true });
         } catch (err) {
-            setError(err?.message || 'ההרשמה נכשלה. נסו שוב.');
+            // שגיאה של שדה מסוים (למשל "שם המשתמש כבר תפוס"): מוצגת ליד השדה
+            if (err?.field) setServerErrors(prev => ({ ...prev, [err.field]: err.message }));
+            else setError(err?.message || 'ההרשמה נכשלה. נסו שוב.');
         } finally {
             setBusy(false);
         }
     };
 
+    const handleGoogle = async (credential) => {
+        setError('');
+        setBusy(true);
+        try {
+            const data = await loginWithGoogle(credential, remember);
+            authenticate(data.user, data.accessToken);
+            navigate(data.user.role === 'developer' ? '/developer' : '/lobby', { replace: true });
+        } catch (err) {
+            setError(err?.message || 'ההרשמה עם Google נכשלה. נסו שוב.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const showError = (name) => touched[name] && fieldErrors[name];
+
     const textField = (name, label, props = {}) => (
         <div className={ui.field}>
             <label htmlFor={`reg-${name}`} className={ui.label}>{label}</label>
             <input id={`reg-${name}`} value={form[name]} onChange={set(name)} onBlur={touch(name)}
-                aria-invalid={touched[name] && !!fieldErrors[name]} className={ui.input} required {...props} />
-            {touched[name] && fieldErrors[name] && <span className={ui.fieldError}>{fieldErrors[name]}</span>}
+                aria-invalid={!!showError(name)} aria-describedby={showError(name) ? `reg-${name}-error` : undefined}
+                className={ui.input} required {...props} />
+            {showError(name) && <span id={`reg-${name}-error`} className={ui.fieldError}>{fieldErrors[name]}</span>}
         </div>
     );
 
@@ -73,7 +104,7 @@ const Register = () => {
         <div className={ui.page}>
             <div className={`${ui.card} ${ui.cardWide}`}>
                 <h1 className={ui.title}>הצטרפות למסדר החוקרים</h1>
-                <p className={ui.subtitle}>כמה פרטים, וסיסמה חזקה, והשער נפתח ✦</p>
+                <p className={ui.subtitle}>כמה פרטים, סיסמה טובה, והשער נפתח ✦</p>
 
                 <form onSubmit={handleSubmit} className={ui.form} noValidate>
                     <div className={ui.grid}>
@@ -83,19 +114,32 @@ const Register = () => {
                         {textField('phone', 'טלפון', { type: 'tel', autoComplete: 'tel', dir: 'ltr', placeholder: '050-1234567' })}
                     </div>
 
-                    <PasswordField label="סיסמה" value={password} onChange={setPassword} autoComplete="new-password" showMeter personal={personal} />
                     <div className={ui.field}>
-                        <PasswordField label="אימות סיסמה" value={confirm} onChange={(v) => { setConfirm(v); setTouched(t => ({ ...t, confirm: true })); }}
-                            autoComplete="new-password" invalid={!!fieldErrors.confirm} />
-                        {touched.confirm && fieldErrors.confirm && <span className={ui.fieldError}>{fieldErrors.confirm}</span>}
+                        <PasswordField label="סיסמה" value={password}
+                            onChange={(v) => { setPassword(v); setServerErrors(p => ({ ...p, password: '' })); }}
+                            autoComplete="new-password" showMeter personal={personal} invalid={submitted && !!fieldErrors.password} />
+                        {submitted && fieldErrors.password && <span className={ui.fieldError} role="alert">{fieldErrors.password}</span>}
                     </div>
+                    <div className={ui.field}>
+                        <PasswordField label="אימות סיסמה" value={confirm}
+                            onChange={(v) => { setConfirm(v); setServerErrors(p => ({ ...p, confirm_password: '' })); setTouched(t => ({ ...t, confirm: true })); }}
+                            autoComplete="new-password" invalid={!!showError('confirm')} />
+                        {showError('confirm') && <span className={ui.fieldError}>{fieldErrors.confirm}</span>}
+                    </div>
+
+                    <label className={ui.checkbox}>
+                        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                        זכור אותי במכשיר הזה
+                    </label>
 
                     {error && <p className={`${ui.message} ${ui.messageError}`} role="alert">{error}</p>}
 
-                    <button type="submit" className={ui.goldButton} disabled={!canSubmit}>
+                    <button type="submit" className={ui.goldButton} disabled={busy}>
                         {busy ? 'רושמים אותך...' : 'הרשמה ✦'}
                     </button>
                 </form>
+
+                <GoogleButton onCredential={handleGoogle} text="signup_with" disabled={busy} />
 
                 <p className={ui.footer}>
                     כבר יש לך משתמש? <Link to="/login" className={ui.link}>להתחברות</Link>

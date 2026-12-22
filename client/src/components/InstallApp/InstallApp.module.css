@@ -1,0 +1,141 @@
+/* InstallApp.module.css: כרטיס התקנה עדין בלובי. כחול-לילה, מסגרת זהב דקה ונגיעת טורקיז */
+
+.card {
+    direction: rtl;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: min(560px, calc(100% - 24px));
+    margin: 18px auto 0;
+    padding: 12px 14px;
+    border: 1px solid rgba(223, 183, 108, 0.45);
+    border-radius: 16px;
+    background:
+        radial-gradient(120% 140% at 100% 0%, rgba(94, 234, 212, 0.10), transparent 55%),
+        radial-gradient(120% 140% at 0% 100%, rgba(167, 139, 250, 0.10), transparent 55%),
+        rgba(11, 15, 25, 0.88);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    box-sizing: border-box;
+    text-align: right;
+    animation: rise 0.5s ease-out both;
+}
+
+.emblem {
+    flex: 0 0 auto;
+    width: 52px;
+    height: 52px;
+    filter: drop-shadow(0 0 10px rgba(223, 183, 108, 0.35));
+}
+
+.text {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.title {
+    color: #f3d892;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 17px;
+}
+
+.subtitle {
+    color: #c9d1e3;
+    font-family: 'Assistant', sans-serif;
+    font-size: 14px;
+}
+
+.steps {
+    margin: 8px 0 0;
+    padding-inline-start: 20px;
+    color: #e7ecf7;
+    font-family: 'Assistant', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* סמל השיתוף של iOS (ריבוע עם חץ למעלה), מצויר ב-CSS */
+.shareGlyph {
+    display: inline-block;
+    position: relative;
+    width: 11px;
+    height: 11px;
+    margin: 0 3px;
+    border: 1.5px solid #5eead4;
+    border-top: none;
+    border-radius: 0 0 2px 2px;
+    vertical-align: -1px;
+}
+
+.shareGlyph::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    width: 1.5px;
+    height: 10px;
+    background: #5eead4;
+    transform: translateX(-50%);
+}
+
+.actions {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.installButton {
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 1px solid #f6dd9b;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #8a5f24, #f6dd9b 40%, #c8954a);
+    color: #2a1a05;
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.installButton:hover,
+.installButton:focus-visible {
+    box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.35);
+    outline: none;
+}
+
+.closeButton {
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #9aa6bf;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.closeButton:hover,
+.closeButton:focus-visible {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    outline: none;
+}
+
+@media (max-width: 480px) {
+    .card { flex-wrap: wrap; }
+    .text { flex-basis: calc(100% - 70px); }
+    .actions { width: 100%; justify-content: flex-end; }
+}
+
+@keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card { animation: none; }
+}

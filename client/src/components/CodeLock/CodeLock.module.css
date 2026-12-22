@@ -509,3 +509,8 @@
     .status_opening .body, .status_opening .halo { animation: none; }
     .mote, .spark { animation: none; opacity: 0; }
 }
+
+/* מגע: חצי הגלגל גבוהים יותר, כדי שקל לפגוע בהם באגודל */
+@media (pointer: coarse), (max-width: 480px), (max-height: 500px) {
+    .wheelArrow { height: 30px; }
+}

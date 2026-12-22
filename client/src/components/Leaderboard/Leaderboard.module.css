@@ -191,7 +191,7 @@
     background: rgba(240, 207, 138, 0.18);
     border: 1px solid rgba(240, 207, 138, 0.6);
     color: #fde68a;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
 }
 
@@ -221,6 +221,7 @@
 /* === בתוך החלון הקופץ: גלילה פנימית וכפתורים בתחתית === */
 .scrollable {
     max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px);
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: rgba(212, 171, 95, 0.5) transparent;

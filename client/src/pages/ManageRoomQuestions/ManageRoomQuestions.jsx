@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { createQuestion, getQuestionsByRoom, updateQuestion, deleteQuestion } from '../../api/questionApi';
 import { getRoomById } from '../../api/roomApi';
 import Navbar from '../../components/Navbar/Navbar';
+import PageError from '../../components/PageError/PageError';
 import Modal from '../../components/Modal/Modal';
 import { useFetch } from '../../hooks/useFetch';
 import RoomElementsManager from '../../components/RoomElementsManager/RoomElementsManager';
@@ -221,7 +222,18 @@ const ManageRoomQuestions = () => {
     };
 
     if (loading) return <div className={styles.loadingState}><Icon name="hourglass" /> טוען את נתוני החדר...</div>;
-    if (error) return <div className={styles.errorState}>{error}</div>;
+    if (error) {
+        return (
+            <div className={styles.pageContainer}>
+                <Navbar />
+                <PageError
+                    message="לא הצלחנו לטעון את החדר. ייתכן שהוא נמחק, שאין הרשאה לערוך אותו, או שהחיבור נקטע."
+                    onRetry={() => window.location.reload()}
+                    backTo="/developer" backText="חזרה לסטודיו"
+                />
+            </div>
+        );
+    }
 
     return (
         <div className={styles.pageContainer}>
