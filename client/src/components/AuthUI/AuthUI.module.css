@@ -9,13 +9,19 @@
     padding: max(24px, var(--safe-top, 0px)) max(16px, var(--safe-right, 0px)) max(24px, var(--safe-bottom, 0px)) max(16px, var(--safe-left, 0px));
     box-sizing: border-box;
     direction: rtl;
-    /* התחברות והרשמה: נשארות עם העיר הקסומה (לבקשתך), ולא עם יער הלובי */
+    /* רקע אולם הדלת הנעולה (מקור: רקע התחברות.jpeg). מוגש מהאתר עצמו, ולכן נטען גם כשהשרת עוד מתעורר */
+    --auth-background: url('/backdrop/login.webp');
     background-color: #020617;
     background-image:
         radial-gradient(ellipse at 50% 0%, rgba(30, 58, 138, 0.35), transparent 60%),
-        var(--auth-background, none);
+        var(--auth-background);
     background-size: cover;
     background-position: center;
+}
+
+/* מסך לאורך (טלפון): חיתוך של מרכז התמונה, קובץ קטן יותר */
+@media (max-width: 768px) and (orientation: portrait) {
+    .page { --auth-background: url('/backdrop/login-mobile.webp'); }
 }
 
 /* כרטיס עם מסגרת זהב כפולה, כמו כרטיסי החדרים */

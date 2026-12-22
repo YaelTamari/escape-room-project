@@ -59,6 +59,8 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // מעטפת האפליקציה בלבד: הקוד, העיצוב, האייקונים ורקע היער. נשמרים מראש, כך שהאתר נפתח מהר וגם בלי רשת.
           globPatterns: ['**/*.{js,css,html,ico,png,webp,woff2,svg}', 'backdrop/*.jpg'],
+          // רקע ההתחברות (2 גדלים): נטען רק במסך ההתחברות, ורק הגודל המתאים
+          globIgnores: ['backdrop/login*.webp'],
           // כל ניווט (רענון של /lobby, קישור ישיר לחדר) מקבל את index.html מהמטמון
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],

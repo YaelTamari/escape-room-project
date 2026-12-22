@@ -10,6 +10,17 @@
 
 ---
 
+## רקע ההתחברות וכפתור Google
+
+| קובץ | מה |
+|---|---|
+| `client/public/backdrop/login.webp`, `login-mobile.webp` (חדשים) | 1920×1080 למחשב, 960×1280 (חיתוך המרכז) לטלפון לאורך |
+| `AuthUI.module.css`, `globalVariables.js` | הרקע מוגדר ב-CSS ולא תלוי בכתובת השרת |
+| `GoogleButton.module.css` | `color-scheme: light` לעטיפת הכפתור |
+| `client/vite.config.js` | הרקעים לא נכנסים למטמון ההתקנה של ה-PWA |
+
+---
+
 ## תיקון: מיגרציה 015 ב-TiDB
 
 | קובץ | מה |
