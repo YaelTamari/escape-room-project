@@ -16,6 +16,8 @@ const CreateRoom = lazy(() => import('./pages/CreateRoom/CreateRoom'));
 const EditRoom = lazy(() => import('./pages/EditRoom/EditRoom'));
 const ManageRoomQuestions = lazy(() => import('./pages/ManageRoomQuestions/ManageRoomQuestions'));
 const ManageUsers = lazy(() => import('./pages/ManageUsers/ManageUsers'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword/ResetPassword'));
 
 import './assets/fonts/fonts.css';
 
@@ -29,6 +31,8 @@ function App() {
       <Route path="/" element={<Navigate to="/login" />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       {/* 2. אזור המשחק: שחקנים, וגם מנהלים שרוצים לבדוק חדרים (בלי נעילת נקודות) */}
       <Route element={<ProtectedRoute allowedRoles={['player', 'developer']} />}>

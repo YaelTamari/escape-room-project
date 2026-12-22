@@ -8,7 +8,7 @@
     "dev": "node --watch server.js",
     "migrate": "node scripts/migrate.js",
     "seed:assets": "node seedAssets.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test \"tests/**/*.test.js\"",
     "migrate:uploads": "node scripts/migrateUploadsToCloud.js",
     "db:export": "node scripts/dbTransfer.js export",
     "db:import": "node scripts/dbTransfer.js import",
@@ -25,6 +25,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-rate-limit": "^7.5.1",
+    "google-auth-library": "^10.9.1",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
     "mysql2": "^3.22.4"

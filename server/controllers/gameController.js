@@ -567,15 +567,50 @@ const reportTimeout = async (req, res) => {
 
 
 // ---------------------------------------------------------------------
-// POST /game/room/:roomId/finish (קיים)
+// POST /game/room/:roomId/finish
+// "סיום חדר" לא מאמין ללקוח: השרת בודק בעצמו שכל השלבים נפתרו (completed_at לכל שאלה).
+// בדרך כלל אין בו צורך, כי החדר כבר מסומן כהושלם בטרנזקציה של התשובה הנכונה האחרונה (submitAnswer).
+// כאן הוא רק מחזיר את המצב האמיתי, ומסמן (שוב, בלי כפילות) אם הכול באמת נפתר. נקודות לא ניתנות כאן.
 // ---------------------------------------------------------------------
 const finishRoom = async (req, res) => {
-    const { roomId } = req.params;
+    const roomId = Number(req.params.roomId);
     const userId = req.user.id;
 
+    if (!Number.isInteger(roomId) || roomId <= 0) {
+        return res.status(400).json({ success: false, message: 'מספר חדר לא תקין' });
+    }
+
     try {
-        await GameModel.completeRoom(userId, roomId);
-        res.json({ success: true, message: "כל הכבוד! החדר סומן כהושלם בהצלחה!" });
+        const room = await RoomModel.findById(roomId);
+        if (!room) return res.status(404).json({ success: false, message: 'החדר לא נמצא' });
+
+        const state = await withTransaction(async (conn) => {
+            const stages = await GameModel.getRoomStages(userId, roomId, conn);
+            // bypassLocks משפיע רק על "נפתח", לא על "הושלם": גם מנהלת צריכה לפתור כל שלב
+            const map = buildStageMap(stages, { bypassLocks: isDeveloper(req) });
+            if (map.roomCompleted) await GameModel.completeRoom(userId, roomId, conn);
+            return map;
+        });
+
+        const completedStages = state.stages.filter(s => s.completed).length;
+        const body = {
+            roomCompleted: state.roomCompleted,
+            completedStages,
+            totalStages: state.stages.length,
+            currentStage: state.currentStage
+        };
+
+        if (!state.roomCompleted) {
+            return res.status(409).json({
+                success: false,
+                ...body,
+                message: state.stages.length === 0
+                    ? 'בחדר זה עדיין אין שלבים.'
+                    : `החדר עוד לא הושלם: נפתרו ${completedStages} מתוך ${state.stages.length} שלבים.`
+            });
+        }
+
+        res.json({ success: true, ...body, message: 'כל הכבוד! החדר הושלם.' });
     } catch (err) {
         sendServerError(res, err);
     }

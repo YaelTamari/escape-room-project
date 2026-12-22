@@ -1,11 +1,33 @@
 /* backdrop.css — רקע הבסיס של האתר (נטען ב-index.html, לפני JS ולפני השרת).
    כך גם בטעינה הראשונה וגם במעבר בין עמודים לא מופיע מסך לבן לרגע:
-   כחול-לילה #070b14, ומעליו היער בערפל עם שכבת כחול כהה (כמו בלובי).
+   כחול-לילה #0b0f19, ומעליו היער בערפל עם שכבת כחול כהה (כמו בלובי).
    השכבה ב-::before קבועה (position: fixed) ולא background-attachment: fixed, שלא נתמך ב-iOS Safari. */
 
+/* אזורים שהמגרעת, הפינות העגולות ופס הבית של הטלפון מסתירים (viewport-fit=cover).
+   0 במחשב ובדפדפן רגיל. כל הפסים והחלונות משתמשים במשתנים האלה */
+:root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+}
+
 html {
-    background-color: #070b14;
+    background-color: #0b0f19;
     color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+/* מגע: בלי ההבהוב האפור של הדפדפן ובלי השהיית לחיצה כפולה */
+button,
+a,
+input,
+select,
+textarea,
+label {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 }
 
 html,
@@ -25,7 +47,7 @@ body::before {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background-color: #070b14;
+    background-color: #0b0f19;
     background-image:
         linear-gradient(rgba(7, 11, 20, 0.76), rgba(7, 11, 20, 0.76)),
         url('/backdrop/forest.jpg');

@@ -2,10 +2,11 @@
 
 .page {
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px 16px;
+    padding: max(24px, var(--safe-top, 0px)) max(16px, var(--safe-right, 0px)) max(24px, var(--safe-bottom, 0px)) max(16px, var(--safe-left, 0px));
     box-sizing: border-box;
     direction: rtl;
     /* התחברות והרשמה: נשארות עם העיר הקסומה (לבקשתך), ולא עם יער הלובי */
@@ -111,10 +112,10 @@
 .eye {
     position: absolute;
     top: 50%;
-    left: 6px;
+    left: 2px;
     translate: 0 -50%;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border-radius: 8px;
     border: 0;
     background: transparent;
@@ -179,6 +180,11 @@
     cursor: pointer;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
     transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    /* גם כשזה קישור (<Link>) ולא כפתור */
+    display: block;
+    box-sizing: border-box;
+    text-align: center;
+    text-decoration: none;
 }
 
 .goldButton:hover:not(:disabled) {
@@ -230,7 +236,7 @@
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: 30px 14px;
+    padding: max(30px, var(--safe-top, 0px)) max(14px, var(--safe-right, 0px)) max(30px, var(--safe-bottom, 0px)) max(14px, var(--safe-left, 0px));
     overflow-y: auto;
     background: rgba(2, 6, 23, 0.8);
     backdrop-filter: blur(5px);
@@ -298,3 +304,70 @@
     .rules { grid-template-columns: 1fr; }
     .title { font-size: 26px; }
 }
+
+/* === V2: "זכור אותי", "שכחתי סיסמה", ומסכי האיפוס === */
+.optionsRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 14.5px;
+}
+
+.checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #cbd5e1;
+    cursor: pointer;
+    user-select: none;
+}
+
+.checkbox input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: #d6aa4a;
+    cursor: pointer;
+}
+
+.smallLink {
+    color: #f3d99a;
+    font-size: 14.5px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.smallLink:hover,
+.smallLink:focus-visible { color: #fff3cf; }
+
+.centerText {
+    margin: 0;
+    text-align: center;
+    color: #cbd5e1;
+    line-height: 1.7;
+}
+
+.bigIcon {
+    display: block;
+    margin: 0 auto 6px;
+    font-size: 40px;
+    line-height: 1;
+    text-align: center;
+}
+
+.section {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(223, 183, 108, 0.25);
+}
+
+.sectionTitle {
+    margin: 0 0 8px;
+    color: #f3d99a;
+    font-size: 16px;
+}
+
+/* שטח לחיצה של 44px סביב כפתור הסגירה */
+.close::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }

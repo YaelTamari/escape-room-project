@@ -7,7 +7,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px 16px;
+    padding: max(24px, var(--safe-top, 0px)) max(16px, var(--safe-right, 0px)) max(24px, var(--safe-bottom, 0px)) max(16px, var(--safe-left, 0px));
     background: radial-gradient(ellipse at 50% 35%, rgba(60, 45, 15, 0.55), rgba(2, 6, 23, 0.92) 70%);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -20,6 +20,7 @@
     position: relative;
     width: min(480px, 100%);
     max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
     display: flex;
     box-sizing: border-box;
     padding: 5px;
@@ -172,7 +173,7 @@
     background: rgba(253, 230, 138, 0.15);
     border: 1px solid rgba(253, 230, 138, 0.5);
     color: #fde68a;
-    font-size: 11px;
+    font-size: 12px;
     white-space: nowrap;
 }
 
@@ -241,4 +242,15 @@
 @media (prefers-reduced-motion: reduce) {
     .overlay, .box, .title, .gaugeFill { animation: none; }
     .row { animation: none; opacity: 1; }
+}
+
+/* טלפון לרוחב: פחות ריווח, והכפתורים בשורות של שניים */
+@media (max-height: 500px) {
+    .box { width: min(640px, 100%); }
+    .inner { padding: 18px 20px 14px; }
+    .title { font-size: 27px; }
+    .starsWrap { padding: 8px 0 2px; }
+    .rows { margin: 10px auto 12px; padding: 6px 14px; }
+    .actions { flex-flow: row wrap; }
+    .primary, .secondary { flex: 1 1 45%; min-height: 44px; padding: 8px 12px; font-size: 16px; }
 }

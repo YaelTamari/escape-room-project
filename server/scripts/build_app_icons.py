@@ -1,17 +1,20 @@
 """
-בונה את אייקוני האפליקציה (PWA / favicon) ואת תמונת השיתוף (Open Graph) לתיקייה client/public.
+בונה את אייקוני האפליקציה (PWA / favicon) לתיקייה client/public, ואת תמונת השיתוף (Open Graph).
 
-מקורות: התיבה הסגורה (ui-icons/chest.png) ורקע היער (backgrounds/lobby-forest.jpg).
+המקור היחיד לכל האייקונים: הלוגו המקורי design-sources/brand/איקון-ראשי.png (עותק של איקון.png).
+אין ציור מחדש ואין גרסה מפושטת: כל גודל, גם 16 ו-32, הוא הקטנה של אותו קובץ.
 תוצרים:
-    client/public/icons/icon-192.png, icon-512.png    - אייקון רגיל: תיבה על כחול-לילה עם טבעת זהב
-    client/public/icons/maskable-512.png               - אייקון "ניתן לחיתוך" (Android): רקע מלא, התיבה באזור הבטוח
-    client/public/icons/apple-touch-icon.png           - 180px למסך הבית באייפון
-    client/public/favicon.png                          - 48px ללשונית הדפדפן
-    client/public/og-image.jpg                         - 1200x630 לתצוגה מקדימה בוואטסאפ / פייסבוק
+    client/public/icons/icon-192.png, icon-512.png    - הלוגו, רקע שקוף
+    client/public/icons/maskable-512.png               - הלוגו על רקע מלא #0b0f19, באזור הבטוח (אנדרואיד חותך לעיגול)
+    client/public/icons/apple-touch-icon.png           - 180px, רקע מלא (באייפון אין שקיפות)
+    client/public/favicon.png, favicon.ico             - 48px / 16, 32, 48
+    client/src/assets/brand/emblem.webp                - 320px, למסך ההתעוררות ולכרטיס ההתקנה
+    client/public/og-image.jpg                         - 1200x630 לשיתוף, רק עם --og
 
-הרצה (מתיקיית server):  python scripts/build_app_icons.py
+הרצה (מתיקיית server):  python scripts/build_app_icons.py [--og]
 """
 import os
+import sys
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -21,54 +24,35 @@ CHEST = os.path.join(ROOT, 'server', 'public', 'assets', 'ui-icons', 'chest.png'
 FOREST = os.path.join(ROOT, 'server', 'public', 'assets', 'backgrounds', 'lobby-forest.jpg')
 PUBLIC = os.path.join(ROOT, 'client', 'public')
 ICONS = os.path.join(PUBLIC, 'icons')
+LOGO = os.path.join(ROOT, 'design-sources', 'brand', 'איקון-ראשי.png')
+EMBLEM = os.path.join(ROOT, 'client', 'src', 'assets', 'brand', 'emblem.webp')
+BRAND_BG = (11, 15, 25)   # #0b0f19
 
 NAVY = (7, 11, 20)
-NAVY_LIGHT = (22, 34, 64)
 GOLD = (223, 183, 108)
 GOLD_LIGHT = (246, 221, 155)
 FONTS = 'C:/Windows/Fonts'
 
 
-def radial_navy(size):
-    """רקע כחול-לילה עם "אור" רך במרכז."""
-    img = Image.new('RGB', (size, size), NAVY)
-    glow = Image.new('L', (size, size), 0)
-    ImageDraw.Draw(glow).ellipse((size * 0.12, size * 0.12, size * 0.88, size * 0.88), fill=255)
-    glow = glow.filter(ImageFilter.GaussianBlur(size * 0.16))
-    img.paste(Image.new('RGB', (size, size), NAVY_LIGHT), (0, 0), glow)
-    return img.convert('RGBA')
+def load_logo():
+    """הלוגו המקורי, חתוך לפי השקיפות וממורכז בריבוע שקוף."""
+    logo = Image.open(LOGO).convert('RGBA')
+    box = logo.getchannel('A').point(lambda a: 255 if a > 16 else 0).getbbox()
+    logo = logo.crop(box)
+    side = max(logo.size)
+    square = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+    square.paste(logo, ((side - logo.width) // 2, (side - logo.height) // 2))
+    return square
 
 
-def paste_chest(base, box_ratio, y_shift=0.03):
-    """מדביק את התיבה במרכז, ברוחב box_ratio מהאייקון, עם הילת זהב רכה מאחוריה."""
-    size = base.width
-    chest = Image.open(CHEST).convert('RGBA')
-    w = int(size * box_ratio)
-    chest = chest.resize((w, round(chest.height * w / chest.width)), Image.LANCZOS)
-    x = (size - chest.width) // 2
-    y = (size - chest.height) // 2 + int(size * y_shift)
-    halo = Image.new('RGBA', base.size, (0, 0, 0, 0))
-    ImageDraw.Draw(halo).ellipse((x, y, x + chest.width, y + chest.height), fill=GOLD + (110,))
-    halo = halo.filter(ImageFilter.GaussianBlur(size * 0.07))
-    base.alpha_composite(halo)
-    base.alpha_composite(chest, (x, y))
-    return base
-
-
-def gold_ring(base, inset, width):
-    d = ImageDraw.Draw(base)
-    s = base.width
-    d.rounded_rectangle((inset, inset, s - inset, s - inset), radius=s * 0.2, outline=GOLD, width=width)
-    return base
-
-
-def build_icon(size, maskable=False):
-    base = radial_navy(size)
-    if maskable:
-        # באנדרואיד המערכת חותכת לעיגול / ריבוע מעוגל. "האזור הבטוח" הוא 80% האמצעיים
-        return paste_chest(base, 0.56)
-    base = paste_chest(base, 0.7)
-    return gold_ring(base, max(2, size // 40), max(2, size // 48))
+def build_icon(logo, size, ratio, background=None):
+    """הקטנה של הלוגו ל-ratio מהאייקון. background: צבע מלא, או None לשקוף."""
+    inner = round(size * ratio)
+    small = logo.resize((inner, inner), Image.LANCZOS)
+    base = Image.new('RGBA', (size, size), background + (255,) if background else (0, 0, 0, 0))
+    offset = (size - inner) // 2
+    base.alpha_composite(small, (offset, offset))
+    return base.convert('RGB') if background else base
 
 
 def hebrew(text):
@@ -113,14 +97,21 @@ def build_og():
 
 def main():
     os.makedirs(ICONS, exist_ok=True)
-    build_icon(192).save(os.path.join(ICONS, 'icon-192.png'), optimize=True)
-    build_icon(512).save(os.path.join(ICONS, 'icon-512.png'), optimize=True)
-    build_icon(512, maskable=True).save(os.path.join(ICONS, 'maskable-512.png'), optimize=True)
-    # באייפון אין שקיפות במסך הבית, ולכן שומרים בלי ערוץ אלפא
-    build_icon(180).convert('RGB').save(os.path.join(ICONS, 'apple-touch-icon.png'), optimize=True)
-    build_icon(48).save(os.path.join(PUBLIC, 'favicon.png'), optimize=True)
-    build_og()
-    print('נבנו: icons/icon-192, icon-512, maskable-512, apple-touch-icon, favicon.png, og-image.jpg')
+    os.makedirs(os.path.dirname(EMBLEM), exist_ok=True)
+    logo = load_logo()
+    build_icon(logo, 192, 0.96).save(os.path.join(ICONS, 'icon-192.png'), optimize=True)
+    build_icon(logo, 512, 0.96).save(os.path.join(ICONS, 'icon-512.png'), optimize=True)
+    build_icon(logo, 512, 0.72, BRAND_BG).save(os.path.join(ICONS, 'maskable-512.png'), optimize=True)
+    build_icon(logo, 180, 0.86, BRAND_BG).save(os.path.join(ICONS, 'apple-touch-icon.png'), optimize=True)
+    build_icon(logo, 48, 1).save(os.path.join(PUBLIC, 'favicon.png'), optimize=True)
+    # כל גודל מוקטן ישירות מהמקור, וממלא את כל השטח כדי להישאר ברור
+    frames = [build_icon(logo, size, 1) for size in (48, 32, 16)]
+    frames[0].save(os.path.join(PUBLIC, 'favicon.ico'), sizes=[f.size for f in frames], append_images=frames[1:])
+    build_icon(logo, 320, 1).save(EMBLEM, quality=88, method=6)
+    print('נבנו כל האייקונים מהלוגו המקורי')
+    if '--og' in sys.argv:
+        build_og()
+        print('נבנתה og-image.jpg')
 
 
 if __name__ == '__main__':

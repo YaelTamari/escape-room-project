@@ -5,8 +5,9 @@
     /* רקע היער בערפל, כמו בלובי */
     composes: forest from '../../styles/ForestBackground.module.css';
     min-height: 100vh;
+    min-height: 100dvh;
     direction: rtl;
-    padding-bottom: 50px;
+    padding: var(--navbar-height, 90px) var(--safe-right, 0px) 50px var(--safe-left, 0px);
     font-family: 'Frank Ruhl Libre', serif;
 }
 
@@ -17,6 +18,7 @@
     justify-content: center;
     align-items: center;
     height: 100vh;
+    height: 100dvh;
     font-size: 24px;
     color: #dfb76c;
     text-shadow: 0 0 15px rgba(223, 183, 108, 0.5);
@@ -29,7 +31,7 @@
     padding: 50px;
     box-shadow: 0 0 80px rgba(15, 23, 42, 0.8), inset 0 0 30px rgba(0, 0, 0, 0.8);
     max-width: 1180px; /* סטודיו בשתי עמודות (RoomForm) */
-    margin: 40px auto;
+    margin: 20px auto 40px;
 }
 
 
