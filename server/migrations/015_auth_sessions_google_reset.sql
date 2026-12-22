@@ -10,11 +10,13 @@
 --   family_id: כל הסבבים (rotation) של אותו חיבור. שימוש חוזר בטוקן ישן ← כל המשפחה נחסמת.
 -- * password_reset_tokens: קישורי איפוס חד-פעמיים ל-60 דקות. גם כאן רק hash.
 -- =====================================================================
-ALTER TABLE users
-    MODIFY COLUMN password VARCHAR(255) NULL,
-    ADD COLUMN google_sub VARCHAR(64) NULL DEFAULT NULL,
-    ADD COLUMN password_changed_at DATETIME(3) NULL DEFAULT NULL,
-    ADD CONSTRAINT uq_users_google_sub UNIQUE (google_sub);
+-- ב-TiDB, ALTER אחד לא יכול להוסיף עמודה וגם אינדקס עליה ("column does not exist"). לכן כל ALTER עושה דבר אחד.
+-- אפשר להריץ שוב גם אחרי ריצה שנעצרה באמצע (scripts/migrationRunner.js):
+-- @resumable
+ALTER TABLE users MODIFY COLUMN password VARCHAR(255) NULL;
+ALTER TABLE users ADD COLUMN google_sub VARCHAR(64) NULL DEFAULT NULL;
+ALTER TABLE users ADD COLUMN password_changed_at DATETIME(3) NULL DEFAULT NULL;
+ALTER TABLE users ADD UNIQUE INDEX uq_users_google_sub (google_sub);
 
 CREATE TABLE IF NOT EXISTS refresh_sessions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
