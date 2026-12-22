@@ -4,9 +4,103 @@
 > 📚 ההסברים הלימודיים ("איך זה עובד") נמצאים ב-[`LEARNING_GUIDE.md`](LEARNING_GUIDE.md).
 > 🗺️ התוכנית המלאה וההחלטות נמצאות ב-[`../WORK_PLAN.md`](../WORK_PLAN.md).
 
-**ענף:** `feature/escape-room-upgrade` · **עודכן:** 2026-12-07
+**ענף:** `feature/escape-room-v2` · **עודכן:** 2026-12-22
 
 > 🗒️ דיווח קצר ושאלות פתוחות אלייך: [`STATUS_AND_QUESTIONS.md`](STATUS_AND_QUESTIONS.md) · מושגים ורעיונות: [`CONCEPTS_AND_IDEAS.md`](CONCEPTS_AND_IDEAS.md)
+
+---
+
+## V2 קבוצה א: אייקונים, PWA, מסך התעוררות ותיקון סיום חדר ✅
+
+**ענף:** `feature/escape-room-v2` (נפתח מ-`main` = `132ca1a`, עוד לא נדחף)
+
+### שלב 1 · Git
+- `main` כבר כלל את `feature/escape-room-upgrade` (merge `132ca1a`, נדחף). `main` = `origin/main`. אין שינויים שלא נשמרו.
+- **תקלה שנמצאה:** `server/.env` ו-`server/node_modules` נמחקו מהדיסק במיזוג. הסיבה: הם היו שמורים ב-Git ב-`main` הישן (`17ef261`), והוצאו מ-Git בענף (`9f93e0d`).
+  - **שחזור:** `npm ci`, ו-`.env` מ-`git show 17ef261:server/.env` עם `JWT_SECRET` מקומי חדש.
+  - **עדיין חסר:** `CLOUDINARY_URL`, שהמשתמשת צריכה להחזיר.
+
+### שלב 3 · אייקונים ו-PWA
+- **מקור:** `design-sources/brand/איקון-ראשי.png` (2048px, שקוף). העיבוד ב-PIL (`server/scripts/build_app_icons.py`, נכתב מחדש כך שהמקור היחיד הוא הלוגו): חיתוך לפי השקיפות, ריבוע ממורכז, LANCZOS.
+
+| קובץ | מה |
+|---|---|
+| `client/public/icons/icon-192.png`, `icon-512.png` | שקוף, 96% מהשטח |
+| `client/public/icons/maskable-512.png` | רקע `#0b0f19`. הלוגו ב-72%, בתוך העיגול הבטוח של 80% |
+| `client/public/icons/apple-touch-icon.png` | 180, בלי שקיפות (iOS ממלא שחור), 86% |
+| `client/public/favicon.ico` | 16, 32, 48: כל גודל מוקטן ישירות מהלוגו המקורי, בלי עיצוב מחדש |
+| `client/public/favicon.png` | 48 |
+| `client/src/assets/brand/emblem.webp` | 320, 24KB, למסך הפתיחה ולכרטיס ההתקנה |
+
+- **`vite-plugin-pwa@2.0.0` + `workbox-window`** (devDependencies). ה-manifest מוגדר ב-[`vite.config.js`](../client/vite.config.js), ו-`public/manifest.json` נמחק כדי שלא יהיו שניים.
+  - **ערכים:** `theme_color`/`background_color` = `#0b0f19`, `display: standalone`, `orientation: any`, `start_url: /lobby`, `scope: /`.
+- **Service Worker** (generateSW):
+  - **נשמר מראש:** 38 קבצים (1.3MB): JS, CSS, אייקונים ורקע היער.
+  - `navigateFallback: /index.html`.
+  - **runtimeCaching רק לפונטים של Google.** אין כלל ל-API של Render, כך שהתחברות, התקדמות ותשובות תמיד מגיעות מהרשת. בקשות POST לא נשמרות ב-Workbox בכלל.
+- **`registerType: 'prompt'`.** הקומפוננטה [`PwaStatus`](../client/src/components/PwaStatus/PwaStatus.jsx) מציגה "גרסה חדשה מוכנה" (אבל לא בתוך `/play/...`), ובודקת עדכון כל שעה. היא מציגה גם "אין חיבור לאינטרנט".
+- **התקנה:**
+  - [`pwa/installPrompt.js`](../client/src/pwa/installPrompt.js) תופס את `beforeinstallprompt` כבר בטעינה.
+  - [`InstallApp`](../client/src/components/InstallApp/InstallApp.jsx) בלובי: כפתור אמיתי בכרום, או הוראות באייפון. מוסתר כשהאפליקציה כבר מותקנת, ואחרי סגירה לא מופיע 30 יום. אין הודעת הצלחה מומצאת.
+- **`index.html`:** `favicon.ico`, `apple-touch-icon` עם `sizes`, `theme-color` = `#0b0f19`. הקישור ל-manifest מתווסף בבנייה.
+
+### שלב 8 · השרת מתעורר
+- [`utils/serverWake.js`](../client/src/utils/serverWake.js):
+  - רק `GET /api/health`, עם timeout ו-AbortController.
+  - backoff: 1, 2, 4, 8 שניות, עד שתי דקות בסך הכול.
+  - **מה נחשב "עוד עולה":** רק רשת, timeout, 502, 503 או 504. כל תשובה אחרת = השרת ער, כך שהמסך לא מופיע בגלל שגיאות אחרות.
+- [`ServerGate`](../client/src/components/ServerGate/ServerGate.jsx) עוטף את האפליקציה:
+  - עד 0.4 שניות: כלום (בלי הבהוב).
+  - עד 2.5 שניות: "פותחים את השער…".
+  - אחר כך: "השרת מתעורר לחיים... מיד מתחילים!" עם פס התקדמות. הרוחב עובר דרך `useCssVariables`, בלי inline style.
+  - בכישלון: "לא הצלחנו להתחבר לשרת כרגע." + "נסה שוב".
+- **שרת:** `/api/health` מחזיר `Cache-Control: no-store`.
+- **נבדק בדפדפן (גרסה בנויה, `vite preview`):**
+  - **שרת כבוי:** מסך ההתעוררות. אחרי שהשרת הופעל, השער המשיך לבד למסך הכניסה.
+  - **שרת ער:** מסך הכניסה מיד, בלי מסך ביניים.
+  - **שרת כבוי שתי דקות:** מסך הכישלון (ההנפשות נעצרו). "נסה שוב" אחרי הפעלה → כניסה.
+  - **RTL:** תוקן אחרי צילום מסך ראשון שבו הפיסוק היה בצד הלא נכון.
+
+### שלב 9 · באג סיום חדר
+- **הבאג:** `finishRoom` קרא ל-`completeRoom` בלי שום בדיקה, כך שכל שחקן יכול היה לסמן כל חדר כהושלם.
+  - הלקוח לא קורא לנתיב הזה בכלל. החדר מסומן כהושלם בטרנזקציה של התשובה הנכונה האחרונה (`submitAnswer`), והלובי מחשב "פוצח" מ-`buildStageMap`.
+  - לכן הנזק היה רק בעמודה `player_progress.is_completed`, שאף מקום לא קורא. נקודות לא ניתנו דרכו.
+- **התיקון** ([`gameController.js`](../server/controllers/gameController.js)):
+  - בדיקת מספר החדר ו-404 לחדר שלא קיים.
+  - בטרנזקציה: `getRoomStages` + `buildStageMap`.
+  - הושלם רק אם **כל** השלבים עם `completed_at` (גם למנהלת). אחרת 409 עם "נפתרו X מתוך Y".
+  - גוף הבקשה מהלקוח לא נקרא בכלל. נקודות לא ניתנות כאן. `completeRoom` עם `ON DUPLICATE KEY`, כך שאין כפילויות.
+- **בדיקות:**
+  - `server/app.js` הופרד מ-`server.js` (בלי `listen`), כדי שהבדיקות יריצו את השרת על פורט אקראי.
+  - `npm test` = `node --test` (מובנה ב-Node, בלי חבילה חדשה).
+  - [`tests/gameRules.test.js`](../server/tests/gameRules.test.js): 2 בדיקות יחידה ✔.
+  - [`tests/roomCompletion.test.js`](../server/tests/roomCompletion.test.js): 9 בדיקות מול DB **מקומי בלבד** (מסרבות לרוץ מול ענן), עם שחקן וחדר זמניים שנמחקים בסוף. הן מכסות:
+    - finish לפני פתרון.
+    - דגל "הושלם" מזויף מהלקוח.
+    - תשובה נכונה לשלב שאינו אחרון.
+    - פתיחת השלב האחרון בלי פתרון.
+    - תשובה שגויה אחרונה.
+    - כניסה מחדש.
+    - תשובה נכונה אחרונה.
+    - שליחה חוזרת.
+    - מזהה לא תקין.
+  - **תוצאה מול MySQL המקומי: 11/11.**
+  - **שתי טעויות בבדיקות עצמן, שתוקנו:**
+    - `question_type` הוא `text` / `multiple_choice`, לא `open`.
+    - שליחה חוזרת **כן** יכולה להוסיף נקודות כששיא משתפר: בפעם הראשונה השלב נפתר אחרי טעות (5), ובשנייה בלי טעות (7). לכן הבדיקה עכשיו מוודאת דברים אחרים:
+      - שליחה **זהה** נוספת מוסיפה 0.
+      - סך הנקודות = סכום השיאים.
+      - יש שורת `player_progress` אחת.
+  - אחרי הריצה לא נשארים בבסיס הנתונים שחקני `test_finish_*` או חדרי בדיקה.
+
+### כרטיס ההתקנה בלובי (נבדק עם שחקן מקומי זמני, שנמחק)
+- **לפני אירוע ההתקנה:** אין כרטיס.
+- **אחרי** `beforeinstallprompt` (סומלץ באותה צורה שהדפדפן שולח): הכרטיס מופיע, `preventDefault` נקרא.
+- **"התקנה":** `prompt()` נקרא פעם אחת. תשובה "dismissed" ← הכרטיס נעלם ונשמר `installPromptDismissedAt`. אחרי רענון ואירוע נוסף, הכרטיס לא חוזר.
+- **אייפון (UA של ספארי, מסך 375px):** "איך מתקינים?" ← שלושה צעדים עם סמל השיתוף. בלי גלילה לרוחב.
+
+### בדיקות כלליות
+- `npm run lint` נקי, `npm run build` עבר, `node --check` לכל קבצי השרת ששונו.
 
 ---
 

@@ -1,10 +1,10 @@
 /* backdrop.css — רקע הבסיס של האתר (נטען ב-index.html, לפני JS ולפני השרת).
    כך גם בטעינה הראשונה וגם במעבר בין עמודים לא מופיע מסך לבן לרגע:
-   כחול-לילה #070b14, ומעליו היער בערפל עם שכבת כחול כהה (כמו בלובי).
+   כחול-לילה #0b0f19, ומעליו היער בערפל עם שכבת כחול כהה (כמו בלובי).
    השכבה ב-::before קבועה (position: fixed) ולא background-attachment: fixed, שלא נתמך ב-iOS Safari. */
 
 html {
-    background-color: #070b14;
+    background-color: #0b0f19;
     color-scheme: dark;
 }
 
@@ -25,7 +25,7 @@ body::before {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background-color: #070b14;
+    background-color: #0b0f19;
     background-image:
         linear-gradient(rgba(7, 11, 20, 0.76), rgba(7, 11, 20, 0.76)),
         url('/backdrop/forest.jpg');
