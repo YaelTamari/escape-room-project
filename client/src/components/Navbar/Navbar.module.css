@@ -16,7 +16,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 20px;
-    padding: 15px 40px;
+    padding: calc(15px + var(--safe-top, 0px)) calc(40px + var(--safe-right, 0px)) 15px calc(40px + var(--safe-left, 0px));
     background: linear-gradient(135deg, rgba(6, 12, 26, 0.92), rgba(15, 23, 42, 0.97));
     backdrop-filter: blur(15px);
     -webkit-backdrop-filter: blur(15px);
@@ -151,7 +151,7 @@
 
 /* מסך בינוני: הכפתורים כבר לא נכנסים בשורה, אז עוברים להמבורגר */
 @media (max-width: 1100px) {
-    .bar { padding: 8px 14px; gap: 10px; }
+    .bar { padding: calc(8px + var(--safe-top, 0px)) calc(14px + var(--safe-right, 0px)) 8px calc(14px + var(--safe-left, 0px)); gap: 10px; }
 
     .logo { font-size: 18px; }
     .greeting { font-size: 17px; }
@@ -160,8 +160,8 @@
     .burger {
         display: grid;
         place-items: center;
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
         padding: 0;
         border-radius: 10px;
         border: 1px solid rgba(223, 183, 108, 0.45);
@@ -203,7 +203,10 @@
     .menu {
         position: absolute;
         top: 100%;
-        left: 10px;
+        left: calc(10px + var(--safe-left, 0px));
+        max-height: calc(100vh - var(--navbar-height, 56px) - 8px);
+        max-height: calc(100dvh - var(--navbar-height, 56px) - 8px);
+        overflow-y: auto;
         width: min(260px, calc(100vw - 20px));
         flex-direction: column;
         align-items: stretch;
@@ -228,7 +231,7 @@
         visibility: visible;
     }
 
-    .navButton { text-align: start; padding: 10px 12px; }
+    .navButton { flex: 0 0 auto; min-height: 44px; text-align: start; padding: 10px 12px; font-size: 15px; }
 
     .scrim {
         display: block;
@@ -241,15 +244,20 @@
 
 /* טלפון: שורה אחת (~56px). הברכה מתקצרת, והתווית "הנקודות שלי" מוסתרת */
 @media (max-width: 600px) {
-    .bar { padding: 7px 10px; min-height: 56px; }
+    .bar { padding: calc(6px + var(--safe-top, 0px)) calc(10px + var(--safe-right, 0px)) 6px calc(10px + var(--safe-left, 0px)); min-height: 56px; }
     .logoContainer { flex: 0 0 auto; }
     .logo { font-size: 15px; }
     .userSection { gap: 8px; justify-content: center; }
     .greeting { font-size: 14px; }
     .pointsLabel { display: none; }
-    .pointsBadge { padding: 3px 8px; font-size: 12px; }
+    .pointsBadge { padding: 3px 8px; font-size: 13px; }
 }
 
 @media (max-width: 380px) {
     .logo { display: none; }
+}
+
+/* טלפון לרוחב: פס נמוך יותר, כדי להשאיר מקום לחידה */
+@media (max-height: 500px) and (max-width: 1100px) {
+    .bar { min-height: 0; padding-top: calc(3px + var(--safe-top, 0px)); padding-bottom: 3px; }
 }

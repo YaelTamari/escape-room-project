@@ -7,7 +7,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px 14px;
+    padding: max(20px, var(--safe-top, 0px)) max(14px, var(--safe-right, 0px)) max(20px, var(--safe-bottom, 0px)) max(14px, var(--safe-left, 0px));
     background: rgba(2, 6, 23, 0.8);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -19,6 +19,7 @@
     display: flex;
     width: min(980px, 100%);
     max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
     box-sizing: border-box;
     padding: 5px;
     border: 1.5px solid #d4ab5f;
@@ -301,3 +302,6 @@
 @media (max-width: 800px) {
     .typePicker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* שטח לחיצה של 44px סביב כפתור הסגירה */
+.close::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }

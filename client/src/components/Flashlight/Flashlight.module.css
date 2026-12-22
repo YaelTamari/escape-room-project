@@ -15,7 +15,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 18px 14px;
+    padding: max(18px, var(--safe-top, 0px)) max(14px, var(--safe-right, 0px)) max(18px, var(--safe-bottom, 0px)) max(14px, var(--safe-left, 0px));
     direction: rtl;
     background: rgba(1, 3, 10, 0.88);
     backdrop-filter: blur(5px);
@@ -27,6 +27,7 @@
 .dialog {
     position: relative;
     width: min(860px, 100%, calc((100vh - 170px) * 4 / 3));
+    width: min(860px, 100%, calc((100dvh - 170px) * 4 / 3));
     max-height: 100%;
     overflow-y: auto;
     display: flex;
@@ -605,3 +606,6 @@
 }
 
 .inkLabel { color: #94a3b8; font-size: 12px; }
+
+/* שטח לחיצה של 44px סביב כפתור הסגירה */
+.close::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }

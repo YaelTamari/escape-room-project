@@ -14,6 +14,8 @@
     display: flex;
     justify-content: center;
     align-items: center;
+    padding: max(16px, var(--safe-top, 0px)) max(16px, var(--safe-right, 0px)) max(16px, var(--safe-bottom, 0px)) max(16px, var(--safe-left, 0px));
+    box-sizing: border-box;
     z-index: 1000; /* מוודא שהפופ-אפ תמיד יהיה מעל הכל */
     direction: rtl;
 }
@@ -25,7 +27,11 @@
     border-radius: 24px; /* פינות עגולות ואלגנטיות */
     padding: 45px 40px;
     max-width: 550px;
-    width: 90%;
+    width: 100%;
+    /* תמונה או טקסט ארוך: גלילה בתוך החלון, וכפתור הסגירה תמיד נגיש */
+    max-height: 100%;
+    overflow-y: auto;
+    box-sizing: border-box;
     text-align: center;
     /* הילה כחולה וצל עמוק מאחורי התיבה */
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(30, 58, 138, 0.3);
@@ -155,4 +161,15 @@
         opacity: 1;
         transform: scale(1) translateY(0);
     }
+}
+
+@media (max-width: 480px), (max-height: 500px) {
+    .modalBox { padding: 24px 18px; border-radius: 20px; }
+    .title { font-size: 23px; margin-bottom: 14px; }
+    .message { font-size: 17px; margin-bottom: 20px; }
+    .btn { min-height: 44px; padding: 10px 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modalBox { animation: none; }
 }
