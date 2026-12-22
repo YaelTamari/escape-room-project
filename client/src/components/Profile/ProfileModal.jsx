@@ -1,7 +1,9 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AuthContext } from '../../context/auth';
-import { getMyProfile, updateMyProfile, changeMyPassword } from '../../api/authApi';
+import { Link } from 'react-router-dom';
+import { getMyProfile, updateMyProfile, changeMyPassword, linkGoogleAccount } from '../../api/authApi';
+import GoogleButton, { GOOGLE_CLIENT_ID } from '../GoogleButton/GoogleButton';
 import PasswordField from '../AuthUI/PasswordField';
 import { passwordStrength } from '../../utils/passwordRules';
 import ui from '../AuthUI/AuthUI.module.css';
@@ -18,6 +20,8 @@ const ProfileModal = ({ onClose }) => {
     const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
     const [status, setStatus] = useState({ kind: '', text: '' });
     const [busy, setBusy] = useState(false);
+    // חשבון שנפתח עם Google בלי סיסמה, והאם Google מחובר (מגיע מהשרת)
+    const [account, setAccount] = useState({ hasPassword: user?.has_password !== false, googleLinked: !!user?.google_linked });
     const closeRef = useRef(null);
     const onCloseRef = useRef(onClose);
     onCloseRef.current = onClose;
@@ -26,7 +30,11 @@ const ProfileModal = ({ onClose }) => {
     useEffect(() => {
         closeRef.current?.focus({ preventScroll: true });
         getMyProfile()
-            .then(res => res?.user && setDetails({ full_name: res.user.full_name || '', email: res.user.email || '', phone: res.user.phone || '' }))
+            .then(res => {
+                if (!res?.user) return;
+                setDetails({ full_name: res.user.full_name || '', email: res.user.email || '', phone: res.user.phone || '' });
+                setAccount({ hasPassword: res.user.has_password !== false, googleLinked: !!res.user.google_linked });
+            })
             .catch(() => {});
         const onKey = (e) => { if (e.key === 'Escape') onCloseRef.current(); };
         window.addEventListener('keydown', onKey);
@@ -61,8 +69,15 @@ const ProfileModal = ({ onClose }) => {
         run(async () => {
             await changeMyPassword({ current_password: pw.current, new_password: pw.next, confirm_password: pw.confirm });
             setPw({ current: '', next: '', confirm: '' });
-        }, 'הסיסמה הוחלפה ✦');
+        }, 'הסיסמה הוחלפה ✦ שאר המכשירים נותקו.');
     };
+
+    const linkGoogle = (credential) => run(async () => {
+        const res = await linkGoogleAccount(credential);
+        setAccount(a => ({ ...a, googleLinked: true }));
+        updateUser({ google_linked: true });
+        return res;
+    }, 'חשבון Google חובר ✦ מעכשיו אפשר להתחבר גם איתו.');
 
     const setField = (name) => (e) => setDetails(prev => ({ ...prev, [name]: e.target.value }));
 
@@ -103,7 +118,25 @@ const ProfileModal = ({ onClose }) => {
                         <span className={ui.hint}>אפשר להתחבר גם עם האימייל במקום שם המשתמש.</span>
                         {status.text && <p className={`${ui.message} ${status.kind === 'ok' ? ui.messageOk : ui.messageError}`} role="status">{status.text}</p>}
                         <button type="submit" className={ui.goldButton} disabled={busy}>{busy ? 'שומר...' : 'שמירת הפרטים'}</button>
+
+                        {GOOGLE_CLIENT_ID && (
+                            <div className={ui.section}>
+                                <h3 className={ui.sectionTitle}>התחברות עם Google</h3>
+                                {account.googleLinked
+                                    ? <p className={ui.hint}>✓ חשבון Google מחובר לחשבון הזה.</p>
+                                    : <>
+                                        <p className={ui.hint}>חברו את חשבון Google שלכם, ותוכלו להיכנס בלחיצה אחת.</p>
+                                        <GoogleButton onCredential={linkGoogle} text="continue_with" disabled={busy} />
+                                    </>}
+                            </div>
+                        )}
                     </form>
+                ) : !account.hasPassword ? (
+                    <div className={ui.form}>
+                        <p className={ui.centerText}>החשבון נפתח עם Google, ולכן אין לו עדיין סיסמה.</p>
+                        <p className={ui.centerText}>רוצים להתחבר גם עם סיסמה? בקשו קישור לבחירת סיסמה לכתובת {details.email || 'האימייל שלכם'}.</p>
+                        <Link to="/forgot-password" className={ui.goldButton} onClick={onClose}>בחירת סיסמה במייל</Link>
+                    </div>
                 ) : (
                     <form onSubmit={savePassword} className={ui.form}>
                         <PasswordField label="הסיסמה הנוכחית" value={pw.current} onChange={(v) => setPw(p => ({ ...p, current: v }))} autoComplete="current-password" />

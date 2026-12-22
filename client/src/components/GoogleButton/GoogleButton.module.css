@@ -1,0 +1,42 @@
+.wrap {
+    direction: rtl;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+.divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: rgba(223, 229, 242, 0.6);
+    font-size: 0.9rem;
+}
+
+.divider::before,
+.divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(214, 170, 74, 0.45), transparent);
+}
+
+.holder {
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+    width: 100%;
+}
+
+.disabled {
+    pointer-events: none;
+    opacity: 0.55;
+}
+
+.failed {
+    margin: 0;
+    text-align: center;
+    font-size: 0.88rem;
+    color: #f0b8b8;
+}

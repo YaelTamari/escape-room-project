@@ -27,6 +27,10 @@ const verifyToken = async (req, res, next) => {
         if (!user) {
             return res.status(401).json({ success: false, message: "המשתמש לא קיים יותר, יש להתחבר מחדש" });
         }
+        // טוקן שהונפק לפני החלפת / איפוס הסיסמה כבר לא תקף (גם אם עוד לא פג). ראו issuedAfter ב-sessionService
+        if (user.password_changed_at && decoded.iat * 1000 <= new Date(user.password_changed_at).getTime()) {
+            return res.status(401).json({ success: false, message: "הסיסמה הוחלפה. יש להתחבר מחדש" });
+        }
         req.user = { id: user.id, role: user.role, username: user.username };
         next();
     } catch (err) {

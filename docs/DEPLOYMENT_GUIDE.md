@@ -218,6 +218,56 @@ npm run db:export
 
 ---
 
+## שלב 10 · V2: חיבור שנשמר, Google ומיילים (לפני שמעלים את V2)
+
+> ⚠️ **לא לבצע עכשיו.** V2 נשאר בענף `feature/escape-room-v2` עד שתחליטי להעלות אותו.
+
+### 10.1 גיבוי, כי Render מריץ את מיגרציה 015 לבד
+- מיגרציה 015 רק **מוסיפה** (עמודות וטבלאות). ובכל זאת, לפני ההעלאה: `npm run db:export` מול TiDB (עם `.env.cloud`, כמו בשלב 3), ולשמור את הקובץ.
+
+### 10.2 Google Sign-In (10 דקות)
+1. **console.cloud.google.com** ← פרויקט חדש (למשל EscapeMaster).
+2. **APIs & Services → OAuth consent screen:** External, שם האפליקציה, אימייל לתמיכה, הלוגו (`client/public/icons/icon-512.png`). Scopes: רק `email`, `profile`, `openid`.
+3. **Credentials → Create credentials → OAuth client ID** ← **Web application**.
+4. **Authorized JavaScript origins:**
+   - `https://escape-room-project-nine.vercel.app` (או הדומיין שלך)
+   - `http://localhost:5173` ו-`http://localhost:4173` (לפיתוח)
+5. **Redirect URIs:** לא צריך (הכפתור עובד בחלון קופץ).
+6. את ה-**Client ID** (לא את ה-Secret! אין בו צורך) מכניסים:
+   - **Render:** `GOOGLE_CLIENT_ID`
+   - **Vercel:** `VITE_GOOGLE_CLIENT_ID` (ואז Redeploy, כי זה נכנס בזמן הבנייה)
+   - מקומית: `server/.env` ו-`client/.env`.
+- **בלי Client ID:** הכפתור פשוט לא מוצג, וכל השאר עובד.
+
+### 10.3 מיילים עם Resend (איפוס סיסמה)
+1. **resend.com** ← חשבון חינמי (3,000 מיילים בחודש).
+2. **Domains → Add domain:** צריך דומיין משלך (למשל `escapemaster.co.il`) ולהוסיף אצל ספק הדומיין את רשומות ה-DNS שהם מציגים.
+   - **בלי דומיין:** אפשר לבדוק עם `onboarding@resend.dev`, אבל הוא שולח **רק לאימייל של בעלת החשבון ב-Resend**.
+3. **API Keys → Create** (הרשאה: Sending access).
+4. **Render → Environment:**
+   - `RESEND_API_KEY` = המפתח (סוד! רק כאן)
+   - `EMAIL_FROM` = `EscapeMaster <no-reply@הדומיין-שלך>`
+   - `APP_BASE_URL` = `https://escape-room-project-nine.vercel.app`
+- **בלי מפתח:** "שכחתי סיסמה" עונה כרגיל, אבל המייל לא יוצא (ביומן של Render תופיע אזהרה, בלי הקישור).
+
+### 10.4 עוד משתנים ב-Render
+- `NODE_ENV=production` (העוגייה תמיד Secure).
+- `TRUST_PROXY=2` (אושר): בקשות ההתחברות מגיעות דרך Vercel, ולכן יש שני שרתי ביניים. **משנים מ-1 ל-2 רק כש-V2 עולה**, לא לפני.
+
+### 10.5 ה-proxy ב-Vercel
+- `client/vercel.json` מעביר את `/api/auth/*` אל `https://escape-room-project.onrender.com/api/auth/*`. **אם כתובת השרת משתנה, צריך לעדכן גם כאן.**
+- **למה:** Safari חוסם עוגיות של אתר אחר (onrender.com). דרך ה-proxy העוגייה שייכת לכתובת של האתר.
+- **שימי לב:** Preview של Vercel מענף V2 פונה לשרת **החי** ב-Render. עד שהשרת מתעדכן ל-V2, ההתחברות ב-Preview לא תעבוד (`/api/auth/refresh` עוד לא קיים שם).
+
+### 10.6 בדיקה אחרי ההעלאה
+1. הרשמה עם "זכור אותי" ← סגירת הדפדפן ← פתיחה מחדש: עדיין מחוברת.
+2. **באייפון (Safari):** אותו דבר.
+3. "המשך עם Google" (חשבון חדש) ← לובי.
+4. "שכחתי סיסמה" ← המייל מגיע (בדקי ספאם) ← קישור ← סיסמה חדשה ← כניסה.
+5. אחרי האיפוס: מכשיר אחר שהיה מחובר מתנתק.
+
+---
+
 ## נספח א · Aiven במקום TiDB
 
 1. **aiven.io**: יוצרים שירות MySQL בתוכנית **Free**.
@@ -235,9 +285,10 @@ npm run db:export
 | `server/scripts/dbTransfer.js` | ייצוא / ייבוא של ה-DB כולו, בלי mysqldump |
 | `server/scripts/seedCuratedRooms.js` | 6 החדרים המוכנים, דרך בדיקות השרת של העורך |
 | `client/src/config.js` (`assetUrl`) | מקבל גם כתובות `https://` מלאות, וגם נתיבים יחסיים |
-| `client/vercel.json`, `client/public/_redirects` | רענון של כתובות פנימיות ב-Vercel / Cloudflare |
+| `client/vercel.json`, `client/public/_redirects` | רענון של כתובות פנימיות ב-Vercel / Cloudflare. ב-Vercel גם ה-proxy של `/api/auth` (V2) |
+| `server/services/sessionService.js`, `client/src/auth/session.js` | V2: עוגיית החיבור, rotation, וטוקן גישה בזיכרון |
 
 ## נספח ג · אבטחה לפני שהאתר ציבורי
 - **סיסמת ה-MySQL המקומית הישנה** נשמרה פעם בהיסטוריית Git. ב-DB בענן יש סיסמה חדשה, כך שזה כבר לא חושף אותו. בכל זאת, כדאי להחליף גם את המקומית.
-- `CLOUDINARY_URL`, `JWT_SECRET` ופרטי ה-DB: רק בלוח הבקרה של Render ובקובצי `.env` במחשב.
+- `CLOUDINARY_URL`, `JWT_SECRET`, `RESEND_API_KEY` ופרטי ה-DB: רק בלוח הבקרה של Render ובקובצי `.env` במחשב. (`GOOGLE_CLIENT_ID` אינו סוד, אבל גם הוא לא נכנס ל-Git.)
 - אם המפתח של Cloudinary דלף, מייצרים חדש בלוח הבקרה שלהם (API Keys) ומעדכנים ב-Render.
